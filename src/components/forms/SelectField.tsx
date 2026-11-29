@@ -11,7 +11,11 @@
 import classNames from 'classnames';
 import { merge } from 'lodash';
 import React, { CSSProperties, isValidElement, ReactNode } from 'react';
-import Select, { StylesConfig } from 'react-select';
+import Select, {
+  FilterOptionOption,
+  FormatOptionLabelMeta,
+  StylesConfig,
+} from 'react-select';
 import { useColorScheme } from '$app/common/colors';
 import CommonProps from '../../common/interfaces/common-props.interface';
 import { SelectOption } from '../datatables/Actions';
@@ -41,6 +45,14 @@ export interface SelectProps extends CommonProps {
   controlClassName?: string;
   placeholder?: string | null;
   readOnly?: boolean;
+  filterOption?: (
+    option: FilterOptionOption<SelectOption>,
+    inputValue: string
+  ) => boolean;
+  formatOptionLabel?: (
+    option: SelectOption,
+    meta: FormatOptionLabelMeta<SelectOption>
+  ) => ReactNode;
 }
 
 export function SelectField(props: SelectProps) {
@@ -67,6 +79,8 @@ export function SelectField(props: SelectProps) {
     withoutControlPadding = false,
     controlClassName,
     readOnly,
+    filterOption,
+    formatOptionLabel,
   } = props;
 
   const blankEntry: ReactNode = (
@@ -104,6 +118,7 @@ export function SelectField(props: SelectProps) {
         minWidth: '100%',
         backgroundColor: colors.$4,
         borderColor: colors.$4,
+        fontSize: '0.875rem',
         zIndex: 50,
       });
     },
@@ -112,6 +127,7 @@ export function SelectField(props: SelectProps) {
         borderRadius: '0.375rem',
         backgroundColor: colors.$1,
         color: colors.$3,
+        fontSize: '0.875rem',
         borderColor: isFocused ? colors.$3 : colors.$24,
         cursor: isDisabled ? 'not-allowed' : 'pointer',
         pointerEvents: readOnly ? 'none' : isDisabled ? 'auto' : 'unset',
@@ -127,6 +143,7 @@ export function SelectField(props: SelectProps) {
         display: 'flex',
         alignItems: 'center',
         color: colors.$3,
+        fontSize: '0.875rem',
         backgroundColor: isSelected || isFocused ? colors.$7 : colors.$1,
         ':hover': {
           backgroundColor: colors.$7,
@@ -206,12 +223,14 @@ export function SelectField(props: SelectProps) {
           )}
           blurInputOnSelect
           data-cy={cypressRef}
+          {...(filterOption && { filterOption })}
+          {...(formatOptionLabel && { formatOptionLabel })}
           components={{
             ...((controlIcon || props.menuPosition !== 'fixed') && {
               Control: ({ children: controlChildren, ...rest }) => (
                 <div
                   className={classNames(
-                    'flex items-center rounded-md border cursor-pointer',
+                    'flex items-center rounded-md border cursor-pointer text-sm',
                     {
                       'pl-2': controlIcon && !withoutControlPadding,
                       'pl-1': !controlIcon && !withoutControlPadding,
