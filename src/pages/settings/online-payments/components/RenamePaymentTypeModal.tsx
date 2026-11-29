@@ -50,7 +50,7 @@ export function RenamePaymentTypeModal(props: Props) {
   return (
     <Modal
       title={t('rename_payment_type')}
-      text={t('payment_type_rename_help')}
+      text={t('rename_payment_type_help')}
       visible={visible}
       onClose={onClose}
       initialFocusRef={inputRef}
@@ -58,6 +58,8 @@ export function RenamePaymentTypeModal(props: Props) {
       <form className="flex flex-col gap-y-1" onSubmit={handleSubmit}>
         <InputField
           id="payment_type_name"
+          type="text"
+          autoComplete="off"
           innerRef={inputRef}
           label={t('name')}
           placeholder={paymentType?.name}
