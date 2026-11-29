@@ -54,9 +54,14 @@ export function useHandleProductChange(props: Props) {
         ? product?.cost
         : product?.price || 0;
 
-    // Additive only: only empty fields are filled, so data already on the line
-    // (task hours, rate, manual entries) survives selecting a service.
-    if (company.fill_products && !lineItem.quantity) {
+    // Task lines are additive only: they carry logged hours, rate and manual
+    // entries, so a service fills only what is still empty. Product lines take
+    // the selected product's values, replacing the previous product's.
+    const additive = props.type === 'task';
+
+    const shouldFill = (populated: boolean) => !additive || !populated;
+
+    if (company.fill_products && shouldFill(Boolean(lineItem.quantity))) {
       if (!company?.enable_product_quantity) {
         lineItem.quantity = 1;
       } else {
@@ -66,7 +71,7 @@ export function useHandleProductChange(props: Props) {
       }
     }
 
-    if (company.fill_products && !lineItem.cost) {
+    if (company.fill_products && shouldFill(Boolean(lineItem.cost))) {
       if (resource.client_id) {
         // Use client from resource if available to avoid permission issues
         const clientPromise =
@@ -106,41 +111,56 @@ export function useHandleProductChange(props: Props) {
       }
     }
 
-    const fillNotes = props.type !== 'product' || company.fill_products;
+    const fillNotes = additive || company.fill_products;
 
-    if (fillNotes && product?.notes && !lineItem.notes) {
+    if (fillNotes && product?.notes && shouldFill(Boolean(lineItem.notes))) {
       lineItem.notes = product.notes;
     }
 
-    if (!lineItem.tax_name1 && !lineItem.tax_rate1) {
+    if (shouldFill(Boolean(lineItem.tax_name1 || lineItem.tax_rate1))) {
       lineItem.tax_name1 = product?.tax_name1 || '';
       lineItem.tax_rate1 = product?.tax_rate1 || 0;
     }
 
-    if (!lineItem.tax_name2 && !lineItem.tax_rate2) {
+    if (shouldFill(Boolean(lineItem.tax_name2 || lineItem.tax_rate2))) {
       lineItem.tax_name2 = product?.tax_name2 || '';
       lineItem.tax_rate2 = product?.tax_rate2 || 0;
     }
 
-    if (!lineItem.tax_name3 && !lineItem.tax_rate3) {
+    if (shouldFill(Boolean(lineItem.tax_name3 || lineItem.tax_rate3))) {
       lineItem.tax_name3 = product?.tax_name3 || '';
       lineItem.tax_rate3 = product?.tax_rate3 || 0;
     }
 
-    lineItem.custom_value1 ||= product?.custom_value1 || '';
-    lineItem.custom_value2 ||= product?.custom_value2 || '';
-    lineItem.custom_value3 ||= product?.custom_value3 || '';
-    lineItem.custom_value4 ||= product?.custom_value4 || '';
+    if (shouldFill(Boolean(lineItem.custom_value1))) {
+      lineItem.custom_value1 = product?.custom_value1 || '';
+    }
+
+    if (shouldFill(Boolean(lineItem.custom_value2))) {
+      lineItem.custom_value2 = product?.custom_value2 || '';
+    }
+
+    if (shouldFill(Boolean(lineItem.custom_value3))) {
+      lineItem.custom_value3 = product?.custom_value3 || '';
+    }
+
+    if (shouldFill(Boolean(lineItem.custom_value4))) {
+      lineItem.custom_value4 = product?.custom_value4 || '';
+    }
 
     // '1' is the default tax category, so it counts as not populated.
-    if (!lineItem.tax_id || lineItem.tax_id === '1') {
+    if (shouldFill(Boolean(lineItem.tax_id && lineItem.tax_id !== '1'))) {
       lineItem.tax_id = product?.tax_id || '1';
     }
 
-    lineItem.product_cost ||= product?.cost;
+    if (shouldFill(Boolean(lineItem.product_cost))) {
+      lineItem.product_cost = product?.cost;
+    }
 
     if (import.meta.env.VITE_DISABLE_QUICKBOOKS_INTEGRATION !== 'true') {
-      lineItem.income_account_id ||= product?.income_account_id || '';
+      if (shouldFill(Boolean(lineItem.income_account_id))) {
+        lineItem.income_account_id = product?.income_account_id || '';
+      }
     }
 
     return props.onChange(index, lineItem);
