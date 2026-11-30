@@ -144,6 +144,8 @@ export function App() {
         if (errorMessage) {
           toast.error(errorMessage);
         }
+      } else if (error.response.data.message) {
+        toast.error(error.response.data.message);
       }
     }
   };
