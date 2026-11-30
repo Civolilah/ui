@@ -8,8 +8,6 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
-// Currently used by account-management invoice downloads; broader blob download
-// migrations should happen in a focused follow-up PR.
 export function extractFilenameFromContentDisposition(
   contentDisposition?: string | string[] | null
 ) {
