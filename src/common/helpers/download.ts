@@ -8,8 +8,6 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
-// Currently used by account-management invoice downloads; broader blob download
-// migrations should happen in a focused follow-up PR.
 export function extractFilenameFromContentDisposition(
   contentDisposition?: string | string[] | null
 ) {
@@ -21,15 +19,20 @@ export function extractFilenameFromContentDisposition(
     return '';
   }
 
-  const encodedFilename = header.match(/filename\*=UTF-8''([^;]+)/);
+  // RFC 5987: filename*=UTF-8'<language>'<percent-encoded value>
+  const encodedFilename = header.match(/filename\*\s*=\s*UTF-8'[^']*'([^;]+)/i);
 
   if (encodedFilename?.[1]) {
-    return decodeURIComponent(encodedFilename[1]);
+    try {
+      return decodeURIComponent(encodedFilename[1].trim());
+    } catch {
+      // Fall through to the ASCII filename= fallback.
+    }
   }
 
-  const filename = header.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+  const filename = header.match(/filename(?!\*)[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
 
-  return filename?.[1]?.replace(/['"]/g, '') || '';
+  return filename?.[1]?.trim().replace(/^['"]|['"]$/g, '') || '';
 }
 
 export function extractFilenameFromHeaders(
