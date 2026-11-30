@@ -8,6 +8,7 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
+import { useEffect, useRef } from 'react';
 import { AiInput, AiOption } from '$app/common/interfaces/ai';
 import { ClientSelector } from '$app/components/clients/ClientSelector';
 import { InputField, SelectField } from '$app/components/forms';
@@ -27,8 +28,15 @@ export function FieldInput({
   disabled,
   onChange,
 }: Props) {
+  const committed = useRef(value);
+
+  useEffect(() => {
+    committed.current = value;
+  }, [value]);
+
   const change = (next: string, label = next) => {
-    if (next !== value) {
+    if (next !== committed.current) {
+      committed.current = next;
       onChange(next, label);
     }
   };
@@ -77,6 +85,12 @@ export function FieldInput({
   }
 
   return (
-    <InputField value={value} disabled={disabled} onValueChange={change} />
+    <InputField
+      value={value}
+      disabled={disabled}
+      debounceTimeout={-1}
+      changeOverride
+      onValueChange={change}
+    />
   );
 }

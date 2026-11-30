@@ -11,6 +11,7 @@
 import dayjs from 'dayjs';
 import timezone from 'dayjs/plugin/timezone';
 import utc from 'dayjs/plugin/utc';
+import { t } from 'i18next';
 import { endpoint } from '$app/common/helpers';
 import { request } from '$app/common/helpers/request';
 import { Statics } from '$app/common/interfaces/statics';
@@ -37,6 +38,13 @@ export const statics = () => {
     });
 
   return cachedStatics;
+};
+
+export const english = (key: string, replace: Record<string, string> = {}) => {
+  return Object.entries(replace).reduce(
+    (text, [name, value]) => text.replaceAll(`:${name}`, value),
+    t(key, { lng: 'en' }) ?? key
+  );
 };
 
 export const today = async () => {

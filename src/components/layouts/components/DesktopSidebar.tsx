@@ -97,6 +97,7 @@ export function DesktopSidebar(props: Props) {
                   placement="right"
                   withoutArrow={true}
                   withoutWrapping
+                  appendToBody
                 >
                   <SidebarItem key={index} item={item} />
                 </Tooltip>

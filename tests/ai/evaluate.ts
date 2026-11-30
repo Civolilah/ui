@@ -10,11 +10,14 @@
 
 import { describe, expect, it } from 'vitest';
 import { usage } from '$app/server/ai/llm';
-import { extractValues, selectModule } from '$app/server/ai/understand';
+import { modules } from '$app/server/ai/modules';
+import { extractValues, understand } from '$app/server/ai/understand';
 
 export interface EvalCase {
   text: string;
   module: string | null;
+  active?: string;
+  history?: string[];
   values?: Record<string, unknown>;
   skipOnMock?: boolean;
 }
@@ -80,17 +83,37 @@ export const evaluate = async (cases: EvalCase[]) => {
   const { provider, model } = await usage();
 
   describe(`${provider} ${model}`, () => {
-    for (const { text, module, values, skipOnMock } of cases) {
+    for (const {
+      text,
+      module,
+      active,
+      history = [],
+      values,
+      skipOnMock,
+    } of cases) {
       it.skipIf(skipOnMock && provider === 'mock')(text, async () => {
         const before = (await usage()).runs.length;
-        const selected = await selectModule({ message: text, history: [] });
 
-        expect(selected?.module.key ?? null).toBe(module);
+        const understood = await understand({
+          message: text,
+          history,
+          active: modules.find((item) => item.key === active),
+        });
 
-        if (selected && values) {
-          const extracted = await extractValues(selected.module, {
+        const chosen = understood.isNew
+          ? (understood.module?.key ?? null)
+          : 'continue';
+
+        expect(chosen).toBe(module);
+
+        if (!understood.module && provider !== 'mock') {
+          expect(understood.reply).toBeTruthy();
+        }
+
+        if (understood.module && values) {
+          const extracted = await extractValues(understood.module, {
             message: text,
-            history: [],
+            history,
           });
 
           expect(mismatches(values, extracted, '')).toEqual([]);

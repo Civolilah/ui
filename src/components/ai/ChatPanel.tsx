@@ -8,20 +8,38 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
+import classNames from 'classnames';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { MdAutoAwesome, MdCloseFullscreen } from 'react-icons/md';
+import {
+  LuMaximize2,
+  LuMinimize2,
+  LuPenSquare,
+  LuSparkles,
+  LuX,
+} from 'react-icons/lu';
 import { useColorScheme } from '$app/common/colors';
+import { useAccentColor } from '$app/common/hooks/useAccentColor';
+import { useReactSettings } from '$app/common/hooks/useReactSettings';
 import { Badge } from '$app/components/Badge';
 import { Icon } from '$app/components/icons/Icon';
 import { ChatEntry } from './ChatEntry';
 import { AiEntry, useAiAssistant } from './common/hooks';
 import { Composer } from './Composer';
+import { IconButton } from './IconButton';
+import { Welcome } from './Welcome';
 
-export function ChatPanel() {
+interface Props {
+  autoFocus: boolean;
+}
+
+export function ChatPanel({ autoFocus }: Props) {
   const [t] = useTranslation();
   const colors = useColorScheme();
-  const { entries, isMock, setIsOpen } = useAiAssistant();
+  const accentColor = useAccentColor();
+  const reactSettings = useReactSettings();
+  const { entries, isMock, isBusy, isExpanded, close, newChat, setIsExpanded } =
+    useAiAssistant();
 
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -40,9 +58,21 @@ export function ChatPanel() {
     endRef.current?.scrollIntoView({ block: 'end' });
   }, [entries]);
 
+  useEffect(() => {
+    return () => setIsExpanded(false);
+  }, []);
+
   return (
     <div
-      className="fixed bottom-0 right-0 top-16 z-10 flex w-full flex-col border-l shadow-xl sm:w-96"
+      className={classNames(
+        'fixed inset-y-0 right-0 z-10 flex flex-col border-l',
+        isExpanded
+          ? [
+              'left-0',
+              reactSettings.show_mini_sidebar ? 'md:left-16' : 'md:left-64',
+            ]
+          : 'w-full shadow-xl sm:w-[25rem] min-[1680px]:z-[5] min-[1680px]:shadow-none'
+      )}
       style={{
         backgroundColor: colors.$1,
         borderColor: colors.$24,
@@ -50,44 +80,69 @@ export function ChatPanel() {
       }}
     >
       <div
-        className="flex items-center justify-between border-b px-4 py-3"
+        className="flex h-16 shrink-0 items-center justify-between gap-2 border-b pl-4 pr-2"
         style={{ borderColor: colors.$24 }}
       >
-        <div className="flex items-center space-x-2">
-          <Icon element={MdAutoAwesome} size={18} />
+        <div className="flex min-w-0 items-center gap-2">
+          <Icon element={LuSparkles} size={18} color={accentColor} />
 
-          <span className="font-medium">{t('ai_assistant')}</span>
+          <span className="truncate font-medium">{t('ai_assistant')}</span>
 
           {isMock && <Badge variant="yellow">{t('ai_mock_mode')}</Badge>}
         </div>
 
-        <button
-          type="button"
-          onClick={() => setIsOpen(false)}
-          title={t('collapse') ?? ''}
+        <div className="flex items-center">
+          <IconButton
+            icon={LuPenSquare}
+            title={t('ai_new_chat')}
+            onClick={newChat}
+            disabled={isBusy || !entries.length}
+          />
+
+          <IconButton
+            icon={isExpanded ? LuMinimize2 : LuMaximize2}
+            title={t(isExpanded ? 'ai_exit_full_screen' : 'ai_full_screen')}
+            onClick={() => setIsExpanded(!isExpanded)}
+            className="max-sm:hidden"
+          />
+
+          <IconButton icon={LuX} title={t('close')} onClick={close} />
+        </div>
+      </div>
+
+      <div className="flex-1 overflow-y-auto">
+        <div
+          className={classNames(
+            'mx-auto flex min-h-full flex-col gap-4 px-4 py-5',
+            { 'max-w-3xl': isExpanded }
+          )}
         >
-          <Icon element={MdCloseFullscreen} size={18} color={colors.$16} />
-        </button>
-      </div>
-
-      <div className="flex-1 space-y-3 overflow-y-auto p-4">
-        {entries.map(
-          (entry, index) =>
-            isVisible(entry, index) && (
-              <ChatEntry
-                key={entry.id}
-                entry={entry}
-                isActive={entry.id === pending?.id}
-                isLast={index === entries.length - 1}
-              />
+          {entries.length ? (
+            entries.map(
+              (entry, index) =>
+                isVisible(entry, index) && (
+                  <ChatEntry
+                    key={entry.id}
+                    entry={entry}
+                    isActive={entry.id === pending?.id}
+                    isLast={index === entries.length - 1}
+                  />
+                )
             )
-        )}
+          ) : (
+            <Welcome />
+          )}
 
-        <div ref={endRef} />
+          <div ref={endRef} />
+        </div>
       </div>
 
-      <div className="border-t p-3" style={{ borderColor: colors.$24 }}>
-        <Composer autoFocus />
+      <div
+        className={classNames('mx-auto w-full px-4 pb-4', {
+          'max-w-3xl': isExpanded,
+        })}
+      >
+        <Composer autoFocus={autoFocus} />
       </div>
     </div>
   );

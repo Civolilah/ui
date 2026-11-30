@@ -43,12 +43,14 @@ export interface AiSummary {
   title: string;
   fields: AiSummaryField[];
   items?: AiSummaryItem[];
+  totals?: AiSummaryField[];
 }
 
 export interface AiCreated {
   entity: RefetchKey;
   id: string;
   label: string;
+  detail?: string;
 }
 
 export interface AiFailure {
@@ -56,9 +58,24 @@ export interface AiFailure {
   message: string;
 }
 
+export type AiPlanStatus =
+  | 'collecting'
+  | 'ready'
+  | 'confirmed'
+  | 'executing'
+  | 'done'
+  | 'failed'
+  | 'cancelled'
+  | 'opened';
+
 export interface AiStatus {
   type: 'status';
   label: string;
+}
+
+export interface AiReply {
+  type: 'reply';
+  text: string;
 }
 
 export interface AiQuestion {
@@ -74,6 +91,7 @@ export interface AiPlan {
   planId: string;
   version: number;
   module: string;
+  status: AiPlanStatus;
   summary: AiSummary;
   warnings: string[];
   editable: boolean;
@@ -100,6 +118,7 @@ export interface AiError {
 
 export type AiEvent =
   | AiStatus
+  | AiReply
   | AiQuestion
   | AiPlan
   | AiProgress

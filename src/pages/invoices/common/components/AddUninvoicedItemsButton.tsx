@@ -8,6 +8,7 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
+import classNames from 'classnames';
 import { Dispatch, SetStateAction, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import styled from 'styled-components';
@@ -21,6 +22,10 @@ import { Invoice } from '$app/common/interfaces/invoice';
 import { InvoiceItemType } from '$app/common/interfaces/invoice-item';
 import { Product } from '$app/common/interfaces/product';
 import { Task } from '$app/common/interfaces/task';
+import {
+  useAiAssistant,
+  useIsAiAvailable,
+} from '$app/components/ai/common/hooks';
 import { ExpenseSelector } from '$app/components/expenses/ExpenseSelector';
 import { Button } from '$app/components/forms';
 import { CircleXMark } from '$app/components/icons/CircleXMark';
@@ -64,6 +69,8 @@ export function AddUninvoicedItemsButton(props: Props) {
   const accentColor = useAccentColor();
   const reactSettings = useReactSettings();
   const { dateFormat } = useCurrentCompanyDateFormats();
+  const isAiAvailable = useIsAiAvailable();
+  const { isOpen: isAiOpen } = useAiAssistant();
 
   const invoiceTasks = useInvoiceTask({ onlyAddToInvoice: true });
   const { create } = useInvoiceExpense({ onlyAddToInvoice: true });
@@ -147,7 +154,13 @@ export function AddUninvoicedItemsButton(props: Props) {
   return (
     <>
       {invoice ? (
-        <div className="fixed right-10 bottom-10">
+        <div
+          className={classNames(
+            'fixed right-10',
+            isAiAvailable && !isAiOpen ? 'bottom-28' : 'bottom-10',
+            { 'sm:right-[27.5rem]': isAiOpen }
+          )}
+        >
           <Tooltip
             placement="top"
             message={t('add_item') as string}

@@ -99,6 +99,40 @@ await evaluate([
     },
   },
   {
+    text: 'create me an invoice from today and next 7 days, bill me 7hr for 25USD per hour',
+    module: 'invoice.create',
+    values: {
+      client: null,
+      currency: 'USD',
+      items: [{ cost: 25, quantity: 7 }],
+    },
+  },
+  {
+    text: 'not for design but building house',
+    module: 'continue',
+    active: 'invoice.create',
+    history: [
+      'User: create an invoice for test client, 6 hours of design at 25 per hour',
+    ],
+  },
+  {
+    text: 'Create an invoice for Globex: 2 hours of support at 40',
+    module: 'invoice.create',
+    active: 'invoice.create',
+    history: [
+      'User: create an invoice for test client, 6 hours of design at 25 per hour',
+    ],
+  },
+  {
+    text: 'Can you edit an invoice?',
+    module: null,
+  },
+  {
+    text: 'Možeš li urediti postojeću fakturu?',
+    module: null,
+    skipOnMock: true,
+  },
+  {
     text: "What's the weather like tomorrow?",
     module: null,
   },

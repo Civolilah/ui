@@ -17,19 +17,22 @@ import {
   AiEvent,
   AiFailure,
   AiPlan,
+  AiPlanStatus,
   AiQuestion,
 } from '$app/common/interfaces/ai';
 import { ValidationBag } from '$app/common/interfaces/validation-bag';
-import { inputOf, isMissing, resolve } from './fields';
+import { english } from './context';
+import { isMissing, questionOf, resolve } from './fields';
 import { isConfigured } from './llm';
 import { Module, Values } from './module';
 import { modules } from './modules';
-import { extractValues, selectModule } from './understand';
+import { extractValues, translate, understand } from './understand';
 
 export { usage } from './llm';
 
 interface Conversation {
   messages: string[];
+  language: string;
   plan?: Plan;
 }
 
@@ -37,14 +40,7 @@ interface Plan {
   id: string;
   conversation: Conversation;
   module: Module;
-  status:
-    | 'collecting'
-    | 'ready'
-    | 'confirmed'
-    | 'executing'
-    | 'done'
-    | 'failed'
-    | 'cancelled';
+  status: AiPlanStatus;
   version: number;
   values: Values;
   question?: AiQuestion;
@@ -57,7 +53,10 @@ const conversations = new Map<string, Conversation>();
 const plans = new Map<string, Plan>();
 
 const conversationOf = (id: string) => {
-  const conversation = conversations.get(id) ?? { messages: [] };
+  const conversation = conversations.get(id) ?? {
+    messages: [],
+    language: 'English',
+  };
 
   conversations.set(id, conversation);
 
@@ -84,12 +83,16 @@ const createPlan = (conversation: Conversation, module: Module): Plan => {
 const activate = (plan: Plan) => {
   const active = activePlan(plan.conversation);
 
-  if (active && active !== plan) {
-    active.status = 'cancelled';
-  }
-
   plans.set(plan.id, plan);
   plan.conversation.plan = plan;
+
+  if (!active || active === plan) {
+    return undefined;
+  }
+
+  active.status = 'cancelled';
+
+  return active;
 };
 
 const planEvent = (plan: Plan): AiPlan => {
@@ -98,18 +101,21 @@ const planEvent = (plan: Plan): AiPlan => {
     planId: plan.id,
     version: plan.version,
     module: plan.module.key,
+    status: plan.status,
     summary: plan.module.summary(plan.data),
     warnings: plan.module.validate(plan.data),
     editable: plan.status === 'ready',
   };
 };
 
-const ask = (plan: Plan, question: AiQuestion) => {
-  plan.status = 'collecting';
-  plan.question = question;
-  plan.conversation.messages.push(`Assistant: ${question.text}`);
+const ask = async (plan: Plan, question: AiQuestion) => {
+  const text = await translate(question.text, plan.conversation.language);
 
-  return question;
+  plan.status = 'collecting';
+  plan.question = { ...question, text };
+  plan.conversation.messages.push(`Assistant: ${text}`);
+
+  return plan.question;
 };
 
 const apply = async (plan: Plan, extracted: Values) => {
@@ -152,13 +158,8 @@ const review = async (
   if (field) {
     return ask(
       plan,
-      questions.find((question) => question.field === field.key) ?? {
-        type: 'question',
-        field: field.key,
-        text: t(field.question ?? field.key),
-        input: inputOf(field),
-        options: field.options,
-      }
+      questions.find((question) => question.field === field.key) ??
+        (await questionOf(field))
     );
   }
 
@@ -191,21 +192,29 @@ export async function* sendMessage(
 
   yield { type: 'status', label: t('ai_reading_request') };
 
-  const selected = await selectModule({
+  const understood = await understand({
     message: text,
     history,
     active: active?.module,
   });
 
-  if (!selected) {
-    yield { type: 'error', message: t('ai_unsupported_request') };
+  conversation.language = understood.language;
+
+  if (!understood.module) {
+    const reply =
+      understood.reply ??
+      (await translate(english('ai_unsupported_request'), understood.language));
+
+    conversation.messages.push(`Assistant: ${reply}`);
+
+    yield { type: 'reply', text: reply };
 
     return;
   }
 
   const plan =
-    selected.isNew || !active
-      ? createPlan(conversation, selected.module)
+    understood.isNew || !active
+      ? createPlan(conversation, understood.module)
       : active;
 
   const values = await extractValues(plan.module, {
@@ -218,8 +227,11 @@ export async function* sendMessage(
   yield { type: 'status', label: t('ai_checking_details') };
 
   const event = await review(plan, await apply(plan, values));
+  const replaced = activate(plan);
 
-  activate(plan);
+  if (replaced?.data) {
+    yield planEvent(replaced);
+  }
 
   yield event;
 }
@@ -293,6 +305,7 @@ export async function* confirmPlan(
 
   plan.status = created.length ? 'done' : 'failed';
 
+  yield planEvent(plan);
   yield { type: 'result', planId, created, failed };
 }
 
@@ -306,7 +319,6 @@ export async function* cancelPlan(planId: string): AsyncGenerator<AiEvent> {
   plan.status = 'cancelled';
 
   yield planEvent(plan);
-  yield { type: 'status', label: t('cancelled') };
 }
 
 export const draftPlan = async (planId: string) => {
@@ -316,7 +328,7 @@ export const draftPlan = async (planId: string) => {
     return undefined;
   }
 
-  plan.status = 'cancelled';
+  plan.status = 'opened';
 
   return plan.module.draft(plan.data);
 };

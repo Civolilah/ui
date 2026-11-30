@@ -11,15 +11,16 @@
 import { LlmRequest, Provider } from './provider';
 
 const CURRENCY =
-  /\b(USD|EUR|GBP|CHF|CAD|AUD|JPY|SEK|NOK|DKK|PLN|CZK|HUF|INR|ZAR|NZD)\b/i;
+  /(?<![a-z])(USD|EUR|GBP|CHF|CAD|AUD|JPY|SEK|NOK|DKK|PLN|CZK|HUF|INR|ZAR|NZD)\b/i;
 const SYMBOLS: Record<string, string> = { $: 'USD', '€': 'EUR', '£': 'GBP' };
 const MONTHS: Record<string, number> = { last: -1, this: 0, next: 1 };
 const CLIENT =
   /\b(?:[Ff]or|[Tt]o|[Cc]lient|[Ii]nvoice|[Bb]ill)\s+(\p{Lu}[\p{L}\d&'.-]*(?:\s+\p{Lu}[\p{L}\d&'.-]*)*)/u;
 const ITEM =
-  /(\d+(?:[.,]\d+)*)\s*(hours?|hrs?|days?|units?|pieces?)\s+([^,]*?)\s*(?:at|@)\s*[$€£]?\s*(\d+(?:[.,]\d+)*)/gi;
+  /(\d+(?:[.,]\d+)*)\s*(hours?|hrs?|days?|units?|pieces?)\s+([^,]*?)\s*(?:at|@|for)\s*[$€£]?\s*(\d+(?:[.,]\d+)*)/gi;
 const FLAT =
   /[$€£]?\s*(\d+(?:[.,]\d+)*)\s*(?:[A-Z]{3}\s+)?for\s+(?:the\s+)?([^,.]+)/i;
+const SPAN = /\bfrom\s+today\b.*?\bnext\s+(\d+)\s+days?/i;
 const PERIOD =
   /(\d{1,2})(?:st|nd|rd|th)?\s*(?:to|-|until|till|through)\s*(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)?(?:\s+of)?\s+(last|this|next)\s+month/i;
 const REQUEST = /^\s*(?:please\s+)?(?:create|make|new|invoice|bill)\b/i;
@@ -38,7 +39,9 @@ const capitalize = (value: string) => {
 
 const items = (message: string) => {
   const quantified = [...message.matchAll(ITEM)].map((match) => ({
-    description: capitalize(`${match[2]} ${match[3]}`.trim()),
+    description: match[3].trim()
+      ? capitalize(`${match[2]} ${match[3].trim()}`)
+      : null,
     cost: amount(match[4]),
     quantity: amount(match[1]),
   }));
@@ -60,6 +63,11 @@ const items = (message: string) => {
 
 const period = (message: string, group: number) => {
   const match = message.match(PERIOD);
+  const span = message.match(SPAN);
+
+  if (span) {
+    return { days_from_today: group === 1 ? 0 : Number(span[1]) };
+  }
 
   return match
     ? {
@@ -139,19 +147,30 @@ const mentions = (key: string, text: string) => {
     });
 };
 
-const selectModule = ({ schema, message }: LlmRequest) => {
-  const choices = schema.properties?.module.enum ?? [];
+const choose = (choices: (string | null)[], message: string) => {
   const text = message.toLowerCase();
 
   const module = choices.find((choice) => {
     return choice?.includes('.') && mentions(choice, text);
   });
 
-  if (choices.includes('continue') && !(module && REQUEST.test(message))) {
-    return { module: 'continue' };
+  if (/\?\s*$/.test(message) && !/\b(?:create|make|bill)\b/i.test(message)) {
+    return 'none';
   }
 
-  return { module: module ?? 'none' };
+  if (choices.includes('continue') && !(module && REQUEST.test(message))) {
+    return 'continue';
+  }
+
+  return module ?? 'none';
+};
+
+const selectModule = ({ schema, message }: LlmRequest) => {
+  return {
+    module: choose(schema.properties?.module.enum ?? [], message),
+    language: 'English',
+    reply: null,
+  };
 };
 
 const extractValues = ({ schema, message, question }: LlmRequest) => {
@@ -168,15 +187,23 @@ const extractValues = ({ schema, message, question }: LlmRequest) => {
   );
 };
 
+const handlers: Record<
+  string,
+  (request: LlmRequest) => Record<string, unknown>
+> = {
+  module: selectModule,
+  values: extractValues,
+  text: ({ message }) => {
+    return { text: message };
+  },
+};
+
 export const mock: Provider = {
   name: 'mock',
   model: 'rules',
   generate: async (request) => {
     return {
-      data:
-        request.name === 'module'
-          ? selectModule(request)
-          : extractValues(request),
+      data: handlers[request.name](request),
       inputTokens: 0,
       outputTokens: 0,
     };

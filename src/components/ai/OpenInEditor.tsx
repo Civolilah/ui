@@ -56,7 +56,7 @@ export function OpenInEditor({ plan, disabled }: Props) {
 
   return (
     <Button
-      type="minimal"
+      type="secondary"
       behavior="button"
       onClick={open}
       disabled={disabled}

@@ -19,6 +19,7 @@ import {
   AiPlan,
   AiProgress,
   AiQuestion,
+  AiReply,
   AiResult,
   AiStatus,
 } from '$app/common/interfaces/ai';
@@ -34,14 +35,20 @@ import {
 
 export interface AiPlanEntry extends AiPlan {
   progress?: AiProgress;
-  result?: AiResult;
+}
+
+interface AiMessage {
+  type: 'message';
+  text: string;
 }
 
 export type AiEntry = (
-  | { type: 'message'; text: string }
+  | AiMessage
+  | AiReply
   | AiStatus
   | AiQuestion
   | AiPlanEntry
+  | AiResult
   | AiError
 ) & { id: string };
 
@@ -49,6 +56,7 @@ interface Assistant {
   conversationId: string;
   entries: AiEntry[];
   isOpen: boolean;
+  isExpanded: boolean;
   isBusy: boolean;
   isMock: boolean;
 }
@@ -57,35 +65,36 @@ const assistantAtom = atom<Assistant>({
   conversationId: v4(),
   entries: [],
   isOpen: false,
+  isExpanded: false,
   isBusy: false,
   isMock: false,
 });
 
-const merge = (
-  entries: AiEntry[],
-  event: AiEvent | { type: 'message'; text: string }
-): AiEntry[] => {
-  if (event.type === 'progress' || event.type === 'result') {
-    return entries.map((entry) => {
-      if (entry.type !== 'plan' || entry.planId !== event.planId) {
-        return entry;
-      }
+let queue = Promise.resolve();
 
-      return event.type === 'progress'
+const merge = (entries: AiEntry[], event: AiEvent | AiMessage): AiEntry[] => {
+  if (event.type === 'progress') {
+    return entries.map((entry) =>
+      entry.type === 'plan' && entry.planId === event.planId
         ? { ...entry, progress: event }
-        : { ...entry, result: event };
-    });
+        : entry
+    );
   }
 
-  return [
-    ...entries.filter(
-      (entry) =>
-        event.type !== 'plan' ||
-        entry.type !== 'plan' ||
-        entry.planId !== event.planId
-    ),
-    { ...event, id: v4() },
-  ];
+  if (event.type !== 'plan') {
+    return [...entries, { ...event, id: v4() }];
+  }
+
+  const plan = { ...event, id: event.planId };
+
+  if (
+    event.status !== 'ready' &&
+    entries.some((entry) => entry.id === plan.id)
+  ) {
+    return entries.map((entry) => (entry.id === plan.id ? plan : entry));
+  }
+
+  return [...entries.filter((entry) => entry.id !== plan.id), plan];
 };
 
 export function useIsAiAvailable() {
@@ -100,15 +109,19 @@ export function useIsAiAvailable() {
 export function useAiAssistant() {
   const [assistant, setAssistant] = useAtom(assistantAtom);
 
-  const append = (event: AiEvent | { type: 'message'; text: string }) => {
+  const update = (changes: Partial<Assistant>) => {
+    setAssistant((current) => ({ ...current, ...changes }));
+  };
+
+  const append = (event: AiEvent | AiMessage) => {
     setAssistant((current) => ({
       ...current,
       entries: merge(current.entries, event),
     }));
   };
 
-  const run = async (events: AsyncIterable<AiEvent>) => {
-    setAssistant((current) => ({ ...current, isBusy: true }));
+  const consume = async (events: AsyncIterable<AiEvent>) => {
+    update({ isBusy: true });
 
     try {
       for await (const event of events) {
@@ -124,20 +137,42 @@ export function useAiAssistant() {
 
     const { provider, runs } = await usage();
 
-    setAssistant((current) => ({
-      ...current,
+    update({
       isBusy: false,
       isMock: (runs.at(-1)?.provider ?? provider) === 'mock',
-    }));
+    });
+  };
+
+  const run = (events: AsyncIterable<AiEvent>) => {
+    queue = queue.then(() => consume(events));
+
+    return queue;
+  };
+
+  const reveal = () => {
+    update({
+      isOpen: window.matchMedia('(min-width: 1680px)').matches,
+      isExpanded: false,
+    });
   };
 
   return {
     ...assistant,
-    setIsOpen: (isOpen: boolean) => {
-      setAssistant((current) => ({ ...current, isOpen }));
+    reveal,
+    open: () => {
+      update({ isOpen: true });
+    },
+    close: () => {
+      update({ isOpen: false, isExpanded: false });
+    },
+    setIsExpanded: (isExpanded: boolean) => {
+      update({ isExpanded });
+    },
+    newChat: () => {
+      update({ conversationId: v4(), entries: [] });
     },
     send: (text: string, value?: string) => {
-      setAssistant((current) => ({ ...current, isOpen: true }));
+      update({ isOpen: true });
       append({ type: 'message', text });
 
       return run(sendMessage(assistant.conversationId, text, value));
@@ -155,11 +190,8 @@ export function useAiAssistant() {
       const draft = await draftPlan(plan.planId);
 
       if (draft) {
-        setAssistant((current) => ({
-          ...current,
-          isOpen: false,
-          entries: merge(current.entries, { ...plan, editable: false }),
-        }));
+        append({ ...plan, status: 'opened', editable: false });
+        reveal();
       }
 
       return draft;

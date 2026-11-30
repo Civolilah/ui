@@ -9,12 +9,11 @@
  */
 
 import dayjs from 'dayjs';
-import { t } from 'i18next';
-import { endpoint, trans } from '$app/common/helpers';
+import { endpoint } from '$app/common/helpers';
 import { request } from '$app/common/helpers/request';
-import { AiInput } from '$app/common/interfaces/ai';
+import { AiInput, AiOption, AiQuestion } from '$app/common/interfaces/ai';
 import { Client } from '$app/common/interfaces/client';
-import { today } from './context';
+import { english, today } from './context';
 import { JsonSchema } from './llm/provider';
 import { Field, Resolution, Values } from './module';
 
@@ -55,7 +54,7 @@ const propertyOf = (field: Field): JsonSchema => {
     case 'date':
       return {
         type: 'object',
-        description: `${field.description}. Fill in only the parts the user said: "the 25th" is day 25, "next month" is months_from_today 1, "in 2 weeks" is days_from_today 14.`,
+        description: `${field.description}. Fill in only the parts the user said: "today" is days_from_today 0, "the 25th" is day 25, "next month" is months_from_today 1, "in 2 weeks" is days_from_today 14.`,
         properties: Object.fromEntries(
           DATE_PARTS.map((part) => [part, { type: ['integer', 'null'] }])
         ),
@@ -124,20 +123,49 @@ const resolveDate = async (parts: DateParts, field: Field, values: Values) => {
   return { value: date.format('YYYY-MM-DD') };
 };
 
+const search = async (url: string): Promise<Client[]> => {
+  const response = await request('GET', url, undefined, {
+    skipIntercept: true,
+  });
+
+  return response.data.data;
+};
+
+const optionsOf = (clients: Client[]): AiOption[] => {
+  return clients.slice(0, OPTIONS).map((client) => {
+    const isDuplicate =
+      clients.filter((other) => other.display_name === client.display_name)
+        .length > 1;
+
+    return {
+      value: client.id,
+      label: isDuplicate
+        ? `${client.display_name} (${client.number})`
+        : client.display_name,
+    };
+  });
+};
+
+const recentClients = async () => {
+  return optionsOf(
+    await search(
+      endpoint(
+        '/api/v1/clients?status=active&per_page=:count&sort=updated_at|desc',
+        { count: OPTIONS }
+      )
+    )
+  );
+};
+
 const resolveClient = async (
   name: string,
   current: unknown
 ): Promise<Resolution> => {
-  const response = await request(
-    'GET',
+  const clients = await search(
     endpoint('/api/v1/clients?status=active&per_page=50&filter=:name', {
       name: encodeURIComponent(name),
-    }),
-    undefined,
-    { skipIntercept: true }
+    })
   );
-
-  const clients: Client[] = response.data.data;
 
   const exact = clients.filter(
     (client) => client.display_name.toLowerCase() === name.toLowerCase()
@@ -156,24 +184,18 @@ const resolveClient = async (
   if (!matches.length) {
     return {
       question: {
-        text: trans('ai_client_not_found', { name }),
+        text: english('ai_client_not_found', { name }),
         input: 'client',
+        options: await recentClients(),
       },
     };
   }
 
-  if (matches.length > OPTIONS) {
-    return { question: { text: t('ai_which_client'), input: 'client' } };
-  }
-
   return {
     question: {
-      text: t('ai_which_client'),
-      input: 'select',
-      options: matches.map((client) => ({
-        value: client.id,
-        label: `${client.display_name} (${client.number})`,
-      })),
+      text: english('ai_which_client'),
+      input: 'client',
+      options: optionsOf(matches),
     },
   };
 };
@@ -196,8 +218,13 @@ export const resolve = async (
       return resolveClient(String(value), values[field.key]);
     case 'date':
       return resolveDate(value as DateParts, field, values);
-    case 'list':
-      return (value as Values[]).length ? { value } : undefined;
+    case 'list': {
+      const items = (value as Values[]).filter(
+        (item) => !Object.values(item).every(isEmpty)
+      );
+
+      return items.length ? { value: items } : undefined;
+    }
     default:
       return { value };
   }
@@ -223,7 +250,7 @@ export const isMissing = (field: Field, values: Values): boolean => {
   return isEmpty(value);
 };
 
-export const inputOf = (field: Field): AiInput => {
+const inputOf = (field: Field): AiInput => {
   if (field.options) {
     return 'select';
   }
@@ -233,6 +260,16 @@ export const inputOf = (field: Field): AiInput => {
   }
 
   return 'text';
+};
+
+export const questionOf = async (field: Field): Promise<AiQuestion> => {
+  return {
+    type: 'question',
+    field: field.key,
+    text: english(field.question ?? field.key),
+    input: inputOf(field),
+    options: field.type === 'client' ? await recentClients() : field.options,
+  };
 };
 
 export const knownValues = (fields: Field[], values: Values) => {

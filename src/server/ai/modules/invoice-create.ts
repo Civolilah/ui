@@ -26,14 +26,14 @@ import { company, statics, today } from '../context';
 import { Module, Values } from '../module';
 
 interface Item {
-  description: string;
-  cost: number;
+  description: string | null;
+  cost: number | null;
   quantity: number | null;
 }
 
 interface InvoiceValues extends Values {
   client: string;
-  items: Item[];
+  items?: Item[];
   period_start?: string;
   period_end?: string;
   currency?: string;
@@ -101,6 +101,14 @@ const money = ({ currency, country }: InvoiceData, value: number) => {
     : String(value);
 };
 
+const notesOf = ({ description }: Item, period: string) => {
+  if (!period) {
+    return description ?? '';
+  }
+
+  return description ? `${description} (${period})` : period;
+};
+
 export const createInvoice: Module<InvoiceValues, InvoiceData> = {
   key: 'invoice.create',
   description: 'Create a one-off invoice for a client',
@@ -117,21 +125,18 @@ export const createInvoice: Module<InvoiceValues, InvoiceData> = {
     {
       key: 'items',
       type: 'list',
-      required: true,
-      question: 'ai_question_items',
       description:
         'Line items. When the user adds or changes items, return the complete list including the known items.',
       fields: [
         {
           key: 'description',
           type: 'text',
-          required: true,
-          description: "What was sold or worked on, in the user's words",
+          description:
+            "What was sold or worked on, in the user's words, without the quantity or price",
         },
         {
           key: 'cost',
           type: 'number',
-          required: true,
           description: 'Price of one unit, e.g. the hourly rate',
         },
         {
@@ -144,13 +149,14 @@ export const createInvoice: Module<InvoiceValues, InvoiceData> = {
     {
       key: 'period_start',
       type: 'date',
-      description: 'First day of the service period',
+      description: 'First day of the service period, e.g. "from today"',
     },
     {
       key: 'period_end',
       type: 'date',
       after: 'period_start',
-      description: 'Last day of the service period',
+      description:
+        'Last day of the service period, e.g. "and the next 7 days" is days_from_today 7',
     },
     {
       key: 'currency',
@@ -216,10 +222,10 @@ export const createInvoice: Module<InvoiceValues, InvoiceData> = {
       po_number: values.po_number ?? blank.po_number,
       public_notes: values.public_notes ?? blank.public_notes,
       uses_inclusive_taxes: usesInclusiveTaxes(client),
-      line_items: values.items.map((item) => ({
+      line_items: (values.items ?? []).map((item) => ({
         ...blankLineItem(),
-        notes: period ? `${item.description} (${period})` : item.description,
-        cost: item.cost,
+        notes: notesOf(item, period),
+        cost: item.cost ?? 0,
         quantity: item.quantity ?? 1,
       })),
     };
@@ -315,6 +321,13 @@ export const createInvoice: Module<InvoiceValues, InvoiceData> = {
           value: currency?.code ?? '',
           text: currency?.code ?? '',
         },
+      ],
+      items: invoice.line_items.map((item) => ({
+        label: item.notes || t('item'),
+        detail: `${item.quantity} × ${money(data, item.cost)}`,
+        value: money(data, item.cost * item.quantity),
+      })),
+      totals: [
         ...(tax
           ? [
               {
@@ -332,14 +345,11 @@ export const createInvoice: Module<InvoiceValues, InvoiceData> = {
           text: money(data, total),
         },
       ],
-      items: invoice.line_items.map((item) => ({
-        label: item.notes,
-        detail: `${item.quantity} × ${money(data, item.cost)}`,
-        value: money(data, item.cost * item.quantity),
-      })),
     };
   },
-  tasks: ({ invoice }) => {
+  tasks: (data) => {
+    const { client, invoice } = data;
+
     return [
       {
         label: t('invoice'),
@@ -357,6 +367,7 @@ export const createInvoice: Module<InvoiceValues, InvoiceData> = {
             entity: 'invoices',
             id: created.id,
             label: `${t('invoice')} ${created.number}`,
+            detail: `${client.display_name} · ${money(data, created.amount)}`,
           };
         },
       },

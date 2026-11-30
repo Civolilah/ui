@@ -9,6 +9,7 @@
  */
 
 import classNames from 'classnames';
+import { useEffect, useRef } from 'react';
 import { useReactSettings } from '$app/common/hooks/useReactSettings';
 import { ChatPanel } from './ChatPanel';
 import { useAiAssistant, useIsAiAvailable } from './common/hooks';
@@ -19,22 +20,28 @@ export function AiAssistant() {
   const isAvailable = useIsAiAvailable();
   const reactSettings = useReactSettings();
 
+  const wasOpen = useRef(isOpen);
+
+  useEffect(() => {
+    wasOpen.current = isOpen;
+  }, [isOpen]);
+
   if (!isAvailable) {
     return null;
   }
 
   if (isOpen) {
-    return <ChatPanel />;
+    return <ChatPanel autoFocus={!wasOpen.current} />;
   }
 
   return (
     <div
       className={classNames(
-        'pointer-events-none fixed inset-x-0 bottom-4 z-10 flex justify-center px-4',
+        'pointer-events-none fixed inset-x-0 bottom-5 z-[5] flex justify-center px-4',
         reactSettings.show_mini_sidebar ? 'md:left-16' : 'md:left-64'
       )}
     >
-      <div className="pointer-events-auto w-full max-w-xl">
+      <div className="pointer-events-auto w-full max-w-2xl">
         <Composer />
       </div>
     </div>

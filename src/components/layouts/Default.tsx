@@ -101,7 +101,7 @@ export function Default(props: Props) {
   const navigationTopRightElement = useNavigationTopRightElement();
 
   const isAiAvailable = useIsAiAvailable();
-  const { isOpen: isAiOpen } = useAiAssistant();
+  const { isOpen: isAiOpen, isExpanded: isAiExpanded } = useAiAssistant();
 
   useSocketEvent<Invoice>({
     on: ['App\\Events\\Invoice\\InvoiceWasViewed'],
@@ -174,8 +174,11 @@ export function Default(props: Props) {
       <div
         className={classNames(
           'fixed right-4 z-50 flex items-end flex-col-reverse space-y-4 space-y-reverse',
-          isAiAvailable && !isAiOpen ? 'bottom-20' : 'bottom-4',
-          { 'max-sm:hidden sm:right-[25rem]': isAiOpen }
+          isAiAvailable && !isAiOpen ? 'bottom-24' : 'bottom-4',
+          {
+            'max-sm:hidden sm:right-[26rem]': isAiOpen,
+            hidden: isAiExpanded,
+          }
         )}
       >
         <ActivateCompany />
@@ -200,6 +203,7 @@ export function Default(props: Props) {
         className={classNames('flex flex-col flex-1', {
           'md:pl-16': isMiniSidebar,
           'md:pl-64': !isMiniSidebar,
+          'min-[1680px]:pr-[25rem]': isAiOpen,
         })}
       >
         <div
@@ -363,7 +367,7 @@ export function Default(props: Props) {
           <div
             style={{ color: colors.$3, backgroundColor: colors.$23 }}
             className={classNames('p-4 xl:px-6 dark:text-gray-100', {
-              'pb-20': isAiAvailable,
+              'pb-24': isAiAvailable && !isAiOpen,
             })}
           >
             {props.children}
