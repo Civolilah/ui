@@ -34,7 +34,7 @@ export function extractFilenameFromContentDisposition(
 
   const filename = header.match(/filename(?!\*)[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
 
-  return filename?.[1]?.replace(/['"]/g, '').trim() || '';
+  return filename?.[1]?.trim().replace(/^['"]|['"]$/g, '') || '';
 }
 
 export function extractFilenameFromHeaders(

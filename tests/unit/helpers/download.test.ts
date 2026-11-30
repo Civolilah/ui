@@ -37,6 +37,17 @@ describe('extractFilenameFromContentDisposition', () => {
     ).toBe('invoice_0354.pdf');
   });
 
+  test('keeps apostrophes inside a quoted filename', () => {
+    expect(
+      extractFilenameFromContentDisposition(
+        `attachment; filename="O'Brien 0354.pdf"`
+      )
+    ).toBe("O'Brien 0354.pdf");
+    expect(
+      extractFilenameFromContentDisposition(`attachment; filename= "x.pdf"`)
+    ).toBe('x.pdf');
+  });
+
   test('prefers the RFC 5987 filename* over the ASCII fallback', () => {
     expect(
       extractFilenameFromContentDisposition(
