@@ -9,12 +9,14 @@
  */
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import type { AxiosError } from 'axios';
 import { useAtomValue } from 'jotai';
 import { invalidationQueryAtom } from '$app/common/atoms/data-table';
 import { docuNinjaEndpoint } from '$app/common/helpers';
 import { request } from '$app/common/helpers/request';
 import { toast } from '$app/common/helpers/toast/toast';
 import { $refetch } from '$app/common/hooks/useRefetch';
+import { ValidationBag } from '$app/common/interfaces/validation-bag';
 import { Params } from '../common/params.interface';
 
 export function useUsersQuery(params: Params) {
@@ -121,17 +123,21 @@ export function useBulk() {
         },
         skipIntercept: true,
       }
-    ).then(() => {
-      const message = `${action}d_user`;
+    )
+      .then(() => {
+        const message = `${action}d_user`;
 
-      toast.success(message);
+        toast.success(message);
 
-      invalidateQueryValue &&
-        queryClient.invalidateQueries({
-          queryKey: [invalidateQueryValue],
-        });
+        invalidateQueryValue &&
+          queryClient.invalidateQueries({
+            queryKey: [invalidateQueryValue],
+          });
 
-      $refetch(['docuninja_users']);
-    });
+        $refetch(['docuninja_users']);
+      })
+      .catch((error: AxiosError<ValidationBag>) => {
+        toast.error(error.response?.data?.message || 'error_title');
+      });
   };
 }
