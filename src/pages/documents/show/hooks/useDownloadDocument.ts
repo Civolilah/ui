@@ -1,4 +1,3 @@
-import type { AxiosError } from 'axios';
 import { useState } from 'react';
 import { docuNinjaEndpoint } from '$app/common/helpers';
 import {
@@ -8,7 +7,7 @@ import {
 import { request } from '$app/common/helpers/request';
 import { toast } from '$app/common/helpers/toast/toast';
 import { Document } from '$app/common/interfaces/docuninja/api';
-import { ValidationBag } from '$app/common/interfaces/validation-bag';
+import { toastDownloadError } from '$app/pages/documents/common/helpers';
 
 interface Params {
   doc: Document | undefined;
@@ -42,16 +41,9 @@ export function useDownloadDocument({ doc }: Params) {
             extractFilenameFromHeaders(response.headers) || 'document.pdf';
 
           downloadBlob(response.data, filename, 'application/pdf');
+          toast.dismiss();
         })
-        .catch((error: AxiosError<ValidationBag>) => {
-          if (error.response?.status === 422) {
-            toast.error(error.response.data.message || 'something_went_wrong');
-          } else if (error.response?.status === 400) {
-            toast.error('not_ready_for_download');
-          } else {
-            toast.error('something_went_wrong');
-          }
-        })
+        .catch(toastDownloadError)
         .finally(() => setIsFormBusy(false));
     }
   };
