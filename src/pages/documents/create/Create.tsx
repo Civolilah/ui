@@ -94,7 +94,12 @@ export default function Create() {
         .catch((error: AxiosError<ValidationBag>) => {
           if (error.response?.status === 422) {
             setErrors(error.response.data);
-            toast.dismiss();
+
+            if (error.response.data.errors) {
+              toast.dismiss();
+            } else {
+              toast.error(error.response.data.message);
+            }
           }
         })
         .finally(() => setIsFormBusy(false));
@@ -126,7 +131,7 @@ export default function Create() {
               onValueChange={(value) =>
                 setPayload({ ...payload, description: value })
               }
-              errorMessage={errors?.errors.description}
+              errorMessage={errors?.errors?.description}
             />
           </Element>
 

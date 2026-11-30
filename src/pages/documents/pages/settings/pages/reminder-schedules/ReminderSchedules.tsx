@@ -136,9 +136,12 @@ export default function ReminderSchedules() {
       .catch((error: AxiosError<ValidationBag>) => {
         if (error.response?.status === 422) {
           setErrors(error.response.data);
-          toast.dismiss();
-        } else {
-          toast.error('error_title');
+
+          if (error.response.data.errors) {
+            toast.dismiss();
+          } else {
+            toast.error(error.response.data.message);
+          }
         }
       })
       .finally(() => setIsFormBusy(false));
@@ -291,7 +294,7 @@ export default function ReminderSchedules() {
           <InputField
             label={t('name')}
             value={formData.name}
-            errorMessage={errors?.errors.name}
+            errorMessage={errors?.errors?.name}
             onValueChange={(value) => {
               setErrors(null);
               setFormData((prev) => ({ ...prev, name: value }));
@@ -302,7 +305,7 @@ export default function ReminderSchedules() {
           <InputField
             label={t('subject')}
             value={formData.subject}
-            errorMessage={errors?.errors.subject}
+            errorMessage={errors?.errors?.subject}
             onValueChange={(value) => {
               setErrors(null);
               setFormData((prev) => ({ ...prev, subject: value }));
@@ -314,7 +317,7 @@ export default function ReminderSchedules() {
             id="body"
             label={t('body')}
             value={formData.body}
-            errorMessage={errors?.errors.body}
+            errorMessage={errors?.errors?.body}
             onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => {
               setErrors(null);
               setFormData((prev) => ({ ...prev, body: e.target.value }));
@@ -326,7 +329,7 @@ export default function ReminderSchedules() {
             label={t('num_days')}
             type="number"
             value={String(formData.num_days)}
-            errorMessage={errors?.errors.num_days}
+            errorMessage={errors?.errors?.num_days}
             onValueChange={(value) => {
               setErrors(null);
               setFormData((prev) => ({
