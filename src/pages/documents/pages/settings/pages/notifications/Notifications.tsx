@@ -99,8 +99,6 @@ function Notifications() {
             const errorMessage =
               error.response.data.message || 'validation_errors';
             toast.error(errorMessage);
-          } else {
-            toast.error('error_title');
           }
         })
         .finally(() => setIsFormBusy(false));
