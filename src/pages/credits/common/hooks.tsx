@@ -104,6 +104,7 @@ import { normalizeColumnName } from '$app/common/helpers/data-table';
 import { useDisplayRunTemplateActions } from '$app/common/hooks/useDisplayRunTemplateActions';
 import { TagPills } from '$app/components/tags/TagPills';
 import { PeppolSendingStatus } from '$app/components/e-invoice/PeppolSendingStatus';
+import { useColorScheme } from '$app/common/colors';
 import { withoutFeeLineEntries } from '$app/components/e-invoice/line-fields/fields';
 
 interface CreditUtilitiesProps {
@@ -149,7 +150,7 @@ export function useCreditUtilities(props: CreditUtilitiesProps) {
   };
 
   const handleLineItemChange = (index: number, lineItem: InvoiceItem) => {
-    const lineItems = credit?.line_items || [];
+    const lineItems = [...(credit?.line_items || [])];
 
     lineItems[index] = lineItem;
 
@@ -161,14 +162,13 @@ export function useCreditUtilities(props: CreditUtilitiesProps) {
     value: unknown,
     index: number
   ) => {
-    const lineItems = credit?.line_items || [];
+    const lineItems = [...(credit?.line_items || [])];
 
     if (lineItems[index][key] === value) {
       return;
     }
-    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-    // @ts-ignore
-    lineItems[index][key] = value;
+
+    lineItems[index] = { ...lineItems[index], [key]: value };
 
     setCredit((current) => current && { ...current, line_items: lineItems });
   };
@@ -191,7 +191,7 @@ export function useCreditUtilities(props: CreditUtilitiesProps) {
   };
 
   const handleDeleteLineItem = (index: number) => {
-    const lineItems = credit?.line_items || [];
+    const lineItems = [...(credit?.line_items || [])];
 
     lineItems.splice(index, 1);
 
@@ -804,6 +804,7 @@ export function useAllCreditColumns() {
 }
 
 export function useCreditColumns() {
+  const colors = useColorScheme();
   const { t } = useTranslation();
   const { dateFormat } = useCurrentCompanyDateFormats();
 
@@ -1068,7 +1069,7 @@ export function useCreditColumns() {
             <div className="w-full max-h-48 overflow-auto whitespace-normal break-all">
               <article
                 className={classNames('prose prose-sm', {
-                  'prose-invert': !reactSettings?.dark_mode,
+                  'prose-invert': colors.$0 === 'light',
                 })}
                 dangerouslySetInnerHTML={{
                   __html: sanitizeHTML(value as string),
@@ -1094,7 +1095,7 @@ export function useCreditColumns() {
             <div className="w-full max-h-48 overflow-auto whitespace-normal break-all">
               <article
                 className={classNames('prose prose-sm', {
-                  'prose-invert': !reactSettings?.dark_mode,
+                  'prose-invert': colors.$0 === 'light',
                 })}
                 dangerouslySetInnerHTML={{
                   __html: sanitizeHTML(value as string),
