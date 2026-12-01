@@ -79,6 +79,15 @@ vi.mock('$app/common/queries/sockets', () => ({
   useSocketEvent: () => undefined,
 }));
 
+vi.mock('$app/components/ai/AiAssistant', () => ({
+  AiAssistant: () => null,
+}));
+
+vi.mock('$app/components/ai/common/hooks', () => ({
+  useAiAssistant: () => ({ isOpen: false, isExpanded: false }),
+  useIsAiAvailable: () => false,
+}));
+
 vi.mock('$app/components/Breadcrumbs', () => ({
   Breadcrumbs: () => null,
 }));
