@@ -27,6 +27,7 @@ export interface LlmRequest {
   schema: JsonSchema;
   message: string;
   question?: string;
+  values?: Record<string, unknown>;
 }
 
 export interface LlmReply {

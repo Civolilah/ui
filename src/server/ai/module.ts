@@ -44,6 +44,7 @@ export interface Task {
 export interface Module<Input extends Values = Values, Data = unknown> {
   key: string;
   description: string;
+  help: string;
   permission: Permissions;
   bitmask: ModuleBitmask;
   fields: Field[];

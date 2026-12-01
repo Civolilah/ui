@@ -10,6 +10,60 @@
 
 import { evaluate } from './evaluate';
 
+const history = [
+  'User: create me an invoice for 7 days from today, 7hrs charged 25USD per hour',
+  'Assistant: Which client is this invoice for?',
+  'User: Abedin Test',
+];
+
+const draft = {
+  values: {
+    items: [{ description: null, cost: 25, quantity: 7, amount: null }],
+    period_start: '2026-12-01',
+    period_end: '2026-12-08',
+    currency: 'USD',
+  },
+  text: [
+    'Client: Abedin Test',
+    'Invoice Date: Dec 1, 2026',
+    'Due Date: Dec 6, 2026',
+    'Currency: USD',
+    'Item 1: Dec 1, 2026 - Dec 8, 2026, 7 × $ 25.00 = $ 175.00',
+    'Tax: $ 18.75',
+    'Total: $ 175.00',
+  ].join('\n'),
+};
+
+const totalDraft = {
+  values: {
+    ...draft.values,
+    items: [{ description: null, cost: null, quantity: 7, amount: 25 }],
+  },
+  text: [
+    'Client: Abedin Test',
+    'Invoice Date: Dec 1, 2026',
+    'Due Date: Dec 6, 2026',
+    'Currency: USD',
+    'Item 1: Dec 1, 2026 - Dec 8, 2026, 7 × $ 3.57 = $ 25.00',
+    'Tax: $ 2.68',
+    'Total: $ 25.00',
+  ].join('\n'),
+};
+
+const poDraft = {
+  values: { ...draft.values, po_number: '4471' },
+  text: [
+    'Client: Abedin Test',
+    'Invoice Date: Dec 1, 2026',
+    'Due Date: Dec 6, 2026',
+    'PO Number: 4471',
+    'Currency: USD',
+    'Item 1: Dec 1, 2026 - Dec 8, 2026, 7 × $ 25.00 = $ 175.00',
+    'Tax: $ 18.75',
+    'Total: $ 175.00',
+  ].join('\n'),
+};
+
 await evaluate([
   {
     text: 'Create an invoice for the 25th to the 26th of this month, 6 hours worked at 25 USD per hour',
@@ -124,6 +178,103 @@ await evaluate([
     ],
   },
   {
+    text: 'sorry in total 25USD should be',
+    module: 'continue',
+    active: 'invoice.create',
+    history,
+    draft,
+    values: { items: [{ cost: null, quantity: 7, amount: 25 }] },
+  },
+  {
+    text: 'total of 25USD not 25 USD per hour',
+    module: 'continue',
+    active: 'invoice.create',
+    history,
+    draft,
+    values: { items: [{ cost: null, quantity: 7, amount: 25 }] },
+  },
+  {
+    text: 'sorry 25USD in total',
+    module: 'continue',
+    active: 'invoice.create',
+    history,
+    draft,
+    values: { items: [{ cost: null, quantity: 7, amount: 25 }] },
+  },
+  {
+    text: 'make it 5 hours',
+    module: 'continue',
+    active: 'invoice.create',
+    history,
+    draft,
+    skipOnMock: true,
+    values: { items: [{ cost: 25, quantity: 5, amount: null }] },
+  },
+  {
+    text: 'add 2 hours of design at 50',
+    module: 'continue',
+    active: 'invoice.create',
+    history,
+    draft,
+    skipOnMock: true,
+    values: {
+      items: [
+        { cost: 25, quantity: 7, amount: null },
+        { description: 'design', cost: 50, quantity: 2, amount: null },
+      ],
+    },
+  },
+  {
+    text: 'actually charge 30 per hour',
+    module: 'continue',
+    active: 'invoice.create',
+    history,
+    draft: totalDraft,
+    skipOnMock: true,
+    values: { items: [{ cost: 30, quantity: 7, amount: null }] },
+  },
+  {
+    text: 'due in 30 days',
+    module: 'continue',
+    active: 'invoice.create',
+    history,
+    draft,
+    values: { due_date: { days_from_today: 30 } },
+  },
+  {
+    text: 'Make the invoice due in 30 days',
+    module: 'continue',
+    active: 'invoice.create',
+    history,
+    draft,
+    values: { due_date: { days_from_today: 30 } },
+  },
+  {
+    text: 'remove the PO number',
+    module: 'continue',
+    active: 'invoice.create',
+    history,
+    draft: poDraft,
+    skipOnMock: true,
+    values: { clear: ['po_number'] },
+  },
+  {
+    text: 'looks good, create it',
+    module: null,
+    active: 'invoice.create',
+    history,
+  },
+  {
+    text: 'Create the invoice',
+    module: null,
+    active: 'invoice.create',
+    history,
+  },
+  {
+    text: 'what you can help about?',
+    module: null,
+  },
+  {
     text: 'Can you edit an invoice?',
     module: null,
   },
@@ -134,6 +285,10 @@ await evaluate([
   },
   {
     text: "What's the weather like tomorrow?",
+    module: null,
+  },
+  {
+    text: 'How do I connect Stripe?',
     module: null,
   },
 ]);

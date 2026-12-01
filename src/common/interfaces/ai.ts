@@ -65,8 +65,7 @@ export type AiPlanStatus =
   | 'executing'
   | 'done'
   | 'failed'
-  | 'cancelled'
-  | 'opened';
+  | 'cancelled';
 
 export interface AiStatus {
   type: 'status';
@@ -76,6 +75,9 @@ export interface AiStatus {
 export interface AiReply {
   type: 'reply';
   text: string;
+  points?: string[];
+  closing?: string;
+  suggestions?: string[];
 }
 
 export interface AiQuestion {

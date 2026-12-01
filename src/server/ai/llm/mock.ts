@@ -8,6 +8,7 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
+import { t } from 'i18next';
 import { LlmRequest, Provider } from './provider';
 
 const CURRENCY =
@@ -23,7 +24,12 @@ const FLAT =
 const SPAN = /\bfrom\s+today\b.*?\bnext\s+(\d+)\s+days?/i;
 const PERIOD =
   /(\d{1,2})(?:st|nd|rd|th)?\s*(?:to|-|until|till|through)\s*(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)?(?:\s+of)?\s+(last|this|next)\s+month/i;
+const TOTAL =
+  /\btotal\s+(?:of\s+|is\s+|should\s+be\s+)?[$€£]?\s*(\d+(?:[.,]\d+)*)|[$€£]?(\d+(?:[.,]\d+)*)\s*(?:[A-Z]{3}\s*)?(?:in\s+)?total\b/i;
 const REQUEST = /^\s*(?:please\s+)?(?:create|make|new|invoice|bill)\b/i;
+const ANOTHER = /\b(?:new|another)\b/i;
+const APPROVAL =
+  /^(?:\s*(?:ok(?:ay)?|yes|sure|perfect|great|thanks|thank you|looks good|go ahead|confirm|create (?:it|the invoice))[\s,.!]*)+$/i;
 const SYNONYMS: Record<string, string[]> = { invoice: ['invoice', 'bill'] };
 
 const amount = (value: string) => {
@@ -127,7 +133,7 @@ const rules: Record<string, (message: string) => unknown> = {
   po_number: (message) => {
     return (
       message.match(
-        /\bPO\b(?:\s+number|\s+no\.?|\s*#)?\s*:?\s*([A-Z0-9][\w-]*)/i
+        /\bPO\b(?:\s+number|\s+no\.?|\s*#)?\s*:?\s*(?!number\b)([A-Z0-9][\w-]*)/i
       )?.[1] ?? null
     );
   },
@@ -155,21 +161,38 @@ const choose = (choices: (string | null)[], message: string) => {
   });
 
   if (/\?\s*$/.test(message) && !/\b(?:create|make|bill)\b/i.test(message)) {
-    return 'none';
+    return 'chat';
   }
 
-  if (choices.includes('continue') && !(module && REQUEST.test(message))) {
+  if (choices.includes('continue') && APPROVAL.test(message)) {
+    return 'chat';
+  }
+
+  const isNew =
+    module &&
+    REQUEST.test(message) &&
+    (CLIENT.test(message) || items(message).length || ANOTHER.test(message));
+
+  if (choices.includes('continue') && !isNew) {
     return 'continue';
   }
 
-  return module ?? 'none';
+  return module ?? 'chat';
 };
 
-const selectModule = ({ schema, message }: LlmRequest) => {
+const route = ({ schema, message }: LlmRequest) => {
   return {
-    module: choose(schema.properties?.module.enum ?? [], message),
+    task: choose(schema.properties?.task.enum ?? [], message),
     language: 'English',
-    reply: null,
+  };
+};
+
+const reply = () => {
+  return {
+    text: t('ai_welcome_help'),
+    points: [],
+    closing: '',
+    suggestions: [],
   };
 };
 
@@ -187,12 +210,35 @@ const extractValues = ({ schema, message, question }: LlmRequest) => {
   );
 };
 
+const editValues = (request: LlmRequest) => {
+  const values = extractValues(request);
+  const match = request.message.match(TOTAL);
+  const total = match?.[1] ?? match?.[2];
+  const known = request.values?.items;
+
+  if (
+    !total ||
+    !Array.isArray(known) ||
+    known.length !== 1 ||
+    (Array.isArray(values.items) && values.items.length)
+  ) {
+    return values;
+  }
+
+  return {
+    ...values,
+    items: [{ ...known[0], cost: null, amount: amount(total) }],
+  };
+};
+
 const handlers: Record<
   string,
   (request: LlmRequest) => Record<string, unknown>
 > = {
-  module: selectModule,
+  route,
+  reply,
   values: extractValues,
+  edit: editValues,
   text: ({ message }) => {
     return { text: message };
   },

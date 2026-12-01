@@ -23,12 +23,14 @@ import { Country } from '$app/common/interfaces/country';
 import { Currency } from '$app/common/interfaces/currency';
 import { Invoice } from '$app/common/interfaces/invoice';
 import { company, statics, today } from '../context';
+import { isEmpty } from '../fields';
 import { Module, Values } from '../module';
 
 interface Item {
   description: string | null;
   cost: number | null;
   quantity: number | null;
+  amount?: number | null;
 }
 
 interface InvoiceValues extends Values {
@@ -109,9 +111,33 @@ const notesOf = ({ description }: Item, period: string) => {
   return description ? `${description} (${period})` : period;
 };
 
+const costOf = ({ cost, amount }: Item, quantity: number) => {
+  if (typeof amount === 'number' && quantity) {
+    return amount / quantity;
+  }
+
+  return cost ?? 0;
+};
+
+const resolveItems = async (value: unknown, values: Values) => {
+  const known = Array.isArray(values.items) ? (values.items as Item[]) : [];
+
+  const items = (value as Item[])
+    .filter((item) => !Object.values(item).every(isEmpty))
+    .map((item, index) => {
+      return typeof item.cost === 'number' &&
+        item.amount === known[index]?.amount
+        ? { ...item, amount: null }
+        : item;
+    });
+
+  return items.length ? { value: items } : undefined;
+};
+
 export const createInvoice: Module<InvoiceValues, InvoiceData> = {
   key: 'invoice.create',
   description: 'Create a one-off invoice for a client',
+  help: 'Create new invoices from a plain description: who to bill, hours with an hourly rate, fixed prices or line totals, several lines, a service period, the invoice and due date, a PO number and a note for the client. The currency comes from the client.',
   permission: 'create_invoice',
   bitmask: ModuleBitmask.Invoices,
   fields: [
@@ -127,6 +153,7 @@ export const createInvoice: Module<InvoiceValues, InvoiceData> = {
       type: 'list',
       description:
         'Line items. When the user adds or changes items, return the complete list including the known items.',
+      resolve: resolveItems,
       fields: [
         {
           key: 'description',
@@ -137,12 +164,19 @@ export const createInvoice: Module<InvoiceValues, InvoiceData> = {
         {
           key: 'cost',
           type: 'number',
-          description: 'Price of one unit, e.g. the hourly rate',
+          description:
+            'Price of one unit, e.g. the hourly rate. null when the user gives a total for the line instead',
         },
         {
           key: 'quantity',
           type: 'number',
           description: 'Number of units, e.g. hours worked',
+        },
+        {
+          key: 'amount',
+          type: 'number',
+          description:
+            'Total price of the line, only when the user gives a total instead of a price per unit, e.g. 25 for "7 hours, 25 USD in total". null when the user gives a price per unit',
         },
       ],
     },
@@ -161,7 +195,8 @@ export const createInvoice: Module<InvoiceValues, InvoiceData> = {
     {
       key: 'currency',
       type: 'text',
-      description: 'ISO code of the currency the user named, e.g. USD',
+      description:
+        'ISO code of the currency the user named, e.g. USD. The invoice always uses the currency of the client, so this cannot change it',
     },
     { key: 'date', type: 'date', description: 'Invoice date' },
     { key: 'due_date', type: 'date', after: 'date', description: 'Due date' },
@@ -222,12 +257,16 @@ export const createInvoice: Module<InvoiceValues, InvoiceData> = {
       po_number: values.po_number ?? blank.po_number,
       public_notes: values.public_notes ?? blank.public_notes,
       uses_inclusive_taxes: usesInclusiveTaxes(client),
-      line_items: (values.items ?? []).map((item) => ({
-        ...blankLineItem(),
-        notes: notesOf(item, period),
-        cost: item.cost ?? 0,
-        quantity: item.quantity ?? 1,
-      })),
+      line_items: (values.items ?? []).map((item) => {
+        const quantity = item.quantity ?? 1;
+
+        return {
+          ...blankLineItem(),
+          notes: notesOf(item, period),
+          cost: costOf(item, quantity),
+          quantity,
+        };
+      }),
     };
 
     const sum =

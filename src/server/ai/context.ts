@@ -28,6 +28,18 @@ export const company = () => {
   return api[currentIndex].company;
 };
 
+export const canCreateClients = () => {
+  const { api, currentIndex } = store.getState().companyUsers;
+  const { is_admin, is_owner, permissions = '' } = api[currentIndex];
+
+  return (
+    is_admin ||
+    is_owner ||
+    permissions.includes('create_client') ||
+    permissions.includes('create_all')
+  );
+};
+
 export const statics = () => {
   cachedStatics ??= request('GET', endpoint('/api/v1/statics'))
     .then((response) => response.data)
@@ -45,6 +57,13 @@ export const english = (key: string, replace: Record<string, string> = {}) => {
     (text, [name, value]) => text.replaceAll(`:${name}`, value),
     t(key, { lng: 'en' }) ?? key
   );
+};
+
+export const currencyCode = async () => {
+  const { currencies } = await statics();
+
+  return currencies.find(({ id }) => id === company().settings.currency_id)
+    ?.code;
 };
 
 export const today = async () => {

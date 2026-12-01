@@ -24,9 +24,10 @@ import { useReactSettings } from '$app/common/hooks/useReactSettings';
 import { Badge } from '$app/components/Badge';
 import { Icon } from '$app/components/icons/Icon';
 import { ChatEntry } from './ChatEntry';
-import { AiEntry, useAiAssistant } from './common/hooks';
+import { useAiAssistant } from './common/hooks';
 import { Composer } from './Composer';
 import { IconButton } from './IconButton';
+import { Thinking } from './Thinking';
 import { Welcome } from './Welcome';
 
 interface Props {
@@ -38,8 +39,16 @@ export function ChatPanel({ autoFocus }: Props) {
   const colors = useColorScheme();
   const accentColor = useAccentColor();
   const reactSettings = useReactSettings();
-  const { entries, isMock, isBusy, isExpanded, close, newChat, setIsExpanded } =
-    useAiAssistant();
+  const {
+    entries,
+    activity,
+    isMock,
+    isBusy,
+    isExpanded,
+    close,
+    newChat,
+    setIsExpanded,
+  } = useAiAssistant();
 
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -47,16 +56,9 @@ export function ChatPanel({ autoFocus }: Props) {
     .reverse()
     .find((entry) => entry.type === 'plan' || entry.type === 'question');
 
-  const isVisible = (entry: AiEntry, index: number) => {
-    return (
-      entry.type !== 'status' ||
-      entries.slice(index + 1).every((next) => next.type === 'status')
-    );
-  };
-
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'end' });
-  }, [entries]);
+  }, [entries, activity]);
 
   useEffect(() => {
     return () => setIsExpanded(false);
@@ -118,20 +120,25 @@ export function ChatPanel({ autoFocus }: Props) {
           )}
         >
           {entries.length ? (
-            entries.map(
-              (entry, index) =>
-                isVisible(entry, index) && (
-                  <ChatEntry
-                    key={entry.id}
-                    entry={entry}
-                    isActive={entry.id === pending?.id}
-                    isLast={index === entries.length - 1}
-                  />
-                )
-            )
+            entries.map((entry, index) => (
+              <div
+                key={entry.id}
+                className={classNames({
+                  'motion-safe:animate-ai-enter': index === entries.length - 1,
+                })}
+              >
+                <ChatEntry
+                  entry={entry}
+                  isActive={entry.id === pending?.id}
+                  isLast={index === entries.length - 1}
+                />
+              </div>
+            ))
           ) : (
             <Welcome />
           )}
+
+          {isBusy && activity && <Thinking label={activity} />}
 
           <div ref={endRef} />
         </div>

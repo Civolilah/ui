@@ -35,7 +35,7 @@ const DATE_PARTS = [
 
 const OPTIONS = 5;
 
-const isEmpty = (value: unknown) => {
+export const isEmpty = (value: unknown) => {
   return value === null || value === undefined || value === '';
 };
 

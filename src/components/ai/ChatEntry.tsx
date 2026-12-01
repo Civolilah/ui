@@ -8,13 +8,13 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
-import { LuAlertTriangle, LuCheck } from 'react-icons/lu';
-import { useColorScheme } from '$app/common/colors';
+import { LuAlertTriangle } from 'react-icons/lu';
 import { Icon } from '$app/components/icons/Icon';
-import { Spinner } from '$app/components/Spinner';
-import { AiEntry, useAiAssistant } from './common/hooks';
+import { Bubble } from './Bubble';
+import { AiEntry } from './common/hooks';
 import { PlanSummary } from './PlanSummary';
 import { QuestionEntry } from './QuestionEntry';
+import { ReplyEntry } from './ReplyEntry';
 import { ResultCard } from './ResultCard';
 
 interface Props {
@@ -24,43 +24,12 @@ interface Props {
 }
 
 export function ChatEntry({ entry, isActive, isLast }: Props) {
-  const colors = useColorScheme();
-  const { isBusy } = useAiAssistant();
-
   if (entry.type === 'message') {
-    return (
-      <div
-        className="ml-auto max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-4 py-2.5 text-sm"
-        style={{ backgroundColor: colors.$15 }}
-      >
-        {entry.text}
-      </div>
-    );
+    return <Bubble isUser>{entry.text}</Bubble>;
   }
 
   if (entry.type === 'reply') {
-    return (
-      <p className="max-w-[90%] whitespace-pre-wrap break-words text-sm leading-6">
-        {entry.text}
-      </p>
-    );
-  }
-
-  if (entry.type === 'status') {
-    return (
-      <div
-        className="flex items-center gap-2 text-sm"
-        style={{ color: colors.$22 }}
-      >
-        {isBusy && isLast ? (
-          <Spinner />
-        ) : (
-          <Icon element={LuCheck} size={16} color={colors.$22} />
-        )}
-
-        <span>{entry.label}</span>
-      </div>
-    );
+    return <ReplyEntry reply={entry} isLast={isLast} />;
   }
 
   if (entry.type === 'question') {
@@ -76,10 +45,17 @@ export function ChatEntry({ entry, isActive, isLast }: Props) {
   }
 
   return (
-    <div className="flex items-start gap-2 text-sm text-red-500">
-      <Icon element={LuAlertTriangle} size={16} color="#ef4444" />
+    <Bubble>
+      <span className="flex items-start gap-2">
+        <Icon
+          element={LuAlertTriangle}
+          size={16}
+          color="#ef4444"
+          className="mt-1 shrink-0"
+        />
 
-      <span>{entry.message}</span>
-    </div>
+        <span>{entry.message}</span>
+      </span>
+    </Bubble>
   );
 }

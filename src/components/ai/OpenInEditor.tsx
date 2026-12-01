@@ -34,12 +34,11 @@ export function OpenInEditor({ plan, disabled }: Props) {
   const preventNavigation = usePreventNavigation();
   const { openInEditor } = useAiAssistant();
 
-  if (
-    plan.module !== 'invoice.create' ||
-    location.pathname.startsWith(invoicePaths.create)
-  ) {
+  if (plan.module !== 'invoice.create') {
     return null;
   }
+
+  const isInEditor = location.pathname.startsWith(invoicePaths.create);
 
   const open = () => {
     preventNavigation({
@@ -55,14 +54,16 @@ export function OpenInEditor({ plan, disabled }: Props) {
   };
 
   return (
-    <Button
-      type="secondary"
-      behavior="button"
-      onClick={open}
-      disabled={disabled}
-      disableWithoutIcon
-    >
-      {t('ai_open_in_editor')}
-    </Button>
+    <span title={isInEditor ? t('ai_already_in_editor') : undefined}>
+      <Button
+        type="secondary"
+        behavior="button"
+        onClick={open}
+        disabled={disabled || isInEditor}
+        disableWithoutIcon
+      >
+        {t('ai_open_in_editor')}
+      </Button>
+    </span>
   );
 }

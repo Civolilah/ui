@@ -21,12 +21,19 @@ import {
   AiQuestion,
 } from '$app/common/interfaces/ai';
 import { ValidationBag } from '$app/common/interfaces/validation-bag';
-import { english } from './context';
+import { canCreateClients, currencyCode, english } from './context';
 import { isMissing, questionOf, resolve } from './fields';
 import { isConfigured } from './llm';
 import { Module, Values } from './module';
 import { modules } from './modules';
-import { extractValues, translate, understand } from './understand';
+import {
+  editValues,
+  extractValues,
+  outline,
+  respond,
+  route,
+  translate,
+} from './understand';
 
 export { usage } from './llm';
 
@@ -139,6 +146,14 @@ const apply = async (plan: Plan, extracted: Values) => {
   return questions;
 };
 
+const forget = (plan: Plan, keys: unknown) => {
+  for (const field of plan.module.fields) {
+    if (!field.required && Array.isArray(keys) && keys.includes(field.key)) {
+      delete plan.values[field.key];
+    }
+  }
+};
+
 const messageOf = (error: unknown) => {
   const bag = (error as AxiosError<ValidationBag>).response?.data;
 
@@ -183,6 +198,8 @@ export async function* sendMessage(
   conversation.messages.push(`User: ${text}`);
 
   if (active?.question && value !== undefined) {
+    yield { type: 'status', label: t('ai_drafting') };
+
     active.values[active.question.field] = value;
 
     yield await review(active);
@@ -190,32 +207,77 @@ export async function* sendMessage(
     return;
   }
 
-  yield { type: 'status', label: t('ai_reading_request') };
+  yield { type: 'status', label: t('ai_thinking') };
 
-  const understood = await understand({
+  const routed = await route({
     message: text,
     history,
     active: active?.module,
   });
 
-  conversation.language = understood.language;
+  conversation.language = routed.language;
 
-  if (!understood.module) {
-    const reply =
-      understood.reply ??
-      (await translate(english('ai_unsupported_request'), understood.language));
+  if (!routed.module) {
+    const reply = await respond({
+      message: text,
+      history,
+      language: routed.language,
+      currency: await currencyCode().catch(() => undefined),
+      draft:
+        active?.status === 'ready'
+          ? outline(active.module.summary(active.data))
+          : undefined,
+      canCreateClient: canCreateClients(),
+    });
 
-    conversation.messages.push(`Assistant: ${reply}`);
+    conversation.messages.push(
+      `Assistant: ${[reply.text, ...(reply.points ?? []), reply.closing].filter(Boolean).join(' ')}`
+    );
 
-    yield { type: 'reply', text: reply };
+    yield reply;
 
     return;
   }
 
+  if (!routed.isNew && active?.status === 'ready') {
+    yield { type: 'status', label: t('ai_updating') };
+
+    const draft = outline(active.module.summary(active.data));
+
+    const { reply, clear, ...changes } = await editValues(active.module, {
+      message: text,
+      history,
+      values: active.values,
+      draft,
+      language: routed.language,
+    });
+
+    forget(active, clear);
+
+    const event = await review(active, await apply(active, changes));
+
+    if (event.type === 'plan') {
+      const answer =
+        outline(event.summary) === draft
+          ? await translate(english('ai_edit_unchanged'), routed.language)
+          : reply;
+
+      if (typeof answer === 'string' && answer) {
+        conversation.messages.push(`Assistant: ${answer}`);
+
+        yield { type: 'reply', text: answer };
+      }
+    }
+
+    yield event;
+
+    return;
+  }
+
+  yield { type: 'status', label: t('ai_drafting') };
+
   const plan =
-    understood.isNew || !active
-      ? createPlan(conversation, understood.module)
-      : active;
+    routed.isNew || !active ? createPlan(conversation, routed.module) : active;
 
   const values = await extractValues(plan.module, {
     message: text,
@@ -223,8 +285,6 @@ export async function* sendMessage(
     values: plan.values,
     question: plan.question,
   });
-
-  yield { type: 'status', label: t('ai_checking_details') };
 
   const event = await review(plan, await apply(plan, values));
   const replaced = activate(plan);
@@ -256,6 +316,8 @@ export async function* updatePlan(
   }
 
   plan.values[field] = value;
+
+  yield { type: 'status', label: t('ai_updating') };
 
   yield await review(plan);
 }
@@ -327,8 +389,6 @@ export const draftPlan = async (planId: string) => {
   if (plan?.status !== 'ready' || !plan.module.draft) {
     return undefined;
   }
-
-  plan.status = 'opened';
 
   return plan.module.draft(plan.data);
 };

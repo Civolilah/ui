@@ -24,7 +24,6 @@ const BADGES: Partial<Record<AiPlanStatus, [BadgeVariant, string]>> = {
   done: ['green', 'created'],
   failed: ['red', 'failed'],
   cancelled: ['generic', 'cancelled'],
-  opened: ['generic', 'ai_opened_in_editor'],
 };
 
 export function PlanStatus({ plan, isActive }: Props) {

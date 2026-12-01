@@ -21,7 +21,6 @@ import {
   AiQuestion,
   AiReply,
   AiResult,
-  AiStatus,
 } from '$app/common/interfaces/ai';
 import {
   access,
@@ -45,7 +44,6 @@ interface AiMessage {
 export type AiEntry = (
   | AiMessage
   | AiReply
-  | AiStatus
   | AiQuestion
   | AiPlanEntry
   | AiResult
@@ -55,6 +53,7 @@ export type AiEntry = (
 interface Assistant {
   conversationId: string;
   entries: AiEntry[];
+  activity?: string;
   isOpen: boolean;
   isExpanded: boolean;
   isBusy: boolean;
@@ -72,7 +71,10 @@ const assistantAtom = atom<Assistant>({
 
 let queue = Promise.resolve();
 
-const merge = (entries: AiEntry[], event: AiEvent | AiMessage): AiEntry[] => {
+const merge = (
+  entries: AiEntry[],
+  event: Exclude<AiEvent, { type: 'status' }> | AiMessage
+): AiEntry[] => {
   if (event.type === 'progress') {
     return entries.map((entry) =>
       entry.type === 'plan' && entry.planId === event.planId
@@ -114,14 +116,15 @@ export function useAiAssistant() {
   };
 
   const append = (event: AiEvent | AiMessage) => {
-    setAssistant((current) => ({
-      ...current,
-      entries: merge(current.entries, event),
-    }));
+    setAssistant((current) =>
+      event.type === 'status'
+        ? { ...current, activity: event.label }
+        : { ...current, entries: merge(current.entries, event) }
+    );
   };
 
   const consume = async (events: AsyncIterable<AiEvent>) => {
-    update({ isBusy: true });
+    update({ isBusy: true, activity: undefined });
 
     try {
       for await (const event of events) {
@@ -139,6 +142,7 @@ export function useAiAssistant() {
 
     update({
       isBusy: false,
+      activity: undefined,
       isMock: (runs.at(-1)?.provider ?? provider) === 'mock',
     });
   };
@@ -190,7 +194,6 @@ export function useAiAssistant() {
       const draft = await draftPlan(plan.planId);
 
       if (draft) {
-        append({ ...plan, status: 'opened', editable: false });
         reveal();
       }
 
