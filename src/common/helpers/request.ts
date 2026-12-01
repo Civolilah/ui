@@ -80,7 +80,7 @@ client.interceptors.response.use(
     if (error.response?.status === 403) {
       toast.error('unauthorized_action');
 
-      return;
+      return Promise.reject(error);
     }
 
     if (error.response?.status === 429 || error.response?.status === 401) {
@@ -103,7 +103,7 @@ client.interceptors.response.use(
 
     if (error.response?.status === 404) {
       toast.error('record_not_found');
-      return;
+      return Promise.reject(error);
     }
 
     if (
@@ -116,7 +116,7 @@ client.interceptors.response.use(
       toast.error(error.response?.data.message || 'error_title');
     }
 
-    if (error.response?.status && error.response.status === 500) {
+    if (error.response?.status && error.response.status >= 500) {
       toast.error('error_title');
     }
 
