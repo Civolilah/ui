@@ -8,7 +8,8 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
-import { atom, useAtom } from 'jotai';
+import { atom, useAtom, useAtomValue, useSetAtom } from 'jotai';
+import { useEffect, useRef } from 'react';
 import { v4 } from 'uuid';
 import { useEnabled } from '$app/common/guards/guards/enabled';
 import { useHasPermission } from '$app/common/hooks/permissions/useHasPermission';
@@ -25,6 +26,7 @@ import {
 import {
   access,
   cancelPlan,
+  completePlan,
   confirmPlan,
   draftPlan,
   sendMessage,
@@ -69,6 +71,13 @@ const assistantAtom = atom<Assistant>({
   isMock: false,
 });
 
+interface Handoff {
+  planId: string;
+  path: string;
+}
+
+const handoffAtom = atom<Handoff | undefined>(undefined);
+
 let queue = Promise.resolve();
 
 const merge = (
@@ -83,16 +92,20 @@ const merge = (
     );
   }
 
+  if (
+    event.type === 'result' &&
+    !entries.some((entry) => entry.id === event.planId)
+  ) {
+    return entries;
+  }
+
   if (event.type !== 'plan') {
     return [...entries, { ...event, id: v4() }];
   }
 
   const plan = { ...event, id: event.planId };
 
-  if (
-    event.status !== 'ready' &&
-    entries.some((entry) => entry.id === plan.id)
-  ) {
+  if (event.status !== 'ready') {
     return entries.map((entry) => (entry.id === plan.id ? plan : entry));
   }
 
@@ -108,8 +121,8 @@ export function useIsAiAvailable() {
   );
 }
 
-export function useAiAssistant() {
-  const [assistant, setAssistant] = useAtom(assistantAtom);
+const useRun = () => {
+  const setAssistant = useSetAtom(assistantAtom);
 
   const update = (changes: Partial<Assistant>) => {
     setAssistant((current) => ({ ...current, ...changes }));
@@ -153,6 +166,44 @@ export function useAiAssistant() {
     return queue;
   };
 
+  return { update, append, run };
+};
+
+export function useAiHandoff(path?: string) {
+  const [handoff, setHandoff] = useAtom(handoffAtom);
+  const { run } = useRun();
+
+  const planId = useRef<string>();
+
+  useEffect(() => {
+    if (handoff && handoff.path === path) {
+      planId.current = handoff.planId;
+      setHandoff(undefined);
+    }
+  }, [handoff]);
+
+  return () => {
+    const saving = planId.current;
+
+    return (record: object) => {
+      if (!saving) {
+        return;
+      }
+
+      if (planId.current === saving) {
+        planId.current = undefined;
+      }
+
+      void run(completePlan(saving, record));
+    };
+  };
+}
+
+export function useAiAssistant() {
+  const assistant = useAtomValue(assistantAtom);
+  const setHandoff = useSetAtom(handoffAtom);
+  const { update, append, run } = useRun();
+
   const reveal = () => {
     update({
       isOpen: window.matchMedia('(min-width: 1680px)').matches,
@@ -190,11 +241,12 @@ export function useAiAssistant() {
     cancel: (plan: AiPlan) => {
       return run(cancelPlan(plan.planId));
     },
-    openInEditor: async (plan: AiPlan) => {
+    openInEditor: async (plan: AiPlan, path: string) => {
       const draft = await draftPlan(plan.planId);
 
       if (draft) {
         reveal();
+        setHandoff({ planId: plan.planId, path });
       }
 
       return draft;

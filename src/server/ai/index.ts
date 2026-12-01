@@ -383,6 +383,27 @@ export async function* cancelPlan(planId: string): AsyncGenerator<AiEvent> {
   yield planEvent(plan);
 }
 
+export async function* completePlan(
+  planId: string,
+  record: object
+): AsyncGenerator<AiEvent> {
+  const plan = plans.get(planId);
+
+  if (!plan?.module.saved) {
+    return;
+  }
+
+  plan.status = 'done';
+
+  yield planEvent(plan);
+  yield {
+    type: 'result',
+    planId,
+    created: [plan.module.saved(plan.data, record)],
+    failed: [],
+  };
+}
+
 export const draftPlan = async (planId: string) => {
   const plan = plans.get(planId);
 

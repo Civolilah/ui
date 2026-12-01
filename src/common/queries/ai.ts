@@ -38,6 +38,13 @@ export const cancelPlan = (planId: string): AsyncIterable<AiEvent> => {
   return server.cancelPlan(planId);
 };
 
+export const completePlan = (
+  planId: string,
+  record: object
+): AsyncIterable<AiEvent> => {
+  return server.completePlan(planId, record);
+};
+
 export const draftPlan = (planId: string): Promise<object | undefined> => {
   return server.draftPlan(planId);
 };

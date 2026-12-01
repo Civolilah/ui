@@ -53,4 +53,5 @@ export interface Module<Input extends Values = Values, Data = unknown> {
   summary(data: Data): AiSummary;
   tasks(data: Data): Task[];
   draft?(data: Data): object;
+  saved?(data: Data, record: object): AiCreated;
 }

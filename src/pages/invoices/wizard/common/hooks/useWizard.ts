@@ -31,6 +31,8 @@ import { today } from '../helpers/dates';
 import { firstErrorMessage } from '../helpers/first-error';
 import { cloneDeep } from 'lodash';
 import { invoiceAtom } from '$app/pages/invoices/common/atoms';
+import { useAiHandoff } from '$app/components/ai/common/hooks';
+import { GUIDED_INVOICE_PATHS } from '$app/common/hooks/useInvoiceEditor';
 import { useAtom } from 'jotai';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
@@ -204,6 +206,9 @@ export function useWizard(existingId?: string): Wizard {
   const [searchParams] = useSearchParams();
   const [handoff, setHandoff] = useAtom(invoiceAtom);
   const handoffOnEntry = useRef(handoff);
+  const startAiSave = useAiHandoff(
+    existingId ? undefined : GUIDED_INVOICE_PATHS.create
+  );
 
   const step: StepKey =
     STEPS.find((entry) => entry.href === location.pathname)?.key ?? 'who';
@@ -333,6 +338,13 @@ export function useWizard(existingId?: string): Wizard {
     };
   }, [loadAttempt, existingId]);
 
+  useEffect(() => {
+    if (handoff && handoff !== handoffOnEntry.current && !existingId) {
+      handoffOnEntry.current = handoff;
+      setLoadAttempt((attempt) => attempt + 1);
+    }
+  }, [handoff]);
+
   const retryLoad = useCallback(() => setLoadAttempt((n) => n + 1), []);
 
   const patch = useCallback((changes: Partial<Invoice>) => {
@@ -385,6 +397,7 @@ export function useWizard(existingId?: string): Wizard {
     }
 
     const id = persistedId.current;
+    const aiDraftSaved = startAiSave();
     const asDefault = defaultTerms.current;
     const query = asDefault ? '?save_default_terms=true' : '';
 
@@ -421,6 +434,7 @@ export function useWizard(existingId?: string): Wizard {
 
         if (!id) {
           $refetch(['invoices']);
+          aiDraftSaved(saved);
         }
 
         if (asDefault && !defaultTermsSynced.current) {

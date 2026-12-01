@@ -16,11 +16,13 @@ import { endpoint } from '$app/common/helpers';
 import { request } from '$app/common/helpers/request';
 import { route } from '$app/common/helpers/route';
 import { toast } from '$app/common/helpers/toast/toast';
+import { DETAILED_INVOICE_PATHS } from '$app/common/hooks/useInvoiceEditor';
 import { $refetch } from '$app/common/hooks/useRefetch';
 import { useRefreshCompanyUsers } from '$app/common/hooks/useRefreshCompanyUsers';
 import { GenericSingleResourceResponse } from '$app/common/interfaces/generic-api-response';
 import { Invoice } from '$app/common/interfaces/invoice';
 import { ValidationBag } from '$app/common/interfaces/validation-bag';
+import { useAiHandoff } from '$app/components/ai/common/hooks';
 import { withoutFeeLineEntries } from '$app/components/e-invoice/line-fields/fields';
 import { useHandleCompanySave } from '$app/pages/settings/common/hooks/useHandleCompanySave';
 import { InvoicePaymentParams } from '../../common/components/InvoicePayment';
@@ -50,11 +52,14 @@ export function useHandleCreate(params: Params) {
   const refreshCompanyUsers = useRefreshCompanyUsers();
   const saveCompany = useHandleCompanySave();
   const setIsDeleteActionTriggered = useSetAtom(isDeleteActionTriggeredAtom);
+  const startAiSave = useAiHandoff(DETAILED_INVOICE_PATHS.create);
 
   return async (invoice: Invoice) => {
     if (isFormBusy) {
       return;
     }
+
+    const aiDraftSaved = startAiSave();
 
     toast.processing();
     setIsFormBusy(true);
@@ -83,6 +88,8 @@ export function useHandleCreate(params: Params) {
         }
 
         toast.success('created_invoice');
+
+        aiDraftSaved(response.data.data);
 
         $refetch(['products', 'tasks']);
 

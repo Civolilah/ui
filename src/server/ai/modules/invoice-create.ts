@@ -11,6 +11,7 @@
 import dayjs from 'dayjs';
 import { t } from 'i18next';
 import { cloneDeep } from 'lodash';
+import { blankInvitation } from '$app/common/constants/blank-invitation';
 import { blankLineItem } from '$app/common/constants/blank-line-item';
 import { ModuleBitmask } from '$app/common/enums/module-bitmask';
 import { date, endpoint, trans } from '$app/common/helpers';
@@ -18,10 +19,12 @@ import { InvoiceSum } from '$app/common/helpers/invoices/invoice-sum';
 import { InvoiceSumInclusive } from '$app/common/helpers/invoices/invoice-sum-inclusive';
 import { Number as NumberHelper } from '$app/common/helpers/number';
 import { request } from '$app/common/helpers/request';
+import { AiCreated } from '$app/common/interfaces/ai';
 import { Client } from '$app/common/interfaces/client';
 import { Country } from '$app/common/interfaces/country';
 import { Currency } from '$app/common/interfaces/currency';
 import { Invoice } from '$app/common/interfaces/invoice';
+import { Invitation } from '$app/common/interfaces/purchase-order';
 import { company, statics, today } from '../context';
 import { isEmpty } from '../fields';
 import { Module, Values } from '../module';
@@ -101,6 +104,20 @@ const money = ({ currency, country }: InvoiceData, value: number) => {
   return currency && country
     ? NumberHelper.formatMoney(value, currency, country)
     : String(value);
+};
+
+const createdOf = (data: InvoiceData, invoice: Invoice): AiCreated => {
+  const { client } = data;
+
+  return {
+    entity: 'invoices',
+    id: invoice.id,
+    label: `${t('invoice')} ${invoice.number}`,
+    detail:
+      invoice.client_id === client.id
+        ? `${client.display_name} · ${money(data, invoice.amount)}`
+        : undefined,
+  };
 };
 
 const notesOf = ({ description }: Item, period: string) => {
@@ -387,8 +404,6 @@ export const createInvoice: Module<InvoiceValues, InvoiceData> = {
     };
   },
   tasks: (data) => {
-    const { client, invoice } = data;
-
     return [
       {
         label: t('invoice'),
@@ -396,23 +411,28 @@ export const createInvoice: Module<InvoiceValues, InvoiceData> = {
           const response = await request(
             'POST',
             endpoint('/api/v1/invoices'),
-            invoice,
+            data.invoice,
             { skipIntercept: true }
           );
 
-          const created: Invoice = response.data.data;
-
-          return {
-            entity: 'invoices',
-            id: created.id,
-            label: `${t('invoice')} ${created.number}`,
-            detail: `${client.display_name} · ${money(data, created.amount)}`,
-          };
+          return createdOf(data, response.data.data);
         },
       },
     ];
   },
-  draft: ({ invoice }) => {
-    return invoice;
+  saved: (data, record) => {
+    return createdOf(data, record as Invoice);
+  },
+  draft: ({ client, invoice }) => {
+    return {
+      ...invoice,
+      invitations: client.contacts
+        .filter((contact) => contact.send_email)
+        .map((contact) => ({
+          ...(cloneDeep(blankInvitation) as unknown as Invitation),
+          client_contact_id: contact.id,
+          can_sign: contact.can_sign,
+        })),
+    };
   },
 };
