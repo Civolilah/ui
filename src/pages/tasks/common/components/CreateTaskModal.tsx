@@ -112,6 +112,7 @@ export function CreateTaskModal(props: Props) {
           handleChange={handleChange}
           errors={errors}
           taskModal={true}
+          withDefaultDescription
         />
       )}
       {task && <TaskTable task={task} handleChange={handleChange} />}

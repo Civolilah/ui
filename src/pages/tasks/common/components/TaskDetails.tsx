@@ -11,16 +11,17 @@
 import classNames from 'classnames';
 import dayjs from 'dayjs';
 import duration from 'dayjs/plugin/duration';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MdLaunch } from 'react-icons/md';
 import { useMediaQuery } from 'react-responsive';
 import { useColorScheme } from '$app/common/colors';
-import { sanitizeHTML } from '$app/common/helpers/html-string';
 import { route } from '$app/common/helpers/route';
 import { useHasPermission } from '$app/common/hooks/permissions/useHasPermission';
 import { useCurrentCompany } from '$app/common/hooks/useCurrentCompany';
 import { useDisableNavigation } from '$app/common/hooks/useDisableNavigation';
 import { useEntityAssigned } from '$app/common/hooks/useEntityAssigned';
+import { Client } from '$app/common/interfaces/client';
 import { TAG_ENTITY_TYPES } from '$app/common/interfaces/tag';
 import { Task } from '$app/common/interfaces/task';
 import { TaskStatus } from '$app/common/interfaces/task-status';
@@ -41,7 +42,9 @@ import { ClientActionButtons } from '$app/pages/invoices/common/components/Clien
 import { formatTime, TaskClock } from '../../kanban/components/TaskClock';
 import { isTaskRunning } from '../helpers/calculate-entity-state';
 import { calculateTime } from '../helpers/calculate-time';
+import { sanitizeTaskDescription } from '../helpers/sanitize-description';
 import { shouldShowStartTaskButton } from '../helpers/task';
+import { useDefaultTaskDescription } from '../hooks/useDefaultTaskDescription';
 import { useResolveTaskRate } from '../hooks/useResolveTaskRate';
 import { useStart } from '../hooks/useStart';
 import { useStop } from '../hooks/useStop';
@@ -56,6 +59,7 @@ interface Props {
   errors: ValidationBag | undefined;
   taskModal?: boolean;
   page?: 'create' | 'edit';
+  withDefaultDescription?: boolean;
 }
 
 export function TaskDetails(props: Props) {
@@ -74,6 +78,18 @@ export function TaskDetails(props: Props) {
   const stop = useStop();
   const start = useStart();
   const resolveTaskRate = useResolveTaskRate();
+
+  const descriptionRef = useRef<HTMLTextAreaElement>(null);
+
+  const [selectedClient, setSelectedClient] = useState<Client>();
+
+  useDefaultTaskDescription({
+    task,
+    selectedClient,
+    enabled: Boolean(props.withDefaultDescription),
+    inputRef: descriptionRef,
+    onChange: (description) => handleChange('description', description),
+  });
 
   const calculation = calculateTime(task.time_log, {
     inSeconds: true,
@@ -221,6 +237,7 @@ export function TaskDetails(props: Props) {
               inputLabel={t('client')}
               value={task.client_id}
               onChange={(client) => {
+                setSelectedClient(client);
                 handleChange('client_id', client.id);
 
                 if (!task.id) {
@@ -389,19 +406,12 @@ export function TaskDetails(props: Props) {
 
         <div className="w-full lg:w-3/5">
           <InputField
+            innerRef={descriptionRef}
             label={t('description')}
             element="textarea"
             value={task.description}
             onValueChange={(value) =>
-              handleChange(
-                'description',
-                sanitizeHTML(value, {
-                  ALLOWED_TAGS: [],
-                  ALLOWED_ATTR: [],
-                  KEEP_CONTENT: true,
-                  USE_PROFILES: { html: false },
-                })
-              )
+              handleChange('description', sanitizeTaskDescription(value))
             }
             errorMessage={errors?.errors.description}
             width="100%"

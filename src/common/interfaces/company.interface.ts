@@ -137,6 +137,7 @@ export interface Settings {
   custom_value3: string;
   custom_value4: string;
   default_task_rate: number;
+  default_task_description: string;
   payment_terms: string;
   send_reminders: boolean;
   custom_message_dashboard: string;
