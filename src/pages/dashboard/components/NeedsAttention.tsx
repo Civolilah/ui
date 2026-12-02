@@ -323,7 +323,7 @@ export function NeedsAttention() {
   return (
     <Card
       title={t('needs_your_attention')}
-      className="shadow-sm mb-8"
+      className="shadow-sm mt-8"
       headerClassName="px-3 sm:px-4 py-3 sm:py-4"
       withoutBodyPadding
       withoutHeaderPadding
