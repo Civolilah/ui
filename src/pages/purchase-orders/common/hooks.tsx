@@ -58,6 +58,7 @@ import { useFormatNumber } from '$app/common/hooks/useFormatNumber';
 import { useReactSettings } from '$app/common/hooks/useReactSettings';
 import { $refetch } from '$app/common/hooks/useRefetch';
 import { useRefreshCompanyUsers } from '$app/common/hooks/useRefreshCompanyUsers';
+import { useOpenPortal } from '$app/common/hooks/useOpenPortal';
 import { GenericSingleResourceResponse } from '$app/common/interfaces/generic-api-response';
 import { PurchaseOrder } from '$app/common/interfaces/purchase-order';
 import { ValidationBag } from '$app/common/interfaces/validation-bag';
@@ -77,7 +78,6 @@ import { TagPills } from '$app/components/tags/TagPills';
 import { Tooltip } from '$app/components/Tooltip';
 import { AddActivityComment } from '$app/pages/dashboard/hooks/useGenerateActivityElement';
 import { isDeleteActionTriggeredAtom } from '$app/pages/invoices/common/components/ProductsTable';
-import { openClientPortal } from '$app/pages/invoices/common/helpers/open-client-portal';
 import { useDownloadEInvoice } from '$app/pages/invoices/common/hooks/useDownloadEInvoice';
 import { useDownloadPdf } from '$app/pages/invoices/common/hooks/useDownloadPdf';
 import { DataTableColumnsExtended } from '$app/pages/invoices/common/hooks/useInvoiceColumns';
@@ -559,6 +559,7 @@ export function useActions(params: ActionsParams = {}) {
   const { showEditAction, showCommonBulkAction, dropdown = true } = params;
 
   const [t] = useTranslation();
+  const openPortal = useOpenPortal();
 
   const company = useCurrentCompany();
   const { isAdmin, isOwner } = useAdmin();
@@ -795,7 +796,12 @@ export function useActions(params: ActionsParams = {}) {
         actionKey="vendor_portal"
         isCommonActionSection={!dropdown}
         tooltipText={t('vendor_portal')}
-        onClick={() => openClientPortal(purchaseOrder)}
+        onClick={() =>
+          openPortal({
+            entity: 'purchase_order',
+            key: purchaseOrder.invitations[0]?.key ?? '',
+          })
+        }
         icon={MdCloudCircle}
         disablePreventNavigation
       >

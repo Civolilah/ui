@@ -118,6 +118,8 @@ export interface Settings {
   show_all_tasks_client_portal: string;
   enable_client_portal_password: boolean;
   enable_client_portal: boolean;
+  enable_portal_key_login: boolean;
+  portal_link_otp_after_days: number;
   enable_client_portal_dashboard: boolean;
   signature_on_pdf: boolean;
   document_email_attachment: boolean;

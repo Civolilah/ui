@@ -43,10 +43,6 @@ import { DynamicLink } from '$app/components/DynamicLink';
 import { useActions } from '../hooks';
 import { CreditStatus } from './CreditStatus';
 import { Credit } from '$app/common/interfaces/credit';
-import {
-  generateClientPortalUrl,
-  openClientPortal,
-} from '$app/pages/invoices/common/helpers/open-client-portal';
 import { EmailRecord } from '$app/components/EmailRecord';
 import { useEffect, useState } from 'react';
 import { EmailRecord as EmailRecordType } from '$app/common/interfaces/email-history';
@@ -64,6 +60,7 @@ import { useGetSetting } from '$app/common/hooks/useGetSetting';
 import { useGetTimezone } from '$app/common/hooks/useGetTimezone';
 import classNames from 'classnames';
 import { useReactSettings } from '$app/common/hooks/useReactSettings';
+import { useOpenPortal } from '$app/common/hooks/useOpenPortal';
 import styled from 'styled-components';
 import { useNavigate } from 'react-router-dom';
 import { CloudPlay } from '$app/components/icons/CloudPlay';
@@ -91,6 +88,7 @@ const Box = styled.div`
 export function CreditSlider() {
   const invoicePaths = useInvoiceEditorPaths();
   const [t] = useTranslation();
+  const openPortal = useOpenPortal();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
@@ -287,7 +285,14 @@ export function CreditSlider() {
           <div className="flex space-x-4 items-center justify-center px-6 py-5">
             <Box
               className="flex flex-col items-center justify-center space-y-2 shadow-sm border px-14 py-5 cursor-pointer rounded-md"
-              onClick={() => (credit ? openClientPortal(credit) : null)}
+              onClick={() =>
+                credit
+                  ? openPortal({
+                      entity: 'credit',
+                      key: credit.invitations[0]?.key ?? '',
+                    })
+                  : null
+              }
               style={{
                 borderColor: colors.$20,
               }}
@@ -315,7 +320,7 @@ export function CreditSlider() {
                 className="flex flex-col items-center justify-center space-y-2 shadow-sm border px-14 py-5 cursor-pointer rounded-md"
                 onClick={() => {
                   navigator.clipboard.writeText(
-                    generateClientPortalUrl(credit) ?? ''
+                    credit.invitations[0]?.link ?? ''
                   );
 
                   toast.success('copied_to_clipboard', { value: '' });

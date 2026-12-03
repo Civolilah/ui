@@ -41,10 +41,6 @@ import { DynamicLink } from '$app/components/DynamicLink';
 import { useActions } from '../hooks';
 import { QuoteStatus } from './QuoteStatus';
 import { Quote } from '$app/common/interfaces/quote';
-import {
-  generateClientPortalUrl,
-  openClientPortal,
-} from '$app/pages/invoices/common/helpers/open-client-portal';
 import { EmailRecord } from '$app/components/EmailRecord';
 import { useEffect, useState } from 'react';
 import { EmailRecord as EmailRecordType } from '$app/common/interfaces/email-history';
@@ -76,6 +72,7 @@ import { DocumentsTable } from '$app/components/DocumentsTable';
 import { DocumentsTabLabel } from '$app/components/DocumentsTabLabel';
 import { Upload } from '$app/pages/settings/company/documents/components';
 import { $refetch } from '$app/common/hooks/useRefetch';
+import { useOpenPortal } from '$app/common/hooks/useOpenPortal';
 
 export const quoteSliderAtom = atom<Quote | null>(null);
 export const quoteSliderVisibilityAtom = atom(false);
@@ -148,6 +145,7 @@ export function useGenerateActivityElement() {
 export function QuoteSlider() {
   const invoicePaths = useInvoiceEditorPaths();
   const [t] = useTranslation();
+  const openPortal = useOpenPortal();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
@@ -358,7 +356,14 @@ export function QuoteSlider() {
           <div className="flex space-x-4 items-center justify-center px-6 py-5">
             <Box
               className="flex flex-col items-center justify-center space-y-2 shadow-sm border px-14 py-5 cursor-pointer rounded-md"
-              onClick={() => (quote ? openClientPortal(quote) : null)}
+              onClick={() =>
+                quote
+                  ? openPortal({
+                      entity: 'quote',
+                      key: quote.invitations[0]?.key ?? '',
+                    })
+                  : null
+              }
               style={{
                 borderColor: colors.$20,
               }}
@@ -386,7 +391,7 @@ export function QuoteSlider() {
                 className="flex flex-col items-center justify-center space-y-2 shadow-sm border px-14 py-5 cursor-pointer rounded-md"
                 onClick={() => {
                   navigator.clipboard.writeText(
-                    generateClientPortalUrl(quote) ?? ''
+                    quote.invitations[0]?.link ?? ''
                   );
 
                   toast.success('copied_to_clipboard', { value: '' });

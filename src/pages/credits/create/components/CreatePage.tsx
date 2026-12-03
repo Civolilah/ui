@@ -80,6 +80,7 @@ export default function CreatePage() {
           style={{ borderColor: colors.$24 }}
         >
           <ClientSelector
+            portalEntity="credit"
             resource={credit}
             onChange={(id) => handleClientChange(id)}
             onLocationChange={(id) => handleChange('location_id', id)}
