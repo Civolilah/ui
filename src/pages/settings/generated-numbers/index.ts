@@ -12,6 +12,7 @@ export { Clients as ClientsGeneratedNumbers } from './clients/Clients';
 export { Settings as GeneratedNumbersSettings } from './components/Settings';
 export { Credits as CreditsGeneratedNumbers } from './credits/Credits';
 export { Expenses as ExpensesGeneratedNumbers } from './expenses/Expenses';
+export { FileNames as FileNamesGeneratedNumbers } from './file-names/FileNames';
 export * from './GeneratedNumbers';
 export { Invoices as InvoicesGeneratedNumbers } from './invoices/Invoices';
 export { Payments as PaymentsGeneratedNumbers } from './payments/Payments';
