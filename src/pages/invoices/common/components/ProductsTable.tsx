@@ -11,6 +11,7 @@
 import { DragDropContext, Draggable, Droppable } from '@hello-pangea/dnd';
 import classNames from 'classnames';
 import { atom, useSetAtom } from 'jotai';
+import { Fragment } from 'react';
 import { AlignJustify, Plus, Trash2 } from 'react-feather';
 import { useTranslation } from 'react-i18next';
 import { useColorScheme } from '$app/common/colors';
@@ -18,7 +19,7 @@ import { Invoice } from '$app/common/interfaces/invoice';
 import { InvoiceItem } from '$app/common/interfaces/invoice-item';
 import { PurchaseOrder } from '$app/common/interfaces/purchase-order';
 import { RecurringInvoice } from '$app/common/interfaces/recurring-invoice';
-import { Checkbox } from '$app/components/forms';
+import Toggle from '$app/components/forms/Toggle';
 import { Table, Tbody, Td, Th, Thead, Tr } from '$app/components/tables';
 import { useThemeColorScheme } from '$app/pages/settings/user/components/StatusColorTheme';
 import { resolveColumnWidth } from '../helpers/resolve-column-width';
@@ -90,6 +91,13 @@ export function ProductsTable(props: Props) {
     return resource.line_items.indexOf(lineItem);
   };
 
+  const isOptionalColumnVisible =
+    Boolean(props.withOptionalLines) ||
+    Boolean(
+      props.withExistingOptionalLines &&
+        items.some((lineItem) => lineItem.is_optional)
+    );
+
   // This portion of the code pertains to the automatic creation of line items.
   // Currently, we do not support this functionality, and we will comment it out until we begin providing support for it.
 
@@ -108,10 +116,14 @@ export function ProductsTable(props: Props) {
   return (
     <Table>
       <Thead backgroundColor={themeColors.$5}>
-        {columns.map((column, index) => (
-          <Th key={index} textColor={themeColors.$6}>
-            {resolveTranslation(column)}
-          </Th>
+        {columns.map((column, index, { length }) => (
+          <Fragment key={index}>
+            {isOptionalColumnVisible && length - 1 === index && (
+              <Th textColor={themeColors.$6}>{t('optional')}</Th>
+            )}
+
+            <Th textColor={themeColors.$6}>{resolveTranslation(column)}</Th>
+          </Fragment>
         ))}
       </Thead>
       <DragDropContext onDragEnd={onDragEnd}>
@@ -133,77 +145,78 @@ export function ProductsTable(props: Props) {
                       {...provided.draggableProps}
                     >
                       {columns.map((column, columnIndex, { length }) => (
-                        <Td
-                          width={resolveColumnWidth(column)}
-                          key={columnIndex}
-                        >
-                          {length - 1 !== columnIndex && (
-                            <div
-                              className={classNames({
-                                'flex justify-between items-center space-x-3':
-                                  columnIndex === 0,
-                              })}
-                            >
-                              {columnIndex === 0 ? (
-                                <button
-                                  {...provided.dragHandleProps}
-                                  onMouseEnter={(e) => e.currentTarget.focus()}
-                                >
-                                  <AlignJustify size={18} />
-                                </button>
-                              ) : null}
+                        <Fragment key={columnIndex}>
+                          {isOptionalColumnVisible &&
+                            length - 1 === columnIndex && (
+                              <Td width="1%">
+                                {(props.withOptionalLines ||
+                                  lineItem.is_optional) && (
+                                  <Toggle
+                                    checked={Boolean(lineItem.is_optional)}
+                                    onValueChange={(value) =>
+                                      props.onLineItemPropertyChange(
+                                        'is_optional',
+                                        value,
+                                        getLineItemIndex(lineItem)
+                                      )
+                                    }
+                                  />
+                                )}
+                              </Td>
+                            )}
 
-                              {resolveInputField(
-                                column,
-                                getLineItemIndex(lineItem)
-                              )}
-                            </div>
-                          )}
+                          <Td width={resolveColumnWidth(column)}>
+                            {length - 1 !== columnIndex && (
+                              <div
+                                className={classNames({
+                                  'flex justify-between items-center space-x-3':
+                                    columnIndex === 0,
+                                })}
+                              >
+                                {columnIndex === 0 ? (
+                                  <button
+                                    {...provided.dragHandleProps}
+                                    onMouseEnter={(e) =>
+                                      e.currentTarget.focus()
+                                    }
+                                  >
+                                    <AlignJustify size={18} />
+                                  </button>
+                                ) : null}
 
-                          {length - 1 === columnIndex && (
-                            <div className="flex justify-between items-center">
-                              {resolveInputField(
-                                column,
-                                getLineItemIndex(lineItem)
-                              )}
-
-                              {resource && (
-                                <button
-                                  style={{ color: colors.$3 }}
-                                  className="ml-2 text-gray-600 hover:text-red-600"
-                                  onClick={() => {
-                                    setIsDeleteActionTriggered(true);
-
-                                    props.onDeleteRowClick(
-                                      getLineItemIndex(lineItem)
-                                    );
-                                  }}
-                                >
-                                  <Trash2 size={18} />
-                                </button>
-                              )}
-                            </div>
-                          )}
-
-                          {length - 1 === columnIndex &&
-                            (props.withOptionalLines ||
-                              (props.withExistingOptionalLines &&
-                                lineItem.is_optional)) && (
-                              <div className="flex justify-end mt-2">
-                                <Checkbox
-                                  label={t('optional')}
-                                  checked={Boolean(lineItem.is_optional)}
-                                  onValueChange={(_, checked) =>
-                                    props.onLineItemPropertyChange(
-                                      'is_optional',
-                                      Boolean(checked),
-                                      getLineItemIndex(lineItem)
-                                    )
-                                  }
-                                />
+                                {resolveInputField(
+                                  column,
+                                  getLineItemIndex(lineItem)
+                                )}
                               </div>
                             )}
-                        </Td>
+
+                            {length - 1 === columnIndex && (
+                              <div className="flex justify-between items-center">
+                                {resolveInputField(
+                                  column,
+                                  getLineItemIndex(lineItem)
+                                )}
+
+                                {resource && (
+                                  <button
+                                    style={{ color: colors.$3 }}
+                                    className="ml-2 text-gray-600 hover:text-red-600"
+                                    onClick={() => {
+                                      setIsDeleteActionTriggered(true);
+
+                                      props.onDeleteRowClick(
+                                        getLineItemIndex(lineItem)
+                                      );
+                                    }}
+                                  >
+                                    <Trash2 size={18} />
+                                  </button>
+                                )}
+                              </div>
+                            )}
+                          </Td>
+                        </Fragment>
                       ))}
                     </Tr>
                   )}
