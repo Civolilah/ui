@@ -31,6 +31,7 @@ import { useTaskColumns } from '$app/pages/invoices/common/hooks/useTaskColumns'
 import { QuoteDetails } from '../../common/components/QuoteDetails';
 import { QuoteFooter } from '../../common/components/QuoteFooter';
 import { useQuoteUtilities } from '../../common/hooks';
+import { useShowOptionalLines } from '../../common/hooks/useShowOptionalLines';
 import { QuoteContext } from '../Create';
 import { useDefaultTabIndex } from '$app/common/hooks/useDefaultTabIndex';
 
@@ -71,6 +72,8 @@ export default function CreatePage() {
     handleDeleteLineItem,
     handleContactCanSignChange,
   } = useQuoteUtilities({ client });
+
+  const showOptionalLines = useShowOptionalLines(client);
 
   return (
     <>
@@ -128,7 +131,8 @@ export default function CreatePage() {
               {quote ? (
                 <ProductsTable
                   type="product"
-                  withOptionalLines
+                  withOptionalLines={showOptionalLines}
+                  withExistingOptionalLines
                   resource={quote}
                   items={quote.line_items.filter(
                     (item) => item.type_id === InvoiceItemType.Product

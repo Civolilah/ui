@@ -73,6 +73,7 @@ export const defaultSettings = {
   auto_bill_date: '',
   invoice_terms: '',
   quote_terms: '',
+  show_is_optional_in_quotes: false,
   invoice_taxes: 0,
   invoice_design_id: '',
   quote_design_id: '',

@@ -51,6 +51,7 @@ interface Props {
   onCreateItemClick: () => unknown;
   shouldCreateInitialLineItem?: boolean;
   withOptionalLines?: boolean;
+  withExistingOptionalLines?: boolean;
 }
 
 export function ProductsTable(props: Props) {
@@ -73,6 +74,7 @@ export function ProductsTable(props: Props) {
     relationType,
     createItem: props.onCreateItemClick,
     deleteLineItem: props.onDeleteRowClick,
+    withOptionalLines: props.withOptionalLines,
   });
 
   const onDragEnd = useHandleSortingRows({
@@ -184,7 +186,9 @@ export function ProductsTable(props: Props) {
                           )}
 
                           {length - 1 === columnIndex &&
-                            props.withOptionalLines && (
+                            (props.withOptionalLines ||
+                              (props.withExistingOptionalLines &&
+                                lineItem.is_optional)) && (
                               <div className="flex justify-end mt-2">
                                 <Checkbox
                                   label={t('optional')}
