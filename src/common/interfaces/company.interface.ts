@@ -118,6 +118,8 @@ export interface Settings {
   show_all_tasks_client_portal: string;
   enable_client_portal_password: boolean;
   enable_client_portal: boolean;
+  enable_portal_key_login: boolean;
+  portal_link_otp_after_days: number;
   enable_client_portal_dashboard: boolean;
   signature_on_pdf: boolean;
   document_email_attachment: boolean;
@@ -369,6 +371,11 @@ export interface Settings {
   global_tag_inheritance: boolean;
   documents_public_by_default: boolean;
   hidden_payment_types: string;
+  invoice_filename_pattern: string;
+  quote_filename_pattern: string;
+  credit_filename_pattern: string;
+  purchase_order_filename_pattern: string;
+  filename_slug: boolean;
 }
 
 export interface TaxData {
