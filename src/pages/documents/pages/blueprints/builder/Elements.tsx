@@ -197,14 +197,16 @@ export function SignatorySelector({
   );
 }
 
-function transformToContact(client: Client) {
-  if (client.contacts.length === 0) {
+function transformToContact(client: Client, contactKey: string) {
+  const contact = client.contacts.find(
+    (contact) => contact.contact_key === contactKey
+  );
+
+  if (!contact) {
     toast.error('Error: Client has no contacts. Please add a contact first.');
 
     return null;
   }
-
-  const contact = client.contacts[0];
 
   return {
     id: `contact|${contact.contact_key}`,

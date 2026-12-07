@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next';
 import { endpoint } from '$app/common/helpers';
 import { request } from '$app/common/helpers/request';
 import { Client } from '$app/common/interfaces/client';
+import { ClientContact } from '$app/common/interfaces/client-contact';
 import { InputLabel } from '$app/components/forms';
 import { Combobox, Entry } from '$app/components/forms/Combobox';
 
@@ -25,7 +26,10 @@ interface Props {
   setCreateDialogOpen: (open: boolean) => void;
   signatories?: SignatorySelectorProps['signatories'];
   valuePrefix?: 'contact' | 'client';
-  transformContact?: (client: Client) => Record<string, unknown> | null;
+  transformContact?: (
+    client: Client,
+    contactKey: string
+  ) => Record<string, unknown> | null;
   transformPayload?: (
     client: Client,
     contactKey: string
@@ -86,13 +90,7 @@ export function AsyncSignatorySelector({
     }
   };
 
-  const buildClientLabel = (client: Client) => {
-    const contact = client.contacts[0];
-
-    if (!contact) {
-      return client.name;
-    }
-
+  const buildContactLabel = (client: Client, contact: ClientContact) => {
     const parts = [contact.first_name, contact.last_name].filter(Boolean);
     const name = parts.length > 0 ? parts.join(' ') : null;
 
@@ -108,31 +106,40 @@ export function AsyncSignatorySelector({
   };
 
   const entries: Entry[] = useMemo(() => {
-    const clientEntries: Entry[] = clients
-      .filter(
-        (client) =>
-          client.contacts.length > 0 &&
-          client.contacts[0].contact_key.length > 0
-      )
-      .filter(
-        (client) => !existingKeys.includes(client.contacts[0].contact_key)
-      )
-      .map((client) => ({
-        id: client.id,
-        label: buildClientLabel(client),
-        value: `${valuePrefix}|${client.contacts[0].contact_key}`,
-        resource: client,
-        eventType: 'internal' as const,
-        searchable: [
-          client.name,
-          client.contacts[0].first_name,
-          client.contacts[0].last_name,
-          client.contacts[0].email || '',
-        ]
-          .filter(Boolean)
-          .join(' '),
-      }))
-      .filter((client) => !existing.includes(client.value));
+    const clientEntries: Entry[] = [];
+
+    for (const client of clients) {
+      for (const contact of client.contacts) {
+        if (
+          !contact.contact_key ||
+          existingKeys.includes(contact.contact_key)
+        ) {
+          continue;
+        }
+
+        const value = `${valuePrefix}|${contact.contact_key}`;
+
+        if (existing.includes(value)) {
+          continue;
+        }
+
+        clientEntries.push({
+          id: contact.id,
+          label: buildContactLabel(client, contact),
+          value,
+          resource: client,
+          eventType: 'internal' as const,
+          searchable: [
+            client.name,
+            contact.first_name,
+            contact.last_name,
+            contact.email || '',
+          ]
+            .filter(Boolean)
+            .join(' '),
+        });
+      }
+    }
 
     const userEntries: Entry[] = collect(results)
       .filter((user: any) => user.type === 'user')
@@ -186,8 +193,8 @@ export function AsyncSignatorySelector({
     if (value.startsWith(`${valuePrefix}|`)) {
       const contactKey = value.replace(`${valuePrefix}|`, '');
 
-      let entity = clients?.find(
-        (client) => client.contacts?.[0]?.contact_key === contactKey
+      let entity = clients?.find((client) =>
+        client.contacts?.some((contact) => contact.contact_key === contactKey)
       );
 
       if (!entity) {
@@ -201,7 +208,7 @@ export function AsyncSignatorySelector({
       }
 
       if (transformContact && transformPayload) {
-        const contact = transformContact(entity as Client);
+        const contact = transformContact(entity as Client, contactKey);
 
         if (!contact) {
           return;
