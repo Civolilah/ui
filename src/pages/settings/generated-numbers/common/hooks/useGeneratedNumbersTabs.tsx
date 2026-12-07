@@ -20,6 +20,10 @@ export function useGeneratedNumbersTabs() {
       name: t('settings'),
       href: route('/settings/generated_numbers'),
     },
+    {
+      name: t('file_names'),
+      href: route('/settings/generated_numbers/file_names'),
+    },
     { name: t('clients'), href: route('/settings/generated_numbers/clients') },
     {
       name: t('invoices'),

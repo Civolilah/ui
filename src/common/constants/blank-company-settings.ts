@@ -189,4 +189,9 @@ export const defaultSettings = {
   france_reporting_schedule: 'ten_day',
   documents_public_by_default: true,
   hidden_payment_types: '',
+  invoice_filename_pattern: '',
+  quote_filename_pattern: '',
+  credit_filename_pattern: '',
+  purchase_order_filename_pattern: '',
+  filename_slug: false,
 };
