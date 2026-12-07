@@ -131,6 +131,7 @@ export function useAllInvoiceColumns() {
     'project',
     'tags',
     'recurring_invoice',
+    'location',
   ] as const;
 
   return invoiceColumns.map((column) => normalizeColumnName(column));
@@ -623,6 +624,12 @@ export function useInvoiceColumns(): DataTableColumns<Invoice> {
       id: 'invoice_tag_ids',
       label: t('tags'),
       format: (value, invoice) => <TagPills tags={invoice.tags} />,
+    },
+    {
+      column: 'location',
+      id: 'location_id',
+      label: t('location'),
+      format: (value, invoice) => invoice.location?.name,
     },
   ];
 

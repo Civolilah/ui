@@ -797,6 +797,7 @@ export function useAllCreditColumns() {
     'updated_at',
     'valid_until',
     'tags',
+    'location',
     // 'vendor', @Todo: Need to fetch the relationship
   ] as const;
 
@@ -1150,6 +1151,12 @@ export function useCreditColumns() {
       id: 'credit_tag_ids',
       label: t('tags'),
       format: (value, credit) => <TagPills tags={credit.tags} />,
+    },
+    {
+      column: 'location',
+      id: 'location_id',
+      label: t('location'),
+      format: (value, credit) => credit.location?.name,
     },
   ];
 

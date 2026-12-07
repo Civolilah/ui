@@ -12,8 +12,13 @@ import { useParams } from 'react-router-dom';
 import { permission } from '$app/common/guards/guards/permission';
 import { route } from '$app/common/helpers/route';
 import { useHasPermission } from '$app/common/hooks/permissions/useHasPermission';
+import { useReactSettings } from '$app/common/hooks/useReactSettings';
 import { DataTable } from '$app/components/DataTable';
-import { useActions, useCreditColumns } from '$app/pages/credits/common/hooks';
+import {
+  defaultColumns,
+  useActions,
+  useCreditColumns,
+} from '$app/pages/credits/common/hooks';
 import { useCreditsFilters } from '$app/pages/credits/common/hooks/useCreditsFilters';
 import { useCustomBulkActions } from '$app/pages/credits/common/hooks/useCustomBulkActions';
 
@@ -30,11 +35,19 @@ export default function Credits() {
 
   const customBulkActions = useCustomBulkActions();
 
+  const reactSettings = useReactSettings();
+
+  const selectedColumns =
+    reactSettings?.react_table_columns?.credit || defaultColumns;
+  const shouldIncludeLocation = selectedColumns.includes('location');
+
   return (
     <DataTable
       resource="credit"
       endpoint={route(
-        '/api/v1/credits?include=client&client_id=:id&sort=id|desc',
+        `/api/v1/credits?include=client${
+          shouldIncludeLocation ? ',location' : ''
+        }&client_id=:id&sort=id|desc`,
         { id }
       )}
       columns={columns}

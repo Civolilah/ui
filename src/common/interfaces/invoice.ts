@@ -10,6 +10,7 @@
 import { EInvoiceType } from '$app/pages/settings';
 import { Client } from './client';
 import { InvoiceItem } from './invoice-item';
+import { Location } from './location';
 import { Payment, Paymentable } from './payment';
 import { Project } from './project';
 import { Invitation } from './purchase-order';
@@ -89,6 +90,7 @@ export interface Invoice {
   is_locked?: boolean;
   backup?: Backup;
   location_id: string;
+  location?: Location;
   schedule?: ScheduleItem[];
   project?: Project;
   modified_invoice_id?: string;

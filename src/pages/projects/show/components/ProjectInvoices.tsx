@@ -17,6 +17,7 @@ import { permission } from '$app/common/guards/guards/permission';
 import { route } from '$app/common/helpers/route';
 import { useHasPermission } from '$app/common/hooks/permissions/useHasPermission';
 import { useCompanyVerifactu } from '$app/common/hooks/useCompanyVerifactu';
+import { useReactSettings } from '$app/common/hooks/useReactSettings';
 import { Project } from '$app/common/interfaces/project';
 import { DataTable } from '$app/components/DataTable';
 import { DataTableColumnsPicker } from '$app/components/DataTableColumnsPicker';
@@ -57,6 +58,11 @@ export function ProjectInvoices({ project }: Props) {
   const verifactuEnabled = useCompanyVerifactu();
   const { footerColumns } = useFooterColumns();
   const customBulkActions = useCustomBulkActions();
+  const reactSettings = useReactSettings();
+
+  const selectedColumns =
+    reactSettings?.react_table_columns?.invoice || defaultColumns;
+  const shouldIncludeLocation = selectedColumns.includes('location');
 
   const setIsConfirmActionModalOpen = useSetAtom(confirmActionModalAtom);
 
@@ -73,7 +79,9 @@ export function ProjectInvoices({ project }: Props) {
         columns={columns}
         footerColumns={footerColumns}
         customActions={actions}
-        endpoint={`/api/v1/invoices?include=client.group_settings,project&without_deleted_clients=true&sort=id|desc&project_id=${project.id}`}
+        endpoint={`/api/v1/invoices?include=client.group_settings,project${
+          shouldIncludeLocation ? ',location' : ''
+        }&without_deleted_clients=true&sort=id|desc&project_id=${project.id}`}
         bulkRoute="/api/v1/invoices/bulk"
         linkToCreate={route(
           '/invoices/create?client=:clientId&project_id=:projectId',

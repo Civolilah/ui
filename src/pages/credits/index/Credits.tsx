@@ -72,6 +72,7 @@ export default function Credits() {
   const shouldShowUserFilter = selectedColumns.includes('user');
   const shouldShowAssignedUserFilter =
     selectedColumns.includes('assigned_user');
+  const shouldIncludeLocation = selectedColumns.includes('location');
   const filterColumns = useEntityTagFilterColumns(
     TAG_ENTITY_TYPES.credit,
     'credit_tag_ids',
@@ -126,6 +127,8 @@ export default function Credits() {
         resource="credit"
         endpoint={`/api/v1/credits?include=client${
           shouldShowTagFilter ? ',tags' : ''
+        }${
+          shouldIncludeLocation ? ',location' : ''
         }&without_deleted_clients=true&sort=id|desc${
           shouldShowTagFilter ? '' : '&tag_ids='
         }${shouldShowUserFilter ? '' : '&user_ids='}${

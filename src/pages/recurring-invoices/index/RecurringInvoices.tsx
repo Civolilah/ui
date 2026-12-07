@@ -81,6 +81,7 @@ export default function RecurringInvoices() {
   const shouldShowUserFilter = selectedColumns.includes('user');
   const shouldShowAssignedUserFilter =
     selectedColumns.includes('assigned_user');
+  const shouldIncludeLocation = selectedColumns.includes('location');
   const filterColumns = useEntityTagFilterColumns(
     TAG_ENTITY_TYPES.recurringInvoice,
     'recurring_invoice_tag_ids',
@@ -123,6 +124,8 @@ export default function RecurringInvoices() {
         footerColumns={footerColumns}
         endpoint={`/api/v1/recurring_invoices?include=client${
           shouldShowTagFilter ? ',tags' : ''
+        }${
+          shouldIncludeLocation ? ',location' : ''
         }&without_deleted_clients=true&sort=id|desc${
           shouldShowTagFilter ? '' : '&tag_ids='
         }${shouldShowUserFilter ? '' : '&user_ids='}${

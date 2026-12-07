@@ -807,6 +807,7 @@ export function useAllQuoteColumns() {
     'tax_amount',
     'updated_at',
     'tags',
+    'location',
     // 'vendor', @Todo: Need to resolve relationship
   ] as const;
 
@@ -1205,6 +1206,12 @@ export function useQuoteColumns() {
       id: 'quote_tag_ids',
       label: t('tags'),
       format: (value, quote) => <TagPills tags={quote.tags} />,
+    },
+    {
+      column: 'location',
+      id: 'location_id',
+      label: t('location'),
+      format: (value, quote) => quote.location?.name,
     },
   ];
 

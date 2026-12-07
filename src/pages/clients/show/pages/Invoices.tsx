@@ -17,11 +17,15 @@ import { permission } from '$app/common/guards/guards/permission';
 import { route } from '$app/common/helpers/route';
 import { useHasPermission } from '$app/common/hooks/permissions/useHasPermission';
 import { useCompanyVerifactu } from '$app/common/hooks/useCompanyVerifactu';
+import { useReactSettings } from '$app/common/hooks/useReactSettings';
 import { DataTable } from '$app/components/DataTable';
 import { DeleteInvoicesConfirmationModal } from '$app/pages/invoices/common/components/DeleteInvoicesConfirmationModal';
 import { useCustomBulkActions } from '$app/pages/invoices/common/hooks/useCustomBulkActions';
 import { useFooterColumns } from '$app/pages/invoices/common/hooks/useFooterColumns';
-import { useInvoiceColumns } from '$app/pages/invoices/common/hooks/useInvoiceColumns';
+import {
+  defaultColumns,
+  useInvoiceColumns,
+} from '$app/pages/invoices/common/hooks/useInvoiceColumns';
 import { useInvoiceFilters } from '$app/pages/invoices/common/hooks/useInvoiceFilters';
 import { useActions } from '$app/pages/invoices/edit/components/Actions';
 import { confirmActionModalAtom } from '$app/pages/recurring-invoices/common/components/ConfirmActionModal';
@@ -42,13 +46,20 @@ export default function Invoices() {
   const [selectedInvoiceIds, setSelectedInvoiceIds] = useState<string[]>([]);
 
   const verifactuEnabled = useCompanyVerifactu();
+  const reactSettings = useReactSettings();
+
+  const selectedColumns =
+    reactSettings?.react_table_columns?.invoice || defaultColumns;
+  const shouldIncludeLocation = selectedColumns.includes('location');
 
   return (
     <>
       <DataTable
         resource="invoice"
         endpoint={route(
-          '/api/v1/invoices?include=client.group_settings,project&client_id=:id&sort=id|desc',
+          `/api/v1/invoices?include=client.group_settings,project${
+            shouldIncludeLocation ? ',location' : ''
+          }&client_id=:id&sort=id|desc`,
           { id }
         )}
         columns={columns}

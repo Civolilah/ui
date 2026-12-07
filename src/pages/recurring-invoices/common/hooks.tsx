@@ -645,6 +645,7 @@ export function useAllRecurringInvoiceColumns() {
     'public_notes',
     'updated_at',
     'tags',
+    'location',
   ] as const;
 
   return recurringInvoiceColumns.map((column) => normalizeColumnName(column));
@@ -952,6 +953,12 @@ export function useRecurringInvoiceColumns() {
       format: (value, recurringInvoice) => (
         <TagPills tags={recurringInvoice.tags} />
       ),
+    },
+    {
+      column: 'location',
+      id: 'location_id',
+      label: t('location'),
+      format: (value, recurringInvoice) => recurringInvoice.location?.name,
     },
   ];
 

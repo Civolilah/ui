@@ -82,6 +82,7 @@ export default function Quotes() {
   const shouldShowUserFilter = selectedColumns.includes('user');
   const shouldShowAssignedUserFilter =
     selectedColumns.includes('assigned_user');
+  const shouldIncludeLocation = selectedColumns.includes('location');
   const filterColumns = useEntityTagFilterColumns(
     TAG_ENTITY_TYPES.quote,
     'quote_tag_ids',
@@ -122,6 +123,8 @@ export default function Quotes() {
         footerColumns={footerColumns}
         endpoint={`/api/v1/quotes?include=client${
           shouldShowTagFilter ? ',tags' : ''
+        }${
+          shouldIncludeLocation ? ',location' : ''
         }&without_deleted_clients=true&sort=id|desc${
           shouldShowTagFilter ? '' : '&tag_ids='
         }${shouldShowUserFilter ? '' : '&user_ids='}${
