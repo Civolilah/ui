@@ -63,6 +63,7 @@ import { $refetch } from '$app/common/hooks/useRefetch';
 import { useRefreshCompanyUsers } from '$app/common/hooks/useRefreshCompanyUsers';
 import { useResolveCountry } from '$app/common/hooks/useResolveCountry';
 import { useResolveCurrency } from '$app/common/hooks/useResolveCurrency';
+import { useOpenPortal } from '$app/common/hooks/useOpenPortal';
 import { Client } from '$app/common/interfaces/client';
 import { GenericSingleResourceResponse } from '$app/common/interfaces/generic-api-response';
 import {
@@ -89,7 +90,6 @@ import { TagPills } from '$app/components/tags/TagPills';
 import { calculateNetAmount } from '$app/common/helpers/invoices/net-amount';
 import { AddActivityComment } from '$app/pages/dashboard/hooks/useGenerateActivityElement';
 import { isDeleteActionTriggeredAtom } from '$app/pages/invoices/common/components/ProductsTable';
-import { openClientPortal } from '$app/pages/invoices/common/helpers/open-client-portal';
 import { useDownloadEInvoice } from '$app/pages/invoices/common/hooks/useDownloadEInvoice';
 import { useDownloadPdf } from '$app/pages/invoices/common/hooks/useDownloadPdf';
 import { DataTableColumnsExtended } from '$app/pages/invoices/common/hooks/useInvoiceColumns';
@@ -431,6 +431,7 @@ interface Params {
 }
 export function useActions(params?: Params) {
   const [t] = useTranslation();
+  const openPortal = useOpenPortal();
 
   const {
     showCommonBulkAction,
@@ -604,7 +605,13 @@ export function useActions(params?: Params) {
         actionKey="client_portal"
         isCommonActionSection={!dropdown}
         tooltipText={t('client_portal')}
-        onClick={() => quote && openClientPortal(quote)}
+        onClick={() =>
+          quote &&
+          openPortal({
+            entity: 'quote',
+            key: quote.invitations[0]?.key ?? '',
+          })
+        }
         icon={MdCloudCircle}
         disablePreventNavigation
       >

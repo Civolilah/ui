@@ -43,10 +43,6 @@ import { useActions } from '../hooks';
 import { PurchaseOrderStatus } from './PurchaseOrderStatus';
 import { PurchaseOrder } from '$app/common/interfaces/purchase-order';
 import { Client } from '$app/common/interfaces/client';
-import {
-  generateClientPortalUrl,
-  openClientPortal,
-} from '$app/pages/invoices/common/helpers/open-client-portal';
 import { EmailRecord } from '$app/components/EmailRecord';
 import { useEffect, useState } from 'react';
 import { EmailRecord as EmailRecordType } from '$app/common/interfaces/email-history';
@@ -61,6 +57,7 @@ import { useColorScheme } from '$app/common/colors';
 import { useCompanyTimeFormat } from '$app/common/hooks/useCompanyTimeFormat';
 import classNames from 'classnames';
 import { useReactSettings } from '$app/common/hooks/useReactSettings';
+import { useOpenPortal } from '$app/common/hooks/useOpenPortal';
 import styled from 'styled-components';
 import { useNavigate } from 'react-router-dom';
 import { CloudPlay } from '$app/components/icons/CloudPlay';
@@ -87,6 +84,7 @@ const Box = styled.div`
 
 export function PurchaseOrderSlider() {
   const [t] = useTranslation();
+  const openPortal = useOpenPortal();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
@@ -296,7 +294,12 @@ export function PurchaseOrderSlider() {
             <Box
               className="flex flex-col items-center justify-center space-y-2 shadow-sm border px-14 py-5 cursor-pointer rounded-md"
               onClick={() =>
-                purchaseOrder ? openClientPortal(purchaseOrder) : null
+                purchaseOrder
+                  ? openPortal({
+                      entity: 'purchase_order',
+                      key: purchaseOrder.invitations[0]?.key ?? '',
+                    })
+                  : null
               }
               style={{
                 borderColor: colors.$20,
@@ -325,7 +328,7 @@ export function PurchaseOrderSlider() {
                 className="flex flex-col items-center justify-center space-y-2 shadow-sm border px-14 py-5 cursor-pointer rounded-md"
                 onClick={() => {
                   navigator.clipboard.writeText(
-                    generateClientPortalUrl(purchaseOrder) ?? ''
+                    purchaseOrder.invitations[0]?.link ?? ''
                   );
 
                   toast.success('copied_to_clipboard', { value: '' });

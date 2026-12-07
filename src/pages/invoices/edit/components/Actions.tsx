@@ -43,6 +43,7 @@ import { useCompanyVerifactu } from '$app/common/hooks/useCompanyVerifactu';
 import { useCurrentCompany } from '$app/common/hooks/useCurrentCompany';
 import { useDisplayRunTemplateActions } from '$app/common/hooks/useDisplayRunTemplateActions';
 import { useEntityPageIdentifier } from '$app/common/hooks/useEntityPageIdentifier';
+import { useOpenPortal } from '$app/common/hooks/useOpenPortal';
 import { Invoice } from '$app/common/interfaces/invoice';
 import { useBulk } from '$app/common/queries/invoices';
 import { Divider } from '$app/components/cards/Divider';
@@ -52,7 +53,6 @@ import { Icon } from '$app/components/icons/Icon';
 import { useShouldDisplayClientGatewaysAndAutoBill } from '$app/pages/clients/show/hooks/useShouldDisplayClientGatewaysAndAutoBill';
 import { AddActivityComment } from '$app/pages/dashboard/hooks/useGenerateActivityElement';
 import { invoiceAtom } from '$app/pages/invoices/common/atoms';
-import { openClientPortal } from '$app/pages/invoices/common/helpers/open-client-portal';
 import { useDownloadEInvoice } from '$app/pages/invoices/common/hooks/useDownloadEInvoice';
 import { useDownloadPdf } from '$app/pages/invoices/common/hooks/useDownloadPdf';
 import { usePrintPdf } from '$app/pages/invoices/common/hooks/usePrintPdf';
@@ -88,6 +88,7 @@ interface Params {
 export function useActions(params?: Params) {
   const invoicePaths = useInvoiceEditorPaths();
   const { t } = useTranslation();
+  const openPortal = useOpenPortal();
 
   const {
     showEditAction,
@@ -392,7 +393,13 @@ export function useActions(params?: Params) {
         actionKey="client_portal"
         isCommonActionSection={!dropdown}
         tooltipText={t('client_portal')}
-        onClick={() => invoice && openClientPortal(invoice)}
+        onClick={() =>
+          invoice &&
+          openPortal({
+            entity: 'invoice',
+            key: invoice.invitations[0]?.key ?? '',
+          })
+        }
         icon={MdCloudCircle}
         disablePreventNavigation
       >

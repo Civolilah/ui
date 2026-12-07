@@ -27,6 +27,7 @@ import { route } from '$app/common/helpers/route';
 import { useAdmin } from '$app/common/hooks/permissions/useHasPermission';
 import { useDisplayRunTemplateActions } from '$app/common/hooks/useDisplayRunTemplateActions';
 import { useEntityPageIdentifier } from '$app/common/hooks/useEntityPageIdentifier';
+import { useOpenPortal } from '$app/common/hooks/useOpenPortal';
 import { Client } from '$app/common/interfaces/client';
 import { useBulk } from '$app/common/queries/clients';
 import { Divider } from '$app/components/cards/Divider';
@@ -60,6 +61,7 @@ export function useActions(params?: Params) {
   });
 
   const configureClientSettings = useConfigureClientSettings();
+  const openPortal = useOpenPortal();
 
   const {
     setChangeTemplateVisible,
@@ -91,15 +93,7 @@ export function useActions(params?: Params) {
       Boolean(!client.is_deleted && !isShowPage) && (
         <DropdownElement
           onClick={() =>
-            window.open(
-              route(
-                `${client.contacts[0].link}?silent=true&client_hash=:clientHash`,
-                {
-                  clientHash: client.client_hash,
-                }
-              ),
-              '__blank'
-            )
+            openPortal({ contact_key: client.contacts[0]?.contact_key ?? '' })
           }
           icon={<Icon element={MdCloudCircle} />}
         >

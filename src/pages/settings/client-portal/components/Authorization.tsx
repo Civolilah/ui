@@ -8,15 +8,20 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
+import { useAtomValue } from 'jotai';
 import { useTranslation } from 'react-i18next';
 import { useColorScheme } from '$app/common/colors';
 import { useCompanyChanges } from '$app/common/hooks/useCompanyChanges';
+import { useCurrentSettingsLevel } from '$app/common/hooks/useCurrentSettingsLevel';
 import { useDisableSettingsField } from '$app/common/hooks/useDisableSettingsField';
+import { Alert } from '$app/components/Alert';
 import { Element } from '$app/components/cards';
 import { Divider } from '$app/components/cards/Divider';
+import { NumberInputField } from '$app/components/forms/NumberInputField';
 import Toggle from '$app/components/forms/Toggle';
 import { PropertyCheckbox } from '$app/components/PropertyCheckbox';
 import { SettingsLabel } from '$app/components/SettingsLabel';
+import { companySettingsErrorsAtom } from '$app/pages/settings/common/atoms';
 import { useHandleCurrentCompanyChangeProperty } from '$app/pages/settings/common/hooks/useHandleCurrentCompanyChange';
 
 export function Authorization() {
@@ -24,6 +29,8 @@ export function Authorization() {
 
   const colors = useColorScheme();
   const company = useCompanyChanges();
+  const errors = useAtomValue(companySettingsErrorsAtom);
+  const { isCompanySettingsActive } = useCurrentSettingsLevel();
 
   const disableSettingsField = useDisableSettingsField();
   const handleChange = useHandleCurrentCompanyChangeProperty();
@@ -198,6 +205,60 @@ export function Authorization() {
           disabled={disableSettingsField('signature_on_pdf')}
         />
       </Element>
+
+      {isCompanySettingsActive && (
+        <div className="px-4 sm:px-6 py-4">
+          <Divider
+            className="border-dashed"
+            borderColor={colors.$20}
+            withoutPadding
+          />
+        </div>
+      )}
+
+      {isCompanySettingsActive && (
+        <Element
+          leftSide={t('enable_portal_key_login')}
+          leftSideHelp={t('enable_portal_key_login_help')}
+        >
+          <Toggle
+            checked={Boolean(company?.settings.enable_portal_key_login)}
+            onValueChange={(value) =>
+              handleChange('settings.enable_portal_key_login', value)
+            }
+          />
+        </Element>
+      )}
+
+      {isCompanySettingsActive &&
+        Boolean(company?.settings.enable_portal_key_login) && (
+          <div className="px-4 sm:px-6 pb-3">
+            <Alert type="warning" disableClosing>
+              {t('enable_portal_key_login_warning')}
+            </Alert>
+          </div>
+        )}
+
+      {isCompanySettingsActive && (
+        <Element
+          leftSide={t('portal_link_otp_after_days')}
+          leftSideHelp={t('portal_link_otp_after_days_help')}
+        >
+          <NumberInputField
+            precision={0}
+            value={company?.settings.portal_link_otp_after_days || ''}
+            onValueChange={(value) =>
+              handleChange(
+                'settings.portal_link_otp_after_days',
+                parseFloat(value) || 0
+              )
+            }
+            placeholder="0"
+            errorMessage={errors?.errors['settings.portal_link_otp_after_days']}
+            disablePrecision
+          />
+        </Element>
+      )}
     </>
   );
 }

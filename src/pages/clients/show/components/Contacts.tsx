@@ -10,14 +10,13 @@
 
 import { useTranslation } from 'react-i18next';
 import { useColorScheme } from '$app/common/colors';
-import { route } from '$app/common/helpers/route';
 import { useFormatCustomFieldValue } from '$app/common/hooks/useFormatCustomFieldValue';
 import { Client } from '$app/common/interfaces/client';
 import { ClientContact } from '$app/common/interfaces/client-contact';
 import { CopyToClipboardIconOnly } from '$app/components/CopyToClipBoardIconOnly';
 import { CustomFields, useCustomField } from '$app/components/CustomField';
-import { Link } from '$app/components/forms';
 import { InfoCard } from '$app/components/InfoCard';
+import { OpenPortalLink } from '$app/components/OpenPortalLink';
 import { Tooltip } from '$app/components/Tooltip';
 import { UserUnsubscribedTooltip } from '../../common/components/UserUnsubscribedTooltip';
 
@@ -148,19 +147,11 @@ export function Contacts(props: Props) {
                       })}
 
                       <div className="flex items-center space-x-2">
-                        <Link
-                          className="cursor-pointer"
-                          to={route(
-                            `${client.contacts[index]?.link}?silent=true&client_hash=:clientHash`,
-                            {
-                              clientHash: client.client_hash,
-                            }
-                          )}
-                          external
-                          withoutExternalIcon
+                        <OpenPortalLink
+                          target={{ contact_key: contact.contact_key }}
                         >
                           {t('client_portal')}
-                        </Link>
+                        </OpenPortalLink>
 
                         <Tooltip
                           message={t('copy_link') as string}
@@ -168,11 +159,7 @@ export function Contacts(props: Props) {
                           width="auto"
                           centerVertically
                         >
-                          <CopyToClipboardIconOnly
-                            text={route(
-                              `${client.contacts[index]?.link}?silent=true`
-                            )}
-                          />
+                          <CopyToClipboardIconOnly text={contact.link} />
                         </Tooltip>
                       </div>
                     </div>
