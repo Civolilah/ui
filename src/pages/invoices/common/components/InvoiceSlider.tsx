@@ -17,10 +17,6 @@ import { Divider } from '$app/components/cards/Divider';
 import { Slider } from '$app/components/cards/Slider';
 import { atom, useAtom } from 'jotai';
 import { useTranslation } from 'react-i18next';
-import {
-  generateClientPortalUrl,
-  openClientPortal,
-} from '../helpers/open-client-portal';
 import { useCurrentCompanyDateFormats } from '$app/common/hooks/useCurrentCompanyDateFormats';
 import { date, endpoint, useTrans } from '$app/common/helpers';
 import { ResourceActions } from '$app/components/ResourceActions';
@@ -77,6 +73,7 @@ import { DocumentsTable } from '$app/components/DocumentsTable';
 import { DocumentsTabLabel } from '$app/components/DocumentsTabLabel';
 import { Upload } from '$app/pages/settings/company/documents/components';
 import { $refetch } from '$app/common/hooks/useRefetch';
+import { useOpenPortal } from '$app/common/hooks/useOpenPortal';
 
 export const invoiceSliderAtom = atom<Invoice | null>(null);
 export const invoiceSliderVisibilityAtom = atom(false);
@@ -214,6 +211,7 @@ export function InvoiceSlider() {
   const [isVisible, setIsSliderVisible] = useAtom(invoiceSliderVisibilityAtom);
   const [invoice, setInvoice] = useAtom(invoiceSliderAtom);
   const [t] = useTranslation();
+  const openPortal = useOpenPortal();
 
   const colors = useColorScheme();
   const reactSettings = useReactSettings();
@@ -443,7 +441,14 @@ export function InvoiceSlider() {
           <div className="flex space-x-4 items-center justify-center px-6 py-5">
             <PortalCard
               className="flex flex-col items-center justify-center space-y-2 shadow-sm border px-14 py-5 cursor-pointer rounded-md"
-              onClick={() => (invoice ? openClientPortal(invoice) : null)}
+              onClick={() =>
+                invoice
+                  ? openPortal({
+                      entity: 'invoice',
+                      key: invoice.invitations[0]?.key ?? '',
+                    })
+                  : null
+              }
               style={{
                 borderColor: colors.$20,
               }}
@@ -471,7 +476,7 @@ export function InvoiceSlider() {
                 className="flex flex-col items-center justify-center space-y-2 shadow-sm border px-14 py-5 cursor-pointer rounded-md"
                 onClick={() => {
                   navigator.clipboard.writeText(
-                    generateClientPortalUrl(invoice) ?? ''
+                    invoice.invitations[0]?.link ?? ''
                   );
 
                   toast.success('copied_to_clipboard', { value: '' });

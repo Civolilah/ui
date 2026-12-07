@@ -98,6 +98,7 @@ export default function CreatePage() {
           style={{ borderColor: colors.$24 }}
         >
           <ClientSelector
+            portalEntity="invoice"
             resource={invoice}
             onChange={(id) => handleChange('client_id', id)}
             onLocationChange={(id) => handleChange('location_id', id)}

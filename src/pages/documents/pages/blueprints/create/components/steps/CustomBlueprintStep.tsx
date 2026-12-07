@@ -69,7 +69,12 @@ export function CustomBlueprintStep({
       .catch((error: AxiosError<ValidationBag>) => {
         if (error.response?.status === 422) {
           setErrors(error.response.data);
-          toast.dismiss();
+
+          if (error.response.data.errors) {
+            toast.dismiss();
+          } else {
+            toast.error(error.response.data.message);
+          }
         } else {
           toast.error('Error creating blueprint:');
         }
@@ -87,7 +92,7 @@ export function CustomBlueprintStep({
         <InputField
           value={payload.name}
           onValueChange={(value) => setPayload({ ...payload, name: value })}
-          errorMessage={errors?.errors.name}
+          errorMessage={errors?.errors?.name}
           placeholder={t('template_name')}
         />
       </Element>
@@ -99,7 +104,7 @@ export function CustomBlueprintStep({
           onValueChange={(value) =>
             setPayload({ ...payload, description: value })
           }
-          errorMessage={errors?.errors.description}
+          errorMessage={errors?.errors?.description}
           placeholder={t('description')}
         />
       </Element>

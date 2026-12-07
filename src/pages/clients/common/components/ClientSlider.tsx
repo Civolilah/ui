@@ -21,6 +21,7 @@ import { Slider } from '$app/components/cards/Slider';
 import { CopyToClipboardIconOnly } from '$app/components/CopyToClipBoardIconOnly';
 import { EntityStatus } from '$app/components/EntityStatus';
 import { Button, Link } from '$app/components/forms';
+import { OpenPortalLink } from '$app/components/OpenPortalLink';
 import { ResourceActions } from '$app/components/ResourceActions';
 import { Spinner } from '$app/components/Spinner';
 import { Tooltip } from '$app/components/Tooltip';
@@ -383,16 +384,11 @@ export function ClientSlider() {
                         )}
 
                         <div className="flex items-center space-x-3 pt-1">
-                          <Link
-                            to={route(
-                              `${contact.link}?silent=true&client_hash=:clientHash`,
-                              { clientHash: client.client_hash }
-                            )}
-                            external
-                            withoutExternalIcon
+                          <OpenPortalLink
+                            target={{ contact_key: contact.contact_key }}
                           >
                             {t('client_portal')}
-                          </Link>
+                          </OpenPortalLink>
 
                           <Tooltip
                             message={t('copy_link') as string}
@@ -400,9 +396,7 @@ export function ClientSlider() {
                             width="auto"
                             centerVertically
                           >
-                            <CopyToClipboardIconOnly
-                              text={route(`${contact.link}?silent=true`)}
-                            />
+                            <CopyToClipboardIconOnly text={contact.link} />
                           </Tooltip>
                         </div>
                       </div>

@@ -73,7 +73,12 @@ export function DocumentSettingsModal({
         .catch((e) => {
           if (e.response?.status === 422) {
             setErrors(e.response.data);
-            toast.dismiss();
+
+            if (e.response.data.errors) {
+              toast.dismiss();
+            } else {
+              toast.error(e.response.data.message);
+            }
           }
         })
         .finally(() => setIsFormBusy(false));
@@ -92,7 +97,7 @@ export function DocumentSettingsModal({
         onValueChange={(value) =>
           setPayload({ ...payload, description: value })
         }
-        errorMessage={errors?.errors.description}
+        errorMessage={errors?.errors?.description}
       />
 
       {document.status_id <= DocumentStatus.Sent && (
@@ -103,7 +108,7 @@ export function DocumentSettingsModal({
           onValueChange={(value) =>
             setPayload({ ...payload, expires_at: value })
           }
-          errorMessage={errors?.errors.expires_at}
+          errorMessage={errors?.errors?.expires_at}
         />
       )}
       <Button behavior="button" disabled={isFormBusy} onClick={handleSubmit}>

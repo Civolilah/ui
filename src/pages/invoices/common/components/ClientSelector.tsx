@@ -20,6 +20,7 @@ import { useTranslation } from 'react-i18next';
 import { useColorScheme } from '$app/common/colors';
 import { useClientResolver } from '$app/common/hooks/clients/useClientResolver';
 import { useCurrentCompany } from '$app/common/hooks/useCurrentCompany';
+import { PortalEntity } from '$app/common/hooks/useOpenPortal';
 import { useReactSettings } from '$app/common/hooks/useReactSettings';
 import { Client } from '$app/common/interfaces/client';
 import { Invoice } from '$app/common/interfaces/invoice';
@@ -27,7 +28,8 @@ import { RecurringInvoice } from '$app/common/interfaces/recurring-invoice';
 import { CopyToClipboardIconOnly } from '$app/components/CopyToClipBoardIconOnly';
 import { Element } from '$app/components/cards';
 import { ClientSelector as Selector } from '$app/components/clients/ClientSelector';
-import { Checkbox, InputLabel, Link, SelectField } from '$app/components/forms';
+import { Checkbox, InputLabel, SelectField } from '$app/components/forms';
+import { OpenPortalLink } from '$app/components/OpenPortalLink';
 import { Tooltip } from '$app/components/Tooltip';
 import { UserUnsubscribedTooltip } from '$app/pages/clients/common/components/UserUnsubscribedTooltip';
 import { ClientActionButtons } from './ClientActionButtons';
@@ -35,6 +37,7 @@ import { ClientActionButtons } from './ClientActionButtons';
 interface Props {
   readonly?: boolean;
   resource?: Invoice | RecurringInvoice;
+  portalEntity: Exclude<PortalEntity, 'purchase_order'>;
   onChange: (id: string) => unknown;
   onClearButtonClick: () => unknown;
   onContactCheckboxChange: (contactId: string, value: boolean) => unknown;
@@ -283,13 +286,16 @@ export function ClientSelector(props: Props) {
                         return (
                           Boolean(contactInvitation?.link) && (
                             <div className="flex items-center space-x-2">
-                              <Link
+                              <OpenPortalLink
                                 className="font-medium"
-                                to={`${contactInvitation.link}?silent=true&client_hash=${client.client_hash}`}
-                                external
+                                target={{
+                                  entity: props.portalEntity,
+                                  key: contactInvitation.key,
+                                }}
+                                withExternalIcon
                               >
                                 {t('view_in_portal')}
-                              </Link>
+                              </OpenPortalLink>
 
                               <Tooltip
                                 width="auto"

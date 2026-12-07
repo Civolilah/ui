@@ -187,7 +187,12 @@ export function useUpdateBlueprint() {
       .catch((error: AxiosError<ValidationBag>) => {
         if (error.response?.status === 422) {
           setErrors(error.response.data);
-          toast.dismiss();
+
+          if (error.response.data.errors) {
+            toast.dismiss();
+          } else {
+            toast.error(error.response.data.message);
+          }
         }
       })
       .finally();

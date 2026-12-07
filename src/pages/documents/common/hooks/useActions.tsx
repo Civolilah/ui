@@ -38,6 +38,7 @@ import { DeleteDocumentAction } from '../../show/components/DeleteDocumentAction
 import { RestoreDocumentAction } from '../../show/components/RestoreDocumentAction';
 import { SendInvitationsModal } from '../../show/components/SendInvitationsModal';
 import { CloneAction } from '../components/CloneAction';
+import { toastDownloadError } from '../helpers';
 import { MakeTemplateAction } from '../components/MakeTemplateAction';
 import { VoidAction } from '../components/VoidAction';
 
@@ -81,15 +82,7 @@ export function useActions(params?: Params) {
         downloadBlob(response.data, filename, 'application/pdf');
         toast.dismiss();
       })
-      .catch((error) => {
-        if (error.response?.status === 422) {
-          toast.error(error.response.data.message || 'something_went_wrong');
-        } else if (error.response?.status === 400) {
-          toast.error('not_ready_for_download');
-        } else {
-          toast.error('something_went_wrong');
-        }
-      });
+      .catch(toastDownloadError);
   };
 
   const downloadAuditLog = (doc: Document) => {
@@ -117,15 +110,7 @@ export function useActions(params?: Params) {
         downloadBlob(response.data, filename, 'application/pdf');
         toast.dismiss();
       })
-      .catch((error) => {
-        if (error.response?.status === 422) {
-          toast.error(error.response.data.message || 'something_went_wrong');
-        } else if (error.response?.status === 400) {
-          toast.error('not_ready_for_download');
-        } else {
-          toast.error('something_went_wrong');
-        }
-      });
+      .catch(toastDownloadError);
   };
 
   const getUserInvitation = (doc: Document) => {

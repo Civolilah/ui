@@ -30,7 +30,6 @@ import { ValidationBag } from '$app/common/interfaces/validation-bag';
 import { Divider } from '$app/components/cards/Divider';
 import { Action } from '$app/components/ResourceActions';
 import { useAtom, useSetAtom } from 'jotai';
-import { openClientPortal } from '$app/pages/invoices/common/helpers/open-client-portal';
 import { useDownloadPdf } from '$app/pages/invoices/common/hooks/useDownloadPdf';
 import {
   DataTableColumnsExtended,
@@ -102,6 +101,7 @@ import classNames from 'classnames';
 import { Dispatch, SetStateAction } from 'react';
 import { normalizeColumnName } from '$app/common/helpers/data-table';
 import { useDisplayRunTemplateActions } from '$app/common/hooks/useDisplayRunTemplateActions';
+import { useOpenPortal } from '$app/common/hooks/useOpenPortal';
 import { TagPills } from '$app/components/tags/TagPills';
 import { PeppolSendingStatus } from '$app/components/e-invoice/PeppolSendingStatus';
 import { useColorScheme } from '$app/common/colors';
@@ -413,6 +413,7 @@ interface Params {
 
 export function useActions(params?: Params) {
   const [t] = useTranslation();
+  const openPortal = useOpenPortal();
 
   const hasPermission = useHasPermission();
 
@@ -580,7 +581,13 @@ export function useActions(params?: Params) {
         actionKey="client_portal"
         isCommonActionSection={!dropdown}
         tooltipText={t('client_portal')}
-        onClick={() => credit && openClientPortal(credit)}
+        onClick={() =>
+          credit &&
+          openPortal({
+            entity: 'credit',
+            key: credit.invitations[0]?.key ?? '',
+          })
+        }
         icon={MdCloudCircle}
         disablePreventNavigation
       >
