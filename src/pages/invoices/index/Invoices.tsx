@@ -51,6 +51,7 @@ import { Invoice } from '$app/common/interfaces/invoice';
 import { useFooterColumns } from '../common/hooks/useFooterColumns';
 import { DataTableFooterColumnsPicker } from '$app/components/DataTableFooterColumnsPicker';
 import { useReactSettings } from '$app/common/hooks/useReactSettings';
+import { useShouldIncludeLocation } from '$app/common/hooks/useShouldIncludeLocation';
 import { InputLabel } from '$app/components/forms';
 import { confirmActionModalAtom } from '$app/pages/recurring-invoices/common/components/ConfirmActionModal';
 import { DeleteInvoicesConfirmationModal } from '../common/components/DeleteInvoicesConfirmationModal';
@@ -96,7 +97,7 @@ export default function Invoices() {
   const shouldShowUserFilter = selectedColumns.includes('user');
   const shouldShowAssignedUserFilter =
     selectedColumns.includes('assigned_user');
-  const shouldIncludeLocation = selectedColumns.includes('location');
+  const shouldIncludeLocation = useShouldIncludeLocation('invoice');
   const filterColumns = useEntityTagFilterColumns(
     TAG_ENTITY_TYPES.invoice,
     'invoice_tag_ids',

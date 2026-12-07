@@ -23,6 +23,7 @@ import {
 } from '$app/common/hooks/useEntityTagFilters';
 import { useEntityUserFilterColumns } from '$app/common/hooks/useEntityUserFilters';
 import { useReactSettings } from '$app/common/hooks/useReactSettings';
+import { useShouldIncludeLocation } from '$app/common/hooks/useShouldIncludeLocation';
 import { useTitle } from '$app/common/hooks/useTitle';
 import { Quote } from '$app/common/interfaces/quote';
 import { TAG_ENTITY_TYPES } from '$app/common/interfaces/tag';
@@ -82,7 +83,7 @@ export default function Quotes() {
   const shouldShowUserFilter = selectedColumns.includes('user');
   const shouldShowAssignedUserFilter =
     selectedColumns.includes('assigned_user');
-  const shouldIncludeLocation = selectedColumns.includes('location');
+  const shouldIncludeLocation = useShouldIncludeLocation('quote');
   const filterColumns = useEntityTagFilterColumns(
     TAG_ENTITY_TYPES.quote,
     'quote_tag_ids',

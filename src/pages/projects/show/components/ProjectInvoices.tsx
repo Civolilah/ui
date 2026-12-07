@@ -17,7 +17,7 @@ import { permission } from '$app/common/guards/guards/permission';
 import { route } from '$app/common/helpers/route';
 import { useHasPermission } from '$app/common/hooks/permissions/useHasPermission';
 import { useCompanyVerifactu } from '$app/common/hooks/useCompanyVerifactu';
-import { useReactSettings } from '$app/common/hooks/useReactSettings';
+import { useShouldIncludeLocation } from '$app/common/hooks/useShouldIncludeLocation';
 import { Project } from '$app/common/interfaces/project';
 import { DataTable } from '$app/components/DataTable';
 import { DataTableColumnsPicker } from '$app/components/DataTableColumnsPicker';
@@ -58,11 +58,7 @@ export function ProjectInvoices({ project }: Props) {
   const verifactuEnabled = useCompanyVerifactu();
   const { footerColumns } = useFooterColumns();
   const customBulkActions = useCustomBulkActions();
-  const reactSettings = useReactSettings();
-
-  const selectedColumns =
-    reactSettings?.react_table_columns?.invoice || defaultColumns;
-  const shouldIncludeLocation = selectedColumns.includes('location');
+  const shouldIncludeLocation = useShouldIncludeLocation('invoice');
 
   const setIsConfirmActionModalOpen = useSetAtom(confirmActionModalAtom);
 

@@ -39,6 +39,7 @@ import { useSocketEvent } from '$app/common/queries/sockets';
 import { $refetch } from '$app/common/hooks/useRefetch';
 import { InputLabel } from '$app/components/forms';
 import { useReactSettings } from '$app/common/hooks/useReactSettings';
+import { useShouldIncludeLocation } from '$app/common/hooks/useShouldIncludeLocation';
 import {
   CreditSlider,
   creditSliderAtom,
@@ -72,7 +73,7 @@ export default function Credits() {
   const shouldShowUserFilter = selectedColumns.includes('user');
   const shouldShowAssignedUserFilter =
     selectedColumns.includes('assigned_user');
-  const shouldIncludeLocation = selectedColumns.includes('location');
+  const shouldIncludeLocation = useShouldIncludeLocation('credit');
   const filterColumns = useEntityTagFilterColumns(
     TAG_ENTITY_TYPES.credit,
     'credit_tag_ids',
