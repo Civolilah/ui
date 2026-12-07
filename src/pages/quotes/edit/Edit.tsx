@@ -208,6 +208,8 @@ export default function Edit() {
               {quote && client ? (
                 <ProductsTable
                   type="task"
+                  withOptionalLines={showOptionalLines}
+                  withExistingOptionalLines
                   resource={quote}
                   items={quote.line_items.filter(
                     (item) => item.type_id === InvoiceItemType.Task

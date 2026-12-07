@@ -160,6 +160,8 @@ export default function CreatePage() {
               {quote ? (
                 <ProductsTable
                   type="task"
+                  withOptionalLines={showOptionalLines}
+                  withExistingOptionalLines
                   resource={quote}
                   items={quote.line_items.filter(
                     (item) => item.type_id === InvoiceItemType.Task
