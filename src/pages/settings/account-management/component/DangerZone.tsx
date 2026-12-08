@@ -171,6 +171,7 @@ export function DangerZone() {
         }
         visible={isDeleteModalOpen}
         onClose={setIsDeleteModalOpen}
+        overflowVisible
       >
         <InputField
           label={route(t('please_type_to_confirm'), {

@@ -10,8 +10,7 @@
 
 import { Dispatch, SetStateAction } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useColorScheme } from '$app/common/colors';
-import { InputField } from '$app/components/forms';
+import { InputField, SelectField } from '$app/components/forms';
 
 export interface CancellationFeedback {
   reason: string;
@@ -54,63 +53,47 @@ export function CancellationReasons(props: Props) {
 
   const { feedback, setFeedback } = props;
 
-  const colors = useColorScheme();
+  const { reason, details } = feedback;
 
-  const getRadioBorderColor = (isSelected: boolean) => {
-    if (colors.$0 === 'dark') {
-      return 'white';
-    }
-
-    return isSelected ? '' : colors.$5;
-  };
+  const detailsPlaceholder = CANCELLATION_REASONS.find(
+    ({ label }) => label === reason
+  )?.placeholder;
 
   return (
-    <fieldset>
-      <legend className="text-sm font-medium" style={{ color: colors.$22 }}>
-        {t('reason_for_canceling')}
-      </legend>
-
-      <div className="flex flex-col space-y-3 mt-3">
-        {CANCELLATION_REASONS.map(({ label, placeholder }) => (
-          <div key={label}>
-            <label className="flex items-start space-x-3 cursor-pointer">
-              <input
-                type="radio"
-                name="cancellation_reason"
-                value={label}
-                checked={feedback.reason === label}
-                onChange={() =>
-                  setFeedback((current) => ({ ...current, reason: label }))
-                }
-                className="flex-shrink-0 mt-0.5 h-4 w-4 bg-transparent cursor-pointer focus:ring-0 focus:ring-offset-0"
-                style={{
-                  color: 'black',
-                  borderColor: getRadioBorderColor(feedback.reason === label),
-                }}
-              />
-
-              <span className="text-sm font-medium">{t(label)}</span>
-            </label>
-
-            {placeholder && feedback.reason === label && (
-              <div className="ml-7 mt-2">
-                <InputField
-                  element="textarea"
-                  textareaRows={3}
-                  placeholder={t(placeholder)}
-                  value={feedback.details[label] || ''}
-                  onValueChange={(value) =>
-                    setFeedback((current) => ({
-                      ...current,
-                      details: { ...current.details, [label]: value },
-                    }))
-                  }
-                />
-              </div>
-            )}
-          </div>
+    <>
+      <SelectField
+        label={t('reason_for_canceling')}
+        placeholder={t('select_option')}
+        value={reason}
+        onValueChange={(value) =>
+          setFeedback((current) => ({ ...current, reason: value }))
+        }
+        customSelector
+        searchable={false}
+        maxMenuHeight={340}
+      >
+        {CANCELLATION_REASONS.map(({ label }) => (
+          <option key={label} value={label}>
+            {t(label)}
+          </option>
         ))}
-      </div>
-    </fieldset>
+      </SelectField>
+
+      {detailsPlaceholder && (
+        <InputField
+          key={reason}
+          element="textarea"
+          textareaRows={3}
+          placeholder={t(detailsPlaceholder)}
+          value={details[reason] || ''}
+          onValueChange={(value) =>
+            setFeedback((current) => ({
+              ...current,
+              details: { ...current.details, [reason]: value },
+            }))
+          }
+        />
+      )}
+    </>
   );
 }
