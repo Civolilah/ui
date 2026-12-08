@@ -10,6 +10,7 @@
 
 import { ReactSettings, ReactTableColumns } from '../hooks/useReactSettings';
 import { Account } from './account';
+import { AiAvailability } from './ai';
 import { Company } from './company.interface';
 import { User } from './user';
 
@@ -67,6 +68,7 @@ export interface CompanyUser {
   token: Token;
   account: Account;
   react_settings: ReactSettings;
+  assistant?: AiAvailability;
 }
 
 export interface Settings {

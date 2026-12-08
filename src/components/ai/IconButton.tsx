@@ -16,7 +16,7 @@ import { Icon } from '$app/components/icons/Icon';
 interface Props {
   icon: IconType;
   title: string;
-  onClick: () => unknown;
+  onClick?: () => unknown;
   disabled?: boolean;
   className?: string;
 }

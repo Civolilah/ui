@@ -24,6 +24,7 @@ const callbacks: Record<SocketEvent, (data: unknown) => unknown> = {
   'App\\Events\\DocumentFile\\DocumentFilePreviewGenerated': () => {},
   'App\\Events\\User\\UserWasVerified': () => {},
   'App\\Events\\Account\\AccountWasUpdated': () => {},
+  'assistant.turn': () => {},
 };
 
 export function attachPrivateChannelEventHandlers(channel: Channel) {

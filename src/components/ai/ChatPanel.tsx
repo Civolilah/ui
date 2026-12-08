@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 import {
   LuMaximize2,
   LuMinimize2,
+  LuMoreVertical,
   LuPenSquare,
   LuSparkles,
   LuX,
@@ -21,12 +22,17 @@ import {
 import { useColorScheme } from '$app/common/colors';
 import { useAccentColor } from '$app/common/hooks/useAccentColor';
 import { useReactSettings } from '$app/common/hooks/useReactSettings';
-import { Badge } from '$app/components/Badge';
+import { Dropdown } from '$app/components/dropdown/Dropdown';
+import { DropdownElement } from '$app/components/dropdown/DropdownElement';
 import { Icon } from '$app/components/icons/Icon';
 import { ChatEntry } from './ChatEntry';
-import { useAiAssistant } from './common/hooks';
+import { newChat, turnOff } from './common/assistant';
+import { useAiAssistant, useHasAiConsent } from './common/hooks';
 import { Composer } from './Composer';
+import { Consent } from './Consent';
 import { IconButton } from './IconButton';
+import { Notice } from './Notice';
+import { ReplyEntry } from './ReplyEntry';
 import { Thinking } from './Thinking';
 import { Welcome } from './Welcome';
 
@@ -39,26 +45,23 @@ export function ChatPanel({ autoFocus }: Props) {
   const colors = useColorScheme();
   const accentColor = useAccentColor();
   const reactSettings = useReactSettings();
+  const hasConsent = useHasAiConsent();
   const {
     entries,
+    reply,
     activity,
-    isMock,
+    notice,
     isBusy,
     isExpanded,
     close,
-    newChat,
     setIsExpanded,
   } = useAiAssistant();
 
   const endRef = useRef<HTMLDivElement>(null);
 
-  const pending = [...entries]
-    .reverse()
-    .find((entry) => entry.type === 'plan' || entry.type === 'question');
-
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'end' });
-  }, [entries, activity]);
+  }, [entries.length, reply, activity, notice]);
 
   useEffect(() => {
     return () => setIsExpanded(false);
@@ -89,8 +92,6 @@ export function ChatPanel({ autoFocus }: Props) {
           <Icon element={LuSparkles} size={18} color={accentColor} />
 
           <span className="truncate font-medium">{t('ai_assistant')}</span>
-
-          {isMock && <Badge variant="yellow">{t('ai_mock_mode')}</Badge>}
         </div>
 
         <div className="flex items-center">
@@ -108,6 +109,22 @@ export function ChatPanel({ autoFocus }: Props) {
             className="max-sm:hidden"
           />
 
+          {hasConsent && (
+            <Dropdown
+              customLabel={
+                <IconButton
+                  icon={LuMoreVertical}
+                  title={t('more_actions')}
+                  disabled={isBusy}
+                />
+              }
+            >
+              <DropdownElement onClick={turnOff}>
+                {t('assistant_turn_off_me')}
+              </DropdownElement>
+            </Dropdown>
+          )}
+
           <IconButton icon={LuX} title={t('close')} onClick={close} />
         </div>
       </div>
@@ -119,7 +136,11 @@ export function ChatPanel({ autoFocus }: Props) {
             { 'max-w-3xl': isExpanded }
           )}
         >
-          {entries.length ? (
+          {!hasConsent && <Consent />}
+
+          {hasConsent && !entries.length && <Welcome />}
+
+          {hasConsent &&
             entries.map((entry, index) => (
               <div
                 key={entry.id}
@@ -127,18 +148,15 @@ export function ChatPanel({ autoFocus }: Props) {
                   'motion-safe:animate-ai-enter': index === entries.length - 1,
                 })}
               >
-                <ChatEntry
-                  entry={entry}
-                  isActive={entry.id === pending?.id}
-                  isLast={index === entries.length - 1}
-                />
+                <ChatEntry entry={entry} />
               </div>
-            ))
-          ) : (
-            <Welcome />
-          )}
+            ))}
 
-          {isBusy && activity && <Thinking label={activity} />}
+          {reply && <ReplyEntry text={reply} />}
+
+          {activity && !reply && <Thinking label={activity} />}
+
+          {hasConsent && notice && <Notice notice={notice} />}
 
           <div ref={endRef} />
         </div>
@@ -149,7 +167,18 @@ export function ChatPanel({ autoFocus }: Props) {
           'max-w-3xl': isExpanded,
         })}
       >
-        <Composer autoFocus={autoFocus} />
+        {hasConsent && (
+          <>
+            <Composer autoFocus={autoFocus} />
+
+            <p
+              className="mt-2 text-center text-xs"
+              style={{ color: colors.$17 }}
+            >
+              {t('assistant_disclaimer')}
+            </p>
+          </>
+        )}
       </div>
     </div>
   );

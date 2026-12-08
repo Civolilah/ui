@@ -20,6 +20,7 @@ export const socketEvents = [
   'App\\Events\\DocumentFile\\DocumentFilePreviewGenerated',
   'App\\Events\\User\\UserWasVerified',
   'App\\Events\\Account\\AccountWasUpdated',
+  'assistant.turn',
 ] as const;
 
 export type SocketEvent = (typeof socketEvents)[number];

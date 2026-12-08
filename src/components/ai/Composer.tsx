@@ -11,7 +11,12 @@
 import { atom, useAtom } from 'jotai';
 import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LuArrowUp, LuMessageSquare, LuSparkles } from 'react-icons/lu';
+import {
+  LuArrowUp,
+  LuMessageSquare,
+  LuSparkles,
+  LuSquare,
+} from 'react-icons/lu';
 import { useColorScheme } from '$app/common/colors';
 import {
   eventMatchesBinding,
@@ -21,6 +26,7 @@ import { useAccentColor } from '$app/common/hooks/useAccentColor';
 import { getHeldKeys } from '$app/common/hooks/useHeldKeys';
 import { isShortcutRecordingActive } from '$app/common/hooks/useShortcutRecorder';
 import { Icon } from '$app/components/icons/Icon';
+import { stop } from './common/assistant';
 import { useAiAssistant } from './common/hooks';
 import { IconButton } from './IconButton';
 
@@ -34,7 +40,8 @@ export function Composer({ autoFocus }: Props) {
   const [t] = useTranslation();
   const colors = useColorScheme();
   const accentColor = useAccentColor();
-  const { send, open, isBusy, isOpen, isExpanded, entries } = useAiAssistant();
+  const { ask, open, activity, isBusy, isOpen, isExpanded, entries } =
+    useAiAssistant();
 
   const [text, setText] = useAtom(draftAtom);
 
@@ -67,8 +74,7 @@ export function Composer({ autoFocus }: Props) {
   }, [text, isExpanded]);
 
   const submit = () => {
-    if (canSend) {
-      send(text.trim());
+    if (canSend && ask(text.trim())) {
       setText('');
     }
   };
@@ -106,7 +112,7 @@ export function Composer({ autoFocus }: Props) {
         value={text}
         onChange={(event) => setText(event.target.value)}
         onKeyDown={submitOnEnter}
-        placeholder={t('ai_placeholder') ?? ''}
+        placeholder={t('assistant_hint_ask_or_do') ?? ''}
         autoFocus={autoFocus}
         className="max-h-40 min-h-[2.5rem] flex-1 resize-none overflow-y-auto border-0 bg-transparent px-1 py-2 text-base leading-6 focus:outline-none focus:ring-0"
         style={{ color: colors.$3 }}
@@ -140,16 +146,29 @@ export function Composer({ autoFocus }: Props) {
         />
       )}
 
-      <button
-        type="submit"
-        title={t('send') ?? ''}
-        aria-label={t('send') ?? ''}
-        disabled={!canSend}
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-opacity disabled:cursor-not-allowed disabled:opacity-30"
-        style={{ backgroundColor: colors.$18 }}
-      >
-        <Icon element={LuArrowUp} size={20} color={colors.$1} />
-      </button>
+      {activity ? (
+        <button
+          type="button"
+          title={t('assistant_stop') ?? ''}
+          aria-label={t('assistant_stop') ?? ''}
+          onClick={stop}
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
+          style={{ backgroundColor: colors.$18 }}
+        >
+          <Icon element={LuSquare} size={16} color={colors.$1} />
+        </button>
+      ) : (
+        <button
+          type="submit"
+          title={t('send') ?? ''}
+          aria-label={t('send') ?? ''}
+          disabled={!canSend}
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-opacity disabled:cursor-not-allowed disabled:opacity-30"
+          style={{ backgroundColor: colors.$18 }}
+        >
+          <Icon element={LuArrowUp} size={20} color={colors.$1} />
+        </button>
+      )}
     </form>
   );
 }

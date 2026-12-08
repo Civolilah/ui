@@ -20,7 +20,7 @@ interface Props {
 
 export function Suggestions({ suggestions }: Props) {
   const accentColor = useAccentColor();
-  const { send, isBusy } = useAiAssistant();
+  const { ask, isBusy } = useAiAssistant();
 
   if (!suggestions.length) {
     return null;
@@ -31,7 +31,7 @@ export function Suggestions({ suggestions }: Props) {
       {suggestions.map((suggestion) => (
         <Chip
           key={suggestion}
-          onClick={() => send(suggestion)}
+          onClick={() => ask(suggestion)}
           disabled={isBusy}
         >
           <Icon

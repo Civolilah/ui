@@ -371,6 +371,7 @@ export interface Settings {
   global_tag_inheritance: boolean;
   documents_public_by_default: boolean;
   hidden_payment_types: string;
+  enable_ai_assistant: boolean;
   invoice_filename_pattern: string;
   quote_filename_pattern: string;
   credit_filename_pattern: string;

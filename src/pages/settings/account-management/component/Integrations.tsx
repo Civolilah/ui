@@ -24,6 +24,7 @@ import { BookOpen } from '$app/components/icons/BookOpen';
 import { ChartLine } from '$app/components/icons/ChartLine';
 import { CircleLock } from '$app/components/icons/CircleLock';
 import { ConnectedDots } from '$app/components/icons/ConnectedDots';
+import { AssistantSettings } from './AssistantSettings';
 import { QuickBooks } from './QuickBooks';
 
 interface BoxTheme {
@@ -50,6 +51,8 @@ export function Integrations() {
 
   return (
     <div className="flex flex-col space-y-4 px-4 sm:px-6 pt-2 pb-4">
+      <AssistantSettings />
+
       {(((proPlan() || enterprisePlan()) && isHosted()) || isSelfHosted()) &&
         isAdmin && (
           <Box

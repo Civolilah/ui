@@ -12,6 +12,7 @@ import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 import { set } from 'lodash';
 import { currentIndexValue } from '$app/common/helpers/company-session';
 import { Account } from '$app/common/interfaces/account';
+import { AiAvailability } from '$app/common/interfaces/ai';
 import { CompanyUser as CompanyUserRecord } from '$app/common/interfaces/company-user';
 
 interface CompanyUser {
@@ -89,6 +90,9 @@ export const companyUserSlice = createSlice({
         }
       });
     },
+    updateAssistant: (state, action: PayloadAction<AiAvailability>) => {
+      state.api[state.currentIndex].assistant = action.payload;
+    },
   },
 });
 
@@ -100,4 +104,5 @@ export const {
   updateChanges,
   updateRecord,
   updateAccount,
+  updateAssistant,
 } = companyUserSlice.actions;

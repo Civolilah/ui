@@ -9,12 +9,12 @@
  */
 
 import { useEffect, useRef } from 'react';
-import { AiInput, AiOption } from '$app/common/interfaces/ai';
+import { AiField, AiOption } from '$app/common/interfaces/ai';
 import { ClientSelector } from '$app/components/clients/ClientSelector';
 import { InputField, SelectField } from '$app/components/forms';
 
 interface Props {
-  input: AiInput;
+  input: AiField['input'];
   value: string;
   options?: AiOption[];
   disabled?: boolean;

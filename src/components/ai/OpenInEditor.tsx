@@ -14,36 +14,39 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { useInvoiceEditorPaths } from '$app/common/hooks/useInvoiceEditor';
 import { usePreventNavigation } from '$app/common/hooks/usePreventNavigation';
-import { AiPlan } from '$app/common/interfaces/ai';
-import { Invoice } from '$app/common/interfaces/invoice';
+import { AiChange } from '$app/common/interfaces/ai';
 import { Button } from '$app/components/forms';
 import { invoiceAtom } from '$app/pages/invoices/common/atoms';
-import { useAiAssistant } from './common/hooks';
+import { openDraft } from './common/assistant';
+import { handoffAtom, useAiAssistant } from './common/hooks';
 
 interface Props {
-  plan: AiPlan;
+  change: AiChange;
   disabled: boolean;
 }
 
-export function OpenInEditor({ plan, disabled }: Props) {
+export function OpenInEditor({ change, disabled }: Props) {
   const [t] = useTranslation();
   const navigate = useNavigate();
   const setInvoice = useSetAtom(invoiceAtom);
+  const setHandoff = useSetAtom(handoffAtom);
   const invoicePaths = useInvoiceEditorPaths();
   const preventNavigation = usePreventNavigation();
-  const { openInEditor } = useAiAssistant();
+  const { reveal } = useAiAssistant();
 
-  if (plan.module !== 'invoice.create') {
+  if (!change.card.hasDraft) {
     return null;
   }
 
   const open = () => {
     preventNavigation({
       fn: async () => {
-        const draft = await openInEditor(plan, invoicePaths.create);
+        const draft = await openDraft(change);
 
         if (draft) {
-          setInvoice(cloneDeep(draft) as Invoice);
+          reveal();
+          setHandoff({ changeId: change.id, path: invoicePaths.create });
+          setInvoice(cloneDeep(draft));
           navigate(`${invoicePaths.create}?action=clone`);
         }
       },
