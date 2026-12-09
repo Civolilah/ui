@@ -8,7 +8,7 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
-import { SignatorySelectorProps } from '@docuninja/builder2.0';
+import type { SignatorySelectorProps } from '@docuninja/builder2.0';
 import collect from 'collect.js';
 import { get } from 'lodash';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -34,6 +34,38 @@ interface Props {
     client: Client,
     contactKey: string
   ) => Record<string, unknown>;
+}
+
+export function buildContactLabel(
+  client: Pick<Client, 'name'>,
+  contact: Pick<ClientContact, 'first_name' | 'last_name' | 'email'>
+): string {
+  const nameParts = [contact.first_name, contact.last_name]
+    .map((part) => part?.trim())
+    .filter(Boolean);
+  const fullName = nameParts.length > 0 ? nameParts.join(' ') : null;
+  const email = contact.email?.trim() || null;
+  const clientName = client.name?.trim() || null;
+
+  let contactLabel: string | null = null;
+
+  if (fullName && email) {
+    contactLabel = `${fullName} (${email})`;
+  } else if (fullName) {
+    contactLabel = fullName;
+  } else if (email) {
+    contactLabel = email;
+  }
+
+  if (contactLabel && clientName) {
+    return `${contactLabel} - ${clientName}`;
+  }
+
+  if (contactLabel) {
+    return contactLabel;
+  }
+
+  return clientName ?? '';
 }
 
 export function AsyncSignatorySelector({
@@ -88,21 +120,6 @@ export function AsyncSignatorySelector({
     } finally {
       setIsFetching(false);
     }
-  };
-
-  const buildContactLabel = (client: Client, contact: ClientContact) => {
-    const parts = [contact.first_name, contact.last_name].filter(Boolean);
-    const name = parts.length > 0 ? parts.join(' ') : null;
-
-    if (name && contact.email) {
-      return `${name} (${contact.email}) - ${client.name}`;
-    }
-
-    if (name) {
-      return `${name} - ${client.name}`;
-    }
-
-    return client.name;
   };
 
   const entries: Entry[] = useMemo(() => {
