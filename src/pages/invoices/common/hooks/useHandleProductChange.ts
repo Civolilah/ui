@@ -23,6 +23,7 @@ interface Props {
   resource: ProductTableResource;
   type: 'product' | 'task';
   onChange: (index: number, lineItem: InvoiceItem) => unknown;
+  withOptionalLines?: boolean;
 }
 
 export function useHandleProductChange(props: Props) {
@@ -161,6 +162,10 @@ export function useHandleProductChange(props: Props) {
       if (shouldFill(Boolean(lineItem.income_account_id))) {
         lineItem.income_account_id = product?.income_account_id || '';
       }
+    }
+
+    if (props.withOptionalLines && product.is_optional) {
+      lineItem.is_optional = true;
     }
 
     return props.onChange(index, lineItem);
