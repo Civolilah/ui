@@ -38,6 +38,7 @@ import { QuoteDetails } from '../common/components/QuoteDetails';
 import { QuoteFooter } from '../common/components/QuoteFooter';
 import { QuoteStatus as QuoteStatusBadge } from '../common/components/QuoteStatus';
 import { useQuoteUtilities } from '../common/hooks';
+import { useShowOptionalLines } from '../common/hooks/useShowOptionalLines';
 import { QuoteContext } from '../create/Create';
 import { useDefaultTabIndex } from '$app/common/hooks/useDefaultTabIndex';
 
@@ -77,6 +78,8 @@ export default function Edit() {
     handleDeleteLineItem,
     handleContactCanSignChange,
   } = useQuoteUtilities({ client });
+
+  const showOptionalLines = useShowOptionalLines(client);
 
   return (
     <>
@@ -177,7 +180,8 @@ export default function Edit() {
               {quote && client ? (
                 <ProductsTable
                   type="product"
-                  withOptionalLines
+                  withOptionalLines={showOptionalLines}
+                  withExistingOptionalLines
                   resource={quote}
                   items={quote.line_items.filter(
                     (item) => item.type_id === InvoiceItemType.Product
@@ -205,6 +209,8 @@ export default function Edit() {
               {quote && client ? (
                 <ProductsTable
                   type="task"
+                  withOptionalLines={showOptionalLines}
+                  withExistingOptionalLines
                   resource={quote}
                   items={quote.line_items.filter(
                     (item) => item.type_id === InvoiceItemType.Task

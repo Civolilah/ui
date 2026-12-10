@@ -147,6 +147,7 @@ export interface Settings {
   custom_message_unapproved_quote: string;
   auto_archive_quote: boolean;
   auto_convert_quote: boolean;
+  show_is_optional_in_quotes: boolean;
   auto_email_invoice: boolean;
   entity_send_time: number;
   inclusive_taxes: boolean;

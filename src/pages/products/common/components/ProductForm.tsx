@@ -26,6 +26,8 @@ import { ErrorMessage } from '$app/components/ErrorMessage';
 import { IncomeAccountSelector } from '$app/components/IncomeAccountSelector';
 import { TagPillSelector } from '$app/components/tags/TagPillSelector';
 import { TAG_ENTITY_TYPES } from '$app/common/interfaces/tag';
+import { useEnabled } from '$app/common/guards/guards/enabled';
+import { ModuleBitmask } from '$app/common/enums/module-bitmask';
 
 interface Props {
   type?: 'create' | 'edit';
@@ -42,6 +44,7 @@ export function ProductForm(props: Props) {
   const [t] = useTranslation();
   const [, setSearchParams] = useSearchParams();
 
+  const enabled = useEnabled();
   const company = useCurrentCompany();
   const taxCategories = useTaxCategories();
 
@@ -126,6 +129,21 @@ export function ProductForm(props: Props) {
           />
         </Element>
       )}
+
+      {!fundamentalConceptVisible &&
+        (Boolean(product.is_optional) ||
+          (enabled(ModuleBitmask.Quotes) &&
+            Boolean(company?.settings?.show_is_optional_in_quotes))) && (
+          <Element
+            leftSide={t('optional')}
+            leftSideHelp={t('product_optional_help')}
+          >
+            <Toggle
+              checked={Boolean(product.is_optional)}
+              onValueChange={(value) => handleChange('is_optional', value)}
+            />
+          </Element>
+        )}
 
       {!fundamentalConceptVisible &&
         company?.quickbooks &&

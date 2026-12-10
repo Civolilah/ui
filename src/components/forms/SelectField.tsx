@@ -35,6 +35,7 @@ export interface SelectProps extends CommonProps {
   dismissable?: boolean;
   clearAfterSelection?: boolean;
   menuPosition?: 'fixed';
+  maxMenuHeight?: number;
   searchable?: boolean;
   controlIcon?: ReactNode;
   controlStyle?: CSSProperties;
@@ -211,6 +212,7 @@ export function SelectField(props: SelectProps) {
             return onValueChange?.((v as SelectOption).value as string);
           }}
           menuPosition={props.menuPosition}
+          maxMenuHeight={props.maxMenuHeight}
           isDisabled={disabled}
           // eslint-disable-next-line @typescript-eslint/ban-ts-comment
           // @ts-ignore

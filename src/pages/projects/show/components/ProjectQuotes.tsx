@@ -13,6 +13,7 @@ import { useEnabled } from '$app/common/guards/guards/enabled';
 import { permission } from '$app/common/guards/guards/permission';
 import { route } from '$app/common/helpers/route';
 import { useHasPermission } from '$app/common/hooks/permissions/useHasPermission';
+import { useShouldIncludeLocation } from '$app/common/hooks/useShouldIncludeLocation';
 import { Project } from '$app/common/interfaces/project';
 import { DataTable } from '$app/components/DataTable';
 import { DataTableColumnsPicker } from '$app/components/DataTableColumnsPicker';
@@ -50,6 +51,7 @@ export function ProjectQuotes({ project }: Props) {
   const quoteColumns = useAllQuoteColumns();
   const { footerColumns } = useFooterColumns();
   const customBulkActions = useCustomBulkActions();
+  const shouldIncludeLocation = useShouldIncludeLocation('quote');
 
   if (!showQuotes) {
     return null;
@@ -61,7 +63,9 @@ export function ProjectQuotes({ project }: Props) {
       columns={columns}
       footerColumns={footerColumns}
       customActions={actions}
-      endpoint={`/api/v1/quotes?include=client&without_deleted_clients=true&sort=id|desc&project_id=${project.id}`}
+      endpoint={`/api/v1/quotes?include=client${
+        shouldIncludeLocation ? ',location' : ''
+      }&without_deleted_clients=true&sort=id|desc&project_id=${project.id}`}
       bulkRoute="/api/v1/quotes/bulk"
       linkToCreate={route(
         '/quotes/create?client=:clientId&project_id=:projectId',

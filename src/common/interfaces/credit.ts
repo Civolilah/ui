@@ -11,6 +11,7 @@ import { EInvoiceType } from '$app/pages/settings';
 import { Client } from './client';
 import { Activity, Backup, Sync } from './invoice';
 import { InvoiceItem } from './invoice-item';
+import { Location } from './location';
 import { Payment } from './payment';
 import { Invitation } from './purchase-order';
 import { ScheduleItem } from './schedule';
@@ -87,6 +88,7 @@ export interface Credit {
   payments?: Payment[];
   reminder_schedule?: string;
   location_id: string;
+  location?: Location;
   schedule?: ScheduleItem[];
   backup?: Backup;
   tags?: Tag[];
