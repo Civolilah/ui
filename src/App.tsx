@@ -55,6 +55,7 @@ import { updateAccount } from './common/stores/slices/company-users';
 import { RootState } from './common/stores/store';
 import { antdLocaleAtom } from './components/DropdownDateRangePicker';
 import { PreventNavigationModal } from './components/PreventNavigationModal';
+import { ReleaseNotesModal } from './components/release-notes/ReleaseNotesModal';
 import { UserDetailsModal } from './components/UserDetailsModal';
 import { CompanyEdit } from './pages/settings/company/edit/CompanyEdit';
 
@@ -332,6 +333,12 @@ export function App() {
       <CompanyEdit
         isModalOpen={isCompanyEditModalOpened && isOwner}
         setIsModalOpen={setIsCompanyEditModalOpened}
+      />
+
+      <ReleaseNotesModal
+        blocked={
+          isUserDetailsModalVisible || (isCompanyEditModalOpened && isOwner)
+        }
       />
 
       <PreventNavigationModal />

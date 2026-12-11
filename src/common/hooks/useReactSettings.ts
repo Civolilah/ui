@@ -86,6 +86,7 @@ export interface Preferences {
   document_upload_tour_shown?: boolean;
   blueprint_builder_tour_shown?: boolean;
   blueprint_use_template_tour_shown?: boolean;
+  release_notes_seen?: string;
 }
 
 export type ImportTemplates = Record<string, Record<string, (string | null)[]>>;
