@@ -10,9 +10,9 @@
 
 import { AxiosError } from 'axios';
 import { cloneDeep, set } from 'lodash';
-import { useEffect, useState } from 'react';
+import { Dispatch, SetStateAction, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useParams } from 'react-router-dom';
+import { Outlet, useParams } from 'react-router-dom';
 import { endpoint } from '$app/common/helpers';
 import { request } from '$app/common/helpers/request';
 import { route } from '$app/common/helpers/route';
@@ -27,9 +27,19 @@ import { Page } from '$app/components/Breadcrumbs';
 import { Default } from '$app/components/layouts/Default';
 import { PreviousNextNavigation } from '$app/components/PreviousNextNavigation';
 import { ResourceActions } from '$app/components/ResourceActions';
+import { Tabs } from '$app/components/Tabs';
 import { useHandleCompanySave } from '$app/pages/settings/common/hooks/useHandleCompanySave';
 import { useActions } from '../common/hooks/useActions';
-import { Form } from './components/Form';
+import { useTabs } from '../common/hooks/useTabs';
+
+export interface VendorContext {
+  vendor: Vendor | undefined;
+  setVendor: Dispatch<SetStateAction<Vendor | undefined>>;
+  contacts: Partial<VendorContact>[];
+  setContacts: Dispatch<SetStateAction<Partial<VendorContact>[]>>;
+  errors: ValidationBag | undefined;
+  setErrors: Dispatch<SetStateAction<ValidationBag | undefined>>;
+}
 
 export default function Edit() {
   const { documentTitle } = useTitle('edit_vendor');
@@ -45,6 +55,7 @@ export default function Edit() {
   const [contacts, setContacts] = useState<Partial<VendorContact>[]>([]);
 
   const actions = useActions();
+  const tabs = useTabs({ vendor });
 
   const pages: Page[] = [
     { name: t('vendors'), href: '/vendors' },
@@ -107,14 +118,20 @@ export default function Edit() {
       afterBreadcrumbs={<PreviousNextNavigation entity="vendor" />}
     >
       {vendor && (
-        <Form
-          vendor={vendor}
-          setVendor={setVendor}
-          errors={errors}
-          contacts={contacts}
-          setContacts={setContacts}
-          page="edit"
-        />
+        <div className="space-y-4">
+          <Tabs tabs={tabs} />
+
+          <Outlet
+            context={{
+              vendor,
+              setVendor,
+              contacts,
+              setContacts,
+              errors,
+              setErrors,
+            }}
+          />
+        </div>
       )}
     </Default>
   );

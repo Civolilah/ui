@@ -135,10 +135,6 @@ const checkEditPage = async (page: Page) => {
   await expect(
     page.getByRole('heading', { name: 'Address', exact: true })
   ).toBeVisible({ timeout: 10000 });
-
-  await expect(
-    page.getByRole('heading', { name: 'Additional Info', exact: true })
-  ).toBeVisible({ timeout: 10000 });
 };
 
 test("can't view vendors without permission", async ({ page }) => {
@@ -458,7 +454,7 @@ test('vendor documents preview with view_vendor', async ({ page, api }) => {
     })
     .click();
 
-  await page.waitForURL('**/vendors/**/documents');
+  await page.waitForURL('**/vendors/**/documents_overview');
 
   await expect(page.getByText('Drop files or click to upload')).toBeVisible({ timeout: 10000 });
 });
@@ -484,7 +480,7 @@ test('vendor documents uploading with edit_vendor', async ({ page, api }) => {
     })
     .click();
 
-  await page.waitForURL('**/vendors/**/documents');
+  await page.waitForURL('**/vendors/**/documents_overview');
 
   await expect(page.getByText('Drop files or click to upload')).toBeVisible({
     timeout: 10000,

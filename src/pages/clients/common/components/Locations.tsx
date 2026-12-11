@@ -10,7 +10,7 @@
 
 import { useColorScheme } from '$app/common/colors';
 import { Card } from '$app/components/cards';
-import { useEffect, useState } from 'react';
+import { Dispatch, SetStateAction, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ClientContext } from '../../edit/Edit';
 import { useOutletContext, useParams } from 'react-router-dom';
@@ -61,7 +61,19 @@ const NewLocationCard = styled.div`
   }
 `;
 
-export default function Locations() {
+interface Props {
+  entity: 'client' | 'vendor';
+  entityId: string | undefined;
+  locations: Location[] | undefined;
+  setErrors: Dispatch<SetStateAction<ValidationBag | undefined>>;
+}
+
+export function EntityLocations({
+  entity,
+  entityId,
+  locations,
+  setErrors,
+}: Props) {
   const [t] = useTranslation();
 
   const { id } = useParams();
@@ -70,9 +82,6 @@ export default function Locations() {
 
   const customField = useCustomField();
   const formatCustomFieldValue = useFormatCustomFieldValue();
-
-  const context: ClientContext = useOutletContext();
-  const { client, setErrors } = context;
 
   const { data: blankLocation } = useBlankLocationQuery();
 
@@ -96,7 +105,7 @@ export default function Locations() {
         .then(() => {
           toast.success('deleted_location');
 
-          $refetch(['clients']);
+          $refetch([`${entity}s`]);
         })
         .catch((error: AxiosError<ValidationBag>) => {
           if (error.response?.status === 422) {
@@ -113,8 +122,8 @@ export default function Locations() {
   };
 
   useEffect(() => {
-    setCurrentLocations(client?.locations || []);
-  }, [client?.locations]);
+    setCurrentLocations(locations || []);
+  }, [locations]);
 
   useEffect(() => {
     if (currentEditingLocation) {
@@ -306,17 +315,36 @@ export default function Locations() {
         onClick={() => handleDeleteLocation(deleteLocationId)}
         disabledButton={isFormBusy}
         title={t('delete_location')}
-        message={t('delete_location_confirmation')}
+        message={t(
+          entity === 'vendor'
+            ? 'delete_vendor_location_confirmation'
+            : 'delete_location_confirmation'
+        )}
       />
 
       <LocationModal
         isModalOpen={isModalOpen}
         setIsModalOpen={setIsModalOpen}
         blankLocation={blankLocation as Location}
-        clientId={client?.id}
+        entity={entity}
+        entityId={entityId}
         currentEditingLocation={currentEditingLocation}
         setCurrentEditingLocation={setCurrentEditingLocation}
       />
     </>
+  );
+}
+
+export default function Locations() {
+  const context: ClientContext = useOutletContext();
+  const { client, setErrors } = context;
+
+  return (
+    <EntityLocations
+      entity="client"
+      entityId={client?.id}
+      locations={client?.locations}
+      setErrors={setErrors}
+    />
   );
 }

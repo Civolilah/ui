@@ -107,6 +107,7 @@ export function CreateVendorForm(props: Props) {
           setContacts={setContacts}
           contacts={contacts}
           fundamentalConceptVisible={fundamentalConceptVisible}
+          modalForm
         />
       )}
 

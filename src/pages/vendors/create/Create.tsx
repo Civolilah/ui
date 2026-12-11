@@ -13,7 +13,7 @@ import { set } from 'lodash';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch } from 'react-redux';
-import { useNavigate } from 'react-router-dom';
+import { Outlet, useNavigate } from 'react-router-dom';
 import { endpoint } from '$app/common/helpers';
 import { request } from '$app/common/helpers/request';
 import { route } from '$app/common/helpers/route';
@@ -32,7 +32,8 @@ import {
 } from '$app/common/stores/slices/company-users';
 import { Page } from '$app/components/Breadcrumbs';
 import { Default } from '$app/components/layouts/Default';
-import { Form } from '../edit/components/Form';
+import { Tabs } from '$app/components/Tabs';
+import { useTabs } from './hooks/useTabs';
 
 export default function Create() {
   const [t] = useTranslation();
@@ -54,6 +55,8 @@ export default function Create() {
   const { isAdmin } = useAdmin();
 
   const company = useInjectCompanyChanges();
+
+  const tabs = useTabs();
 
   const [vendor, setVendor] = useState<Vendor>();
   const [errors, setErrors] = useState<ValidationBag>();
@@ -133,13 +136,20 @@ export default function Create() {
       disableSaveButton={!vendor || isFormBusy}
     >
       {vendor && (
-        <Form
-          vendor={vendor}
-          setVendor={setVendor}
-          errors={errors}
-          setContacts={setContacts}
-          contacts={contacts}
-        />
+        <div className="space-y-4">
+          <Tabs tabs={tabs} />
+
+          <Outlet
+            context={{
+              vendor,
+              setVendor,
+              contacts,
+              setContacts,
+              errors,
+              setErrors,
+            }}
+          />
+        </div>
       )}
     </Default>
   );

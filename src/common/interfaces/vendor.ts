@@ -8,6 +8,7 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
+import { Location } from './location';
 import { Tag } from './tag';
 import { VendorContact } from './vendor-contact';
 
@@ -42,6 +43,7 @@ export interface Vendor {
   number: string;
   contacts: VendorContact[];
   documents: any[];
+  locations?: Location[];
   language_id: string;
   classification: string;
   routing_id: string;
