@@ -92,7 +92,7 @@ const checkShowPage = async (page: Page, isEditable: boolean) => {
     await expect(
       page
         .locator('[data-cy="topNavbar"]')
-        .getByRole('button', { name: 'Edit Vendor', exact: true })
+        .getByRole('button', { name: 'Edit', exact: true })
     ).not.toBeVisible({ timeout: 10000 });
 
     await expect(
@@ -102,7 +102,7 @@ const checkShowPage = async (page: Page, isEditable: boolean) => {
     await expect(
       page
         .locator('[data-cy="topNavbar"]')
-        .getByRole('button', { name: 'Edit Vendor', exact: true })
+        .getByRole('button', { name: 'Edit', exact: true })
     ).toBeVisible({ timeout: 10000 });
 
     await expect(
@@ -207,7 +207,7 @@ test('can edit vendor', async ({ page, api }) => {
 
   await page
     .locator('[data-cy="topNavbar"]')
-    .getByRole('button', { name: 'Edit Vendor', exact: true })
+    .getByRole('button', { name: 'Edit', exact: true })
     .click();
 
   await checkEditPage(page);
@@ -256,7 +256,7 @@ test('can create a vendor', async ({ page, api }) => {
 
   await page
     .locator('[data-cy="topNavbar"]')
-    .getByRole('button', { name: 'Edit Vendor', exact: true })
+    .getByRole('button', { name: 'Edit', exact: true })
     .click();
 
   await checkEditPage(page);
@@ -309,7 +309,7 @@ test('can view and edit assigned vendor with create_vendor', async ({
 
   await page
     .locator('[data-cy="topNavbar"]')
-    .getByRole('button', { name: 'Edit Vendor', exact: true })
+    .getByRole('button', { name: 'Edit', exact: true })
     .click();
 
   await checkEditPage(page);

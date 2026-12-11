@@ -39,7 +39,7 @@ export default function Settings() {
     <div className="grid grid-cols-12 gap-4">
       <Card
         title={t('settings')}
-        className="col-span-12 lg:col-span-6 h-max shadow-sm"
+        className="col-span-12 h-max shadow-sm"
         style={{ borderColor: colors.$24 }}
         headerStyle={{ borderColor: colors.$20 }}
       >

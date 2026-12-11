@@ -77,7 +77,7 @@ export default function Vendor() {
         vendor && {
           navigationTopRight: (
             <ResourceActions
-              saveButtonLabel={t('edit_vendor')}
+              saveButtonLabel={t('edit')}
               onSaveClick={() => navigate(route('/vendors/:id/edit', { id }))}
               resource={vendor}
               actions={actions}
