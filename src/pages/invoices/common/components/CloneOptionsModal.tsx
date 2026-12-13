@@ -181,6 +181,7 @@ export function CloneOptionsModal(props: Props) {
       expense_id: '',
       design_id: company.settings.purchase_order_design_id,
       vendor: undefined,
+      location_id: '',
     });
 
     navigate('/purchase_orders/create?action=clone');
