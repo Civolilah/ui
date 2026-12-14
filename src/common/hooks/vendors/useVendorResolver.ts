@@ -20,9 +20,10 @@ export function useVendorResolver() {
       queryKey: ['/api/v1/vendors', id],
 
       queryFn: () =>
-        request('GET', endpoint('/api/v1/vendors/:id', { id })).then(
-          (response) => response.data.data
-        ),
+        request(
+          'GET',
+          endpoint('/api/v1/vendors/:id?include=locations', { id })
+        ).then((response) => response.data.data),
 
       staleTime: Infinity,
     });

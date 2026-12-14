@@ -20,7 +20,8 @@ import { useVendorResolver } from '$app/common/hooks/vendors/useVendorResolver';
 import { PurchaseOrder } from '$app/common/interfaces/purchase-order';
 import { Vendor } from '$app/common/interfaces/vendor';
 import { CopyToClipboardIconOnly } from '$app/components/CopyToClipBoardIconOnly';
-import { Checkbox, InputLabel, Link } from '$app/components/forms';
+import { Element } from '$app/components/cards';
+import { Checkbox, InputLabel, Link, SelectField } from '$app/components/forms';
 import { OpenPortalLink } from '$app/components/OpenPortalLink';
 import { Tooltip } from '$app/components/Tooltip';
 import { VendorSelector as Selector } from '$app/components/vendors/VendorSelector';
@@ -36,6 +37,7 @@ interface Props {
   initiallyVisible?: boolean;
   textOnly?: boolean;
   disableWithSpinner?: boolean;
+  onLocationChange?: (locationId: string) => void;
 }
 
 export function VendorSelector(props: Props) {
@@ -102,6 +104,14 @@ export function VendorSelector(props: Props) {
     [resource?.invitations, vendor?.contacts]
   );
 
+  const activeLocations =
+    vendor?.locations?.filter((location) => !location.archived_at) ?? [];
+
+  const showLocationSelector =
+    Boolean(vendorId) &&
+    Boolean(props.onLocationChange) &&
+    activeLocations.length > 0;
+
   return (
     <div className="flex flex-col space-y-4">
       <div
@@ -155,6 +165,29 @@ export function VendorSelector(props: Props) {
                 {t('view')}
               </Link>
             )}
+          </div>
+        )}
+
+        {showLocationSelector && (
+          <div className="pt-3">
+            <Element
+              leftSide={t('location')}
+              noExternalPadding
+              noVerticalPadding
+            >
+              <SelectField
+                key={vendorId}
+                value={resource?.location_id}
+                onValueChange={(value) => props.onLocationChange?.(value)}
+                customSelector
+              >
+                {activeLocations.map((location) => (
+                  <option key={location.id} value={location.id}>
+                    {location.name}
+                  </option>
+                ))}
+              </SelectField>
+            </Element>
           </div>
         )}
       </div>
