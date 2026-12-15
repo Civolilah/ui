@@ -9,8 +9,8 @@
  */
 
 import { AxiosError } from 'axios';
-import { cloneDeep, set } from 'lodash';
-import { Dispatch, SetStateAction, useEffect, useState } from 'react';
+import { cloneDeep, isEqual, omit, set } from 'lodash';
+import { Dispatch, SetStateAction, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Outlet, useParams } from 'react-router-dom';
 import { endpoint } from '$app/common/helpers';
@@ -65,11 +65,26 @@ export default function Edit() {
     },
   ];
 
+  const lastSyncedVendorRef = useRef<Vendor>();
+
   useEffect(() => {
     if (data) {
-      setVendor({ ...data });
+      const hasOnlyLocationsChanged = isEqual(
+        omit(data, 'locations'),
+        omit(lastSyncedVendorRef.current, 'locations')
+      );
 
-      setContacts(cloneDeep(data.contacts));
+      if (hasOnlyLocationsChanged) {
+        setVendor(
+          (current) => current && { ...current, locations: data.locations }
+        );
+      } else {
+        setVendor({ ...data });
+
+        setContacts(cloneDeep(data.contacts));
+      }
+
+      lastSyncedVendorRef.current = data;
     }
   }, [data]);
 

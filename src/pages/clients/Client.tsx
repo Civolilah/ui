@@ -9,8 +9,8 @@
  */
 
 import { AxiosError } from 'axios';
-import { cloneDeep, set } from 'lodash';
-import { useEffect, useState } from 'react';
+import { cloneDeep, isEqual, omit, set } from 'lodash';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Outlet, useNavigate, useParams } from 'react-router-dom';
 import { endpoint } from '$app/common/helpers';
@@ -70,15 +70,30 @@ export default function Client() {
 
   const tabs = useTabs({ client });
 
+  const lastSyncedClientRef = useRef<ClientType>();
+
   useEffect(() => {
     if (data) {
-      setClient({ ...data });
+      const hasOnlyLocationsChanged = isEqual(
+        omit(data, 'locations'),
+        omit(lastSyncedClientRef.current, 'locations')
+      );
 
-      const contacts = cloneDeep(data.contacts);
+      if (hasOnlyLocationsChanged) {
+        setClient(
+          (current) => current && { ...current, locations: data.locations }
+        );
+      } else {
+        setClient({ ...data });
 
-      contacts.map((contact) => (contact.password = ''));
+        const contacts = cloneDeep(data.contacts);
 
-      setContacts(contacts);
+        contacts.map((contact) => (contact.password = ''));
+
+        setContacts(contacts);
+      }
+
+      lastSyncedClientRef.current = data;
     }
 
     return () => {
