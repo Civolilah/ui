@@ -64,6 +64,9 @@ export function useExpenseCategoryQuery(props: Props) {
       request(
         'GET',
         endpoint('/api/v1/expense_categories/:id', { id: props.id })
+      ).then(
+        (response: GenericSingleResourceResponse<ExpenseCategory>) =>
+          response.data.data
       ),
 
     enabled: (props.enabled ?? true) && Boolean(props.id),
