@@ -8,15 +8,20 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
+import dayjs from 'dayjs';
 import { atom, useAtom, useAtomValue } from 'jotai';
 import { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
+import { trans } from '$app/common/helpers';
 import { route } from '$app/common/helpers/route';
+import { useCompanyTimeFormat } from '$app/common/hooks/useCompanyTimeFormat';
 import { useCurrentCompany } from '$app/common/hooks/useCurrentCompany';
+import { useCurrentCompanyDateFormats } from '$app/common/hooks/useCurrentCompanyDateFormats';
 import { useCurrentCompanyUser } from '$app/common/hooks/useCurrentCompanyUser';
 import { useInvoiceEditorPaths } from '$app/common/hooks/useInvoiceEditor';
 import { usePreventNavigation } from '$app/common/hooks/usePreventNavigation';
-import { AiRecordType } from '$app/common/interfaces/ai';
+import { AiNotice, AiRecordType } from '$app/common/interfaces/ai';
 import { Invoice } from '$app/common/interfaces/invoice';
 import { assistantAtom, completeDraft, send, update } from './assistant';
 import { pathOf } from './records';
@@ -110,6 +115,40 @@ export function useAiAssistant() {
       return hasConsent;
     },
   };
+}
+
+export function useNoticeText({ text, until }: AiNotice) {
+  const [t] = useTranslation();
+  const { timeFormat } = useCompanyTimeFormat();
+  const { dateFormat } = useCurrentCompanyDateFormats();
+
+  if (!until) {
+    return t(text);
+  }
+
+  const resetsAt = dayjs(until);
+  const time = resetsAt.format(timeFormat.replace(':ss', ''));
+  const isToday = resetsAt.isSame(dayjs(), 'day');
+  const isPause = text === 'assistant_paused';
+
+  const isAfterTomorrow = !resetsAt.isBefore(
+    dayjs().add(2, 'day').startOf('day')
+  );
+
+  if (isPause) {
+    return trans(
+      isToday ? 'assistant_paused_at' : 'assistant_paused_tomorrow',
+      { time }
+    );
+  }
+
+  if (isAfterTomorrow) {
+    return trans('assistant_limit_on', { date: resetsAt.format(dateFormat) });
+  }
+
+  return trans(isToday ? 'assistant_limit_at' : 'assistant_limit_tomorrow', {
+    time,
+  });
 }
 
 export function useAiNavigation() {

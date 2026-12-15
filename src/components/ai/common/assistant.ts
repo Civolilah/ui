@@ -21,12 +21,14 @@ import {
   AiChangeStatus,
   AiEntry,
   AiNotice,
+  AiToolCall,
   AiWriteOutcome,
 } from '$app/common/interfaces/ai';
 import { Invoice } from '$app/common/interfaces/invoice';
 import {
   AiError,
   callTool,
+  deleteConversation,
   giveConsent,
   logWrite,
   settleWrite,
@@ -38,7 +40,7 @@ import { AiPrepared, AiSettled, notDone } from './changes/change';
 import { companyUser, currencyOf, loadStatics, now, timeZone } from './context';
 import { AiRecord, inParallel, readRecord } from './records';
 import { isChange, parseField, prepareChange, runTool } from './tools';
-import { AiToolCall, Transcript } from './transcript';
+import { stopReply, Transcript } from './transcript';
 
 interface Assistant {
   entries: AiEntry[];
@@ -58,9 +60,10 @@ interface Conversation {
   isApproved: boolean;
 }
 
-const CONSENT_VERSION = 2;
+const CONSENT_VERSION = 3;
 const MAX_ROUNDS = 12;
 const SHORT_PREAMBLE = 80;
+const RESET_MARGIN = 30;
 
 const OPEN_CARD =
   'Not done yet. The card stays open: the user can still approve or cancel it. They sent this message instead.';
@@ -71,15 +74,23 @@ const NOTICES: Record<string, AiNotice> = {
   interrupted: { text: 'assistant_interrupted', action: 'retry' },
   refusal: { text: 'assistant_refusal' },
   offline: { text: 'assistant_offline', action: 'retry' },
-  stream_in_progress: { text: 'assistant_busy', action: 'retry' },
+  message_in_progress: {
+    text: 'assistant_other_reply',
+    action: 'stop_and_send',
+  },
   rate_limited: { text: 'assistant_busy', action: 'retry' },
   upstream_busy: { text: 'assistant_busy', action: 'retry' },
+  paused: { text: 'assistant_paused', action: 'retry' },
   budget_exhausted: { text: 'assistant_limit' },
   plan_required: { text: 'assistant_plan' },
   assistant_disabled: { text: 'assistant_off' },
   write_disabled: { text: 'assistant_action_off' },
-  too_long: { text: 'assistant_chat_ended', action: 'new_chat' },
+  too_long: { text: 'assistant_long', action: 'new_chat' },
   invalid_request: { text: 'assistant_chat_ended', action: 'new_chat' },
+  conversation_not_found: {
+    text: 'assistant_chat_ended',
+    action: 'new_chat',
+  },
   tools_changed: { text: 'assistant_tools_changed', action: 'new_chat' },
   switched: { text: 'assistant_company_switched', action: 'new_chat' },
   client_too_old: { text: 'assistant_update_app_panel', action: 'reload' },
@@ -87,6 +98,8 @@ const NOTICES: Record<string, AiNotice> = {
   refused: { text: 'ai_edit_unchanged' },
   rounds: { text: 'assistant_continue', action: 'continue' },
 };
+
+const UNTIL = ['paused', 'budget_exhausted'];
 
 const RECORD_PATH =
   /^\/(invoice|quote|recurring_invoice|client|payment|product|project|task)s\/([A-Za-z0-9]{1,32})(?:\/|$)/;
@@ -126,6 +139,7 @@ let conversation: Conversation | undefined;
 let stopper = new AbortController();
 let running = Promise.resolve();
 let retry = () => running;
+let blocking: string | undefined;
 let entryCount = 0;
 
 const read = () => {
@@ -158,7 +172,7 @@ const updateChange = (id: string, changes: Partial<AiChange>) => {
 
 const startConversation = (): Conversation => {
   return {
-    transcript: new Transcript(isChange),
+    transcript: new Transcript(),
     token: currentToken(),
     toolsHash: companyUser().assistant?.tools_hash ?? '',
     notes: [],
@@ -335,7 +349,7 @@ const converse = async (current: Conversation, signal: AbortSignal) => {
       return;
     }
 
-    transcript.addUserTurn();
+    transcript.queue();
   }
 
   throw new AiError('rounds');
@@ -345,43 +359,55 @@ const reply = async (current: Conversation, signal: AbortSignal) => {
   try {
     await converse(current, signal);
   } catch (error) {
-    const toolsHash = error instanceof AiError && error.details.toolsHash;
+    const details = error instanceof AiError ? error.details : {};
     const { assistant } = companyUser();
 
-    if (!assistant || !toolsHash) {
+    if (!assistant || !details.toolsHash) {
       throw error;
     }
 
-    store.dispatch(updateAssistant({ ...assistant, tools_hash: toolsHash }));
+    store.dispatch(
+      updateAssistant({
+        ...assistant,
+        tools_hash: details.toolsHash,
+        tools_hash_read: details.toolsHashRead ?? assistant.tools_hash_read,
+      })
+    );
 
     if (!current.transcript.isNew) {
       throw error;
     }
 
-    current.toolsHash = toolsHash;
+    current.toolsHash = details.toolsHash;
 
     await converse(current, signal);
   }
 };
 
 const noticeOf = (error: unknown): AiNotice => {
-  const type = error instanceof AiError ? error.type : '';
+  const failure = error instanceof AiError ? error : new AiError('');
+  const { type, details } = failure;
   const { assistant } = companyUser();
+  const notice = NOTICES[type] ?? { text: 'assistant_error', action: 'retry' };
 
   if (assistant && type === 'consent_required') {
     store.dispatch(updateAssistant({ ...assistant, consented_version: null }));
   }
 
-  return NOTICES[type] ?? { text: 'assistant_error', action: 'retry' };
-};
-
-const resumeTurn = ({ transcript }: Conversation) => {
-  if (!transcript.isReady) {
-    transcript.addUserTurn([], 'Interrupted. Call it again.');
+  if (type === 'message_in_progress') {
+    blocking = details.messageId;
   }
+
+  if (details.retryAfter && UNTIL.includes(type)) {
+    const seconds = details.retryAfter + RESET_MARGIN;
+
+    return { ...notice, until: Date.now() + seconds * 1000 };
+  }
+
+  return notice;
 };
 
-const work = async (begin: (current: Conversation) => void) => {
+const work = async (begin?: (current: Conversation) => unknown) => {
   const current = conversation ?? startConversation();
 
   conversation = current;
@@ -394,10 +420,9 @@ const work = async (begin: (current: Conversation) => void) => {
     assertSameCompany();
 
     await loadStatics();
+    await begin?.(current);
 
-    begin(current);
-
-    retry = () => run(resumeTurn);
+    retry = () => run();
     current.isApproved = false;
 
     await reply(current, stopper.signal);
@@ -412,7 +437,7 @@ const work = async (begin: (current: Conversation) => void) => {
   update({ isBusy: false, activity: undefined });
 };
 
-const run = (begin: (current: Conversation) => void) => {
+const run = (begin?: (current: Conversation) => unknown) => {
   running = work(begin);
 
   return running;
@@ -420,7 +445,7 @@ const run = (begin: (current: Conversation) => void) => {
 
 const proceed = async ({ transcript, isApproved }: Conversation) => {
   if (isApproved && transcript.isAnswered) {
-    await run(() => transcript.addUserTurn());
+    await run(() => transcript.queue());
   }
 };
 
@@ -582,11 +607,9 @@ export const send = async (text: string, pathname: string) => {
   append({ type: 'message', id: nextId(), text });
 
   await run((current) => {
-    current.transcript.addUserTurn(
-      [`${contextOf(pathname)}\n${text}`, ...current.notes],
-      OPEN_CARD
-    );
+    const context = [contextOf(pathname), ...current.notes].join('\n');
 
+    current.transcript.queue({ text, context }, OPEN_CARD);
     current.notes = [];
   });
 };
@@ -595,15 +618,35 @@ export const resume = () => {
   return retry();
 };
 
+export const stopOtherAndSend = () => {
+  const other = blocking;
+
+  if (!other) {
+    return resume();
+  }
+
+  return run(() => stopReply(other));
+};
+
 export const stop = () => {
   stopper.abort();
 };
 
-export const newChat = () => {
+const reset = () => {
   conversation = undefined;
 
   prepared.clear();
   update({ entries: [], notice: undefined });
+};
+
+export const newChat = () => {
+  const conversationId = conversation?.transcript.conversationId;
+
+  reset();
+
+  if (conversationId) {
+    deleteConversation(conversationId).catch(() => undefined);
+  }
 };
 
 export const agree = async () => {
@@ -620,7 +663,7 @@ export const turnOff = async () => {
   try {
     const { assistant } = await withdrawConsent();
 
-    newChat();
+    reset();
     update({ isOpen: false, isExpanded: false });
     store.dispatch(updateAssistant(assistant));
   } catch (error) {

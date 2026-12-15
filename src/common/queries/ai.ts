@@ -15,17 +15,18 @@ import { request } from '$app/common/helpers/request';
 import {
   AiAvailability,
   AiCall,
-  AiTurn,
-  AiTurnPage,
+  AiReply,
+  AiRequest,
+  AiTicket,
   AiWriteOutcome,
 } from '$app/common/interfaces/ai';
-
-const SESSION_KEY = 'AI-SESSION';
 
 interface ErrorDetails {
   status?: number;
   retryAfter?: number;
   toolsHash?: string;
+  toolsHashRead?: string;
+  messageId?: string;
   recordId?: string;
 }
 
@@ -39,14 +40,6 @@ export class AiError extends Error {
   }
 }
 
-const session = () => {
-  const id = sessionStorage.getItem(SESSION_KEY) ?? v4();
-
-  sessionStorage.setItem(SESSION_KEY, id);
-
-  return id;
-};
-
 const assistant = async <T>(
   method: Method,
   path: string,
@@ -57,13 +50,7 @@ const assistant = async <T>(
       method,
       endpoint(`/api/v1/assistant/${path}`),
       data,
-      {
-        skipIntercept: true,
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Assistant-Session': session(),
-        },
-      }
+      { skipIntercept: true }
     );
 
     return response.data;
@@ -72,6 +59,8 @@ const assistant = async <T>(
       message?: string;
       error_type?: string;
       tools_hash?: string;
+      tools_hash_read?: string;
+      message_id?: string;
     }>;
 
     throw new AiError(
@@ -81,25 +70,39 @@ const assistant = async <T>(
         status: response?.status,
         retryAfter: Number(response?.headers['retry-after'] ?? 0),
         toolsHash: response?.data?.tools_hash,
+        toolsHashRead: response?.data?.tools_hash_read,
+        messageId: response?.data?.message_id,
       }
     );
   }
 };
 
-export const startTurn = (messages: string, toolsHash: string) => {
-  return assistant<AiTurn>(
-    'POST',
-    'messages',
-    `{"tools_hash":${JSON.stringify(toolsHash)},"messages":${messages}}`
-  );
+export const sendMessage = (
+  message: AiRequest,
+  toolsHash: string,
+  conversationId?: string
+) => {
+  return assistant<AiTicket>('POST', 'messages', {
+    ...message,
+    conversation_id: conversationId,
+    tools_hash: toolsHash,
+  });
 };
 
-export const fetchTurn = (turnId: string, after: number) => {
-  return assistant<AiTurnPage>('GET', `turns/${turnId}?after=${after}`);
+export const retryMessage = (messageId: string) => {
+  return assistant<AiTicket>('POST', `messages/${messageId}/retry`, {});
 };
 
-export const cancelTurn = (turnId: string) => {
-  return assistant<void>('DELETE', `turns/${turnId}`);
+export const fetchMessage = (messageId: string) => {
+  return assistant<AiReply>('GET', `messages/${messageId}`);
+};
+
+export const stopMessage = (messageId: string) => {
+  return assistant<AiReply>('DELETE', `messages/${messageId}`);
+};
+
+export const deleteConversation = (conversationId: string) => {
+  return assistant<void>('DELETE', `conversations/${conversationId}`);
 };
 
 export const giveConsent = (version: number) => {

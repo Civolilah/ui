@@ -14,7 +14,8 @@ import { AiNotice } from '$app/common/interfaces/ai';
 import { Icon } from '$app/components/icons/Icon';
 import { Bubble } from './Bubble';
 import { Chip } from './Chip';
-import { newChat, resume } from './common/assistant';
+import { newChat, resume, stopOtherAndSend } from './common/assistant';
+import { useNoticeText } from './common/hooks';
 
 interface Props {
   notice: AiNotice;
@@ -27,10 +28,12 @@ const ACTIONS: Record<Action, { label: string; run: () => unknown }> = {
   continue: { label: 'continue', run: resume },
   new_chat: { label: 'ai_new_chat', run: newChat },
   reload: { label: 'refresh', run: () => window.location.reload() },
+  stop_and_send: { label: 'assistant_stop_and_send', run: stopOtherAndSend },
 };
 
 export function Notice({ notice }: Props) {
   const [t] = useTranslation();
+  const text = useNoticeText(notice);
 
   const action = notice.action && ACTIONS[notice.action];
 
@@ -45,7 +48,7 @@ export function Notice({ notice }: Props) {
             className="mt-1 shrink-0"
           />
 
-          <span>{t(notice.text)}</span>
+          <span>{text}</span>
         </span>
       </Bubble>
 

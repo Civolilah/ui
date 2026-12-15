@@ -10,82 +10,48 @@
 
 import { getDefaultStore } from 'jotai';
 import { pusherAtom } from '$app/common/hooks/useSockets';
-import { AiTurnMessage } from '$app/common/interfaces/ai';
-import {
-  AiError,
-  cancelTurn,
-  fetchTurn,
-  startTurn,
-} from '$app/common/queries/ai';
+import { AiReply, AiReplyPart, AiTicket } from '$app/common/interfaces/ai';
+import { AiError, fetchMessage, stopMessage } from '$app/common/queries/ai';
 
 const SOCKET_EVENT = 'pusher::assistant.turn';
-const FIRST_MESSAGE_WAIT = 4000;
+const FIRST_PART_WAIT = 4000;
 const SILENCE_WAIT = 10000;
 const POLL_WAIT = 1000;
-const TURN_LIMIT = 200000;
+const QUIET_POLL_WAIT = 5000;
+const REPLY_LIMIT = 240000;
+const FAILURES_BORNE = 3;
+const ENDED = ['done', 'stopped', 'failed', 'refused'];
 
-const close = ({ status, error_type, retry_after }: AiTurnMessage) => {
-  if (status === 'refused') {
-    throw new AiError(error_type ?? 'upstream_unavailable', undefined, {
-      retryAfter: retry_after,
-    });
-  }
+const isSubscribed = (channel: string) => {
+  const pusher = getDefaultStore().get(pusherAtom);
 
-  if (status === 'failed' || status === 'replaced') {
-    throw new AiError('interrupted');
-  }
+  return Boolean(pusher?.channel(channel)?.subscribed);
 };
 
-const fetchPage = async (turnId: string, after: number) => {
-  try {
-    return await fetchTurn(turnId, after);
-  } catch (error) {
-    const { status } = (error as AiError).details;
-
-    if (!status || status === 429 || status >= 500) {
-      return { messages: [], done: false };
-    }
-
-    throw new AiError('interrupted');
-  }
+const isWorthAnotherTry = ({ details }: AiError) => {
+  return !details.status || details.status === 429 || details.status >= 500;
 };
 
 export const readTurn = async (
-  messages: string,
-  toolsHash: string,
+  post: () => Promise<AiTicket>,
   signal: AbortSignal,
-  onEvent: (event: Record<string, any>) => void
-) => {
-  const received = new Map<string, AiTurnMessage>();
+  onText: (text: string) => void
+): Promise<AiReply> => {
+  const parts: AiReplyPart[] = [];
 
-  let turnId: string | undefined;
-  let delay = POLL_WAIT;
+  let characters: string[] = [];
   let wake = () => {};
 
-  const keep = (message: AiTurnMessage) => {
-    received.set(`${message.turn_id}:${message.seq}`, message);
-  };
-
   const receive = (event: Event) => {
-    const message: AiTurnMessage = (event as CustomEvent).detail.data;
-
-    if (turnId && message.turn_id !== turnId) {
-      return;
-    }
-
-    if (!message.overflow) {
-      keep(message);
-    }
-
-    delay = SILENCE_WAIT;
+    parts.push((event as CustomEvent).detail.data);
     wake();
   };
 
-  const stop = () => {
+  const interrupt = () => {
     wake();
   };
 
-  const wait = () => {
+  const wait = (delay: number) => {
     return new Promise<void>((resolve) => {
       const timeout = setTimeout(resolve, delay);
 
@@ -96,67 +62,91 @@ export const readTurn = async (
     });
   };
 
+  const show = (text: string, offset: number) => {
+    const added = Array.from(text).slice(characters.length - offset);
+
+    if (added.length) {
+      characters = [...characters, ...added];
+      onText(characters.join(''));
+    }
+  };
+
   window.addEventListener(SOCKET_EVENT, receive);
-  signal.addEventListener('abort', stop);
+  signal.addEventListener('abort', interrupt);
 
   try {
-    const turn = await startTurn(messages, toolsHash);
-    const giveUpAt = Date.now() + TURN_LIMIT;
-    const pusher = getDefaultStore().get(pusherAtom);
+    const ticket = await post();
+    const isLive = isSubscribed(ticket.channel);
+    const giveUpAt = Date.now() + REPLY_LIMIT;
 
-    turnId = turn.turn_id;
+    let delay = isLive ? FIRST_PART_WAIT : 0;
+    let failures = 0;
 
-    if (pusher?.channel(turn.channel)?.subscribed) {
-      delay = Math.max(delay, FIRST_MESSAGE_WAIT);
-    }
+    while (!signal.aborted) {
+      const part = parts.shift();
 
-    let next = 1;
+      if (part) {
+        const isOurs =
+          part.message_id === ticket.message_id &&
+          part.attempt === ticket.attempt;
 
-    const take = () => {
-      const message = received.get(`${turnId}:${next}`);
+        const isNext = !part.done && part.offset <= characters.length;
 
-      if (message) {
-        received.delete(`${turnId}:${next}`);
-        next += 1;
-      }
-
-      return message;
-    };
-
-    while (!signal.aborted && Date.now() < giveUpAt) {
-      const message = take();
-
-      if (message) {
-        message.events.forEach(({ data }) => onEvent(JSON.parse(data)));
-
-        if (message.done) {
-          return close(message);
+        if (!isOurs) {
+          continue;
         }
 
-        continue;
+        if (isNext) {
+          show(part.text, part.offset);
+          delay = SILENCE_WAIT;
+
+          continue;
+        }
+      } else {
+        await wait(delay);
+
+        if (signal.aborted || parts.length) {
+          continue;
+        }
       }
 
-      await wait();
+      try {
+        const reply = await fetchMessage(ticket.message_id);
 
-      if (signal.aborted || received.has(`${turnId}:${next}`)) {
-        continue;
+        failures = 0;
+        show(reply.text, 0);
+
+        if (ENDED.includes(reply.status)) {
+          return reply;
+        }
+      } catch (error) {
+        const failure = error as AiError;
+
+        if (failure.type === 'conversation_not_found') {
+          throw failure;
+        }
+
+        if (!isWorthAnotherTry(failure)) {
+          throw new AiError('interrupted');
+        }
+
+        failures += 1;
       }
 
-      const page = await fetchPage(turnId, next - 1);
+      const isLate = Date.now() >= giveUpAt;
 
-      page.messages.forEach(keep);
-      delay = POLL_WAIT;
-
-      if (page.done && !page.messages.some(({ done }) => done)) {
+      if (isLate && (!failures || failures > FAILURES_BORNE)) {
         throw new AiError('interrupted');
       }
+
+      delay = isLive ? QUIET_POLL_WAIT : POLL_WAIT;
     }
 
-    cancelTurn(turnId).catch(() => {});
+    stopMessage(ticket.message_id).catch(() => undefined);
 
-    throw new AiError(signal.aborted ? 'stopped' : 'interrupted');
+    throw new AiError('stopped');
   } finally {
     window.removeEventListener(SOCKET_EVENT, receive);
-    signal.removeEventListener('abort', stop);
+    signal.removeEventListener('abort', interrupt);
   }
 };

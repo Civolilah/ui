@@ -18,26 +18,59 @@ export interface AiAvailability {
   tools: string[];
 }
 
-export interface AiTurn {
-  turn_id: string;
-  channel: string;
+export interface AiToolCall {
+  id: string;
+  name: string;
+  input: Record<string, any>;
 }
 
-export interface AiTurnMessage {
-  turn_id: string;
-  seq: number;
-  events: { event: string | null; data: string }[];
+export interface AiResult {
+  tool_use_id: string;
+  content: string;
+  is_error?: boolean;
+}
+
+export interface AiRequest {
+  idempotency_key: string;
+  text?: string;
+  context?: string;
+  results?: AiResult[];
+}
+
+export interface AiTicket {
+  conversation_id: string;
+  message_id: string;
+  attempt: number;
+  channel: string;
+  event: string;
+}
+
+export interface AiReplyPart {
+  message_id: string;
+  attempt: number;
+  offset: number;
+  text: string;
   done: boolean;
   status?: string;
-  error_type?: string;
-  retry_after?: number;
-  overflow?: boolean;
 }
 
-export interface AiTurnPage {
-  turn_id: string;
-  messages: AiTurnMessage[];
-  done: boolean;
+export type AiReplyStatus =
+  | 'queued'
+  | 'running'
+  | 'done'
+  | 'stopped'
+  | 'failed'
+  | 'refused';
+
+export interface AiReply {
+  conversation_id: string;
+  message_id: string;
+  status: AiReplyStatus;
+  stop_reason: string | null;
+  error_type: string | null;
+  retry_after: number | null;
+  text: string;
+  tool_calls: AiToolCall[];
 }
 
 export interface AiCall {
@@ -161,7 +194,8 @@ export interface AiReceipt {
 
 export interface AiNotice {
   text: string;
-  action?: 'retry' | 'continue' | 'new_chat' | 'reload';
+  action?: 'retry' | 'continue' | 'new_chat' | 'reload' | 'stop_and_send';
+  until?: number;
 }
 
 export type AiEntry = { id: string } & (

@@ -8,144 +8,146 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
-import { findLastIndex, isPlainObject, omit } from 'lodash';
-import { AiError } from '$app/common/queries/ai';
+import { v4 } from 'uuid';
+import {
+  AiReply,
+  AiRequest,
+  AiResult,
+  AiTicket,
+  AiToolCall,
+} from '$app/common/interfaces/ai';
+import {
+  AiError,
+  retryMessage,
+  sendMessage,
+  stopMessage,
+} from '$app/common/queries/ai';
 import { readTurn } from './turn';
 
-export interface AiToolCall {
-  id: string;
-  name: string;
-  input: Record<string, any>;
+interface Words {
+  text?: string;
+  context?: string;
 }
 
-interface Block {
-  type: string;
-  json: string;
-  call?: AiToolCall;
-}
+const started = new Set<string>();
 
-interface Message {
-  role: 'user' | 'assistant';
-  blocks: Block[];
-}
-
-interface Part {
-  content: Record<string, any>;
-  input: string;
-}
-
-const STORED_STOP_REASONS = ['end_turn', 'tool_use', 'stop_sequence'];
-const DROPPED_BY_FALLBACK = ['thinking', 'redacted_thinking', 'tool_use'];
-const GROWING_FIELDS = ['text', 'thinking', 'signature'];
-
-const textBlock = (text: string): Block => {
-  return { type: 'text', json: JSON.stringify({ type: 'text', text }) };
+export const stopReply = async (messageId: string) => {
+  await stopMessage(messageId).catch((error: AiError) => {
+    if (error.type !== 'conversation_not_found') {
+      throw error;
+    }
+  });
 };
 
-const resultBlock = (
-  call: AiToolCall,
-  content: string,
-  isError: boolean
-): Block => {
-  return {
-    type: 'tool_result',
-    json: JSON.stringify({
-      type: 'tool_result',
-      tool_use_id: call.id,
-      content,
-      is_error: isError,
-    }),
-    call,
-  };
+const join = (earlier = '', later = '') => {
+  return [earlier, later].filter(Boolean).join('\n\n');
 };
 
-const parseInput = (json: string) => {
-  const input = JSON.parse(json);
+const requestOf = (
+  text = '',
+  context = '',
+  results: AiResult[] = []
+): AiRequest => {
+  const request: AiRequest = { idempotency_key: v4() };
 
-  if (!isPlainObject(input)) {
-    throw new AiError('interrupted');
+  if (text) {
+    request.text = text;
   }
 
-  return input;
-};
-
-const replyBlock = ({ content, input }: Part): Block => {
-  if (content.type !== 'tool_use') {
-    return { type: content.type, json: JSON.stringify(content) };
+  if (context) {
+    request.context = context;
   }
 
-  const json = input.trim() || '{}';
-  const call = JSON.stringify(omit(content, 'input'));
+  if (results.length) {
+    request.results = results;
+  }
 
-  return {
-    type: content.type,
-    json: `${call.slice(0, -1)},"input":${json}}`,
-    call: { id: content.id, name: content.name, input: parseInput(json) },
-  };
+  return request;
 };
 
-const replyBlocks = (parts: Part[]) => {
-  const fallback = findLastIndex(
-    parts,
-    ({ content }) => content.type === 'fallback'
+const merge = (earlier: AiRequest, later: AiRequest) => {
+  return requestOf(
+    join(earlier.text, later.text),
+    later.context || earlier.context,
+    [...(earlier.results ?? []), ...(later.results ?? [])]
   );
+};
 
-  return parts
-    .filter(({ content }, index) => {
-      return (
-        (index > fallback || !DROPPED_BY_FALLBACK.includes(content.type)) &&
-        (content.type !== 'text' || content.text.trim())
-      );
-    })
-    .map(replyBlock);
+const isRefusal = (error: unknown) => {
+  return (
+    error instanceof AiError && !['offline', 'unavailable'].includes(error.type)
+  );
+};
+
+const failureOf = ({
+  status,
+  error_type,
+  stop_reason,
+  retry_after,
+}: AiReply) => {
+  const isCutShort =
+    status === 'stopped' ||
+    (error_type === 'upstream_unavailable' && retry_after === null);
+
+  if (status === 'refused') {
+    return new AiError('refusal');
+  }
+
+  if (isCutShort) {
+    return new AiError('interrupted');
+  }
+
+  if (!error_type) {
+    return new AiError(stop_reason === 'max_tokens' ? 'too_long' : 'empty');
+  }
+
+  return new AiError(error_type, undefined, {
+    retryAfter: retry_after ?? undefined,
+  });
 };
 
 export class Transcript {
-  private messages: Message[] = [];
-  private calls: AiToolCall[] = [];
-  private results = new Map<string, Block>();
+  conversationId?: string;
 
-  constructor(private isChange: (tool: string) => boolean) {}
+  private messageId?: string;
+  private calls: AiToolCall[] = [];
+  private results = new Map<string, AiResult>();
+  private pending?: AiRequest;
+  private next?: AiRequest;
+  private mayHaveLanded = false;
 
   get isAnswered() {
     return this.calls.every(({ id }) => this.results.has(id));
   }
 
   get isNew() {
-    return this.messages.length === 1;
-  }
-
-  get isReady() {
-    return this.messages.at(-1)?.role === 'user';
+    return !this.conversationId;
   }
 
   answer(id: string, content: string, isError = false) {
-    const call = this.calls.find((item) => item.id === id);
+    const isOpen = this.calls.some((call) => call.id === id);
 
-    if (call) {
-      this.results.set(id, resultBlock(call, content, isError));
+    if (isOpen) {
+      this.results.set(id, { tool_use_id: id, content, is_error: isError });
     }
 
-    return Boolean(call);
+    return isOpen;
   }
 
-  addUserTurn(texts: string[] = [], unanswered = '') {
-    const blocks = [
-      ...this.calls.map(
-        (call) =>
-          this.results.get(call.id) ?? resultBlock(call, unanswered, true)
-      ),
-      ...texts.map(textBlock),
-    ];
+  queue({ text, context }: Words = {}, unanswered = '') {
+    const results = this.calls.map((call) => {
+      return (
+        this.results.get(call.id) ?? {
+          tool_use_id: call.id,
+          content: unanswered,
+          is_error: true,
+        }
+      );
+    });
 
-    const last = this.messages.at(-1);
+    const request = requestOf(text, context, results);
 
-    if (last?.role === 'user') {
-      last.blocks.push(...blocks);
-    } else {
-      this.messages.push({ role: 'user', blocks });
-    }
-
+    this.next = this.next ? merge(this.next, request) : request;
     this.calls = [];
     this.results.clear();
   }
@@ -155,100 +157,98 @@ export class Transcript {
     signal: AbortSignal,
     onText: (text: string) => void
   ) {
-    const parts: Part[] = [];
+    const reply = await readTurn(() => this.post(toolsHash), signal, onText);
 
-    let stopReason = '';
-    let isComplete = false;
-
-    await readTurn(this.toJson(), toolsHash, signal, (event) => {
-      if (event.type === 'content_block_start') {
-        parts[event.index] = { content: event.content_block, input: '' };
-      }
-
-      if (event.type === 'content_block_delta') {
-        const part = parts[event.index];
-
-        GROWING_FIELDS.filter((field) => field in event.delta).forEach(
-          (field) => {
-            part.content[field] =
-              (part.content[field] ?? '') + event.delta[field];
-          }
-        );
-
-        part.input += event.delta.partial_json ?? '';
-
-        if ('text' in event.delta) {
-          onText(
-            parts
-              .filter(({ content }) => content.type === 'text')
-              .map(({ content }) => content.text)
-              .join('\n\n')
-          );
-        }
-      }
-
-      if (event.type === 'message_delta') {
-        stopReason = event.delta.stop_reason ?? stopReason;
-      }
-
-      if (event.type === 'message_stop') {
-        isComplete = true;
-      }
-
-      if (event.type === 'error') {
-        throw new AiError('interrupted');
-      }
-    });
-
-    if (isComplete && stopReason === 'refusal') {
-      this.dropRefusedTurn();
-
-      throw new AiError('refusal');
+    if (reply.status !== 'done') {
+      throw failureOf(reply);
     }
 
-    const blocks = replyBlocks(parts);
-
-    if (
-      !isComplete ||
-      !STORED_STOP_REASONS.includes(stopReason) ||
-      !blocks.some(({ type }) => type === 'text' || type === 'tool_use')
-    ) {
-      throw new AiError('interrupted');
-    }
-
-    this.messages.push({ role: 'assistant', blocks });
-    this.calls = blocks.flatMap(({ call }) => call ?? []);
+    this.calls = reply.tool_calls;
 
     return this.calls;
   }
 
-  private dropRefusedTurn() {
-    const blocks = this.messages.pop()?.blocks.flatMap((block) => {
-      if (!block.call) {
-        return [];
-      }
+  private async post(toolsHash: string) {
+    await this.settle(toolsHash);
 
-      return this.isChange(block.call.name)
-        ? block
-        : resultBlock(
-            block.call,
-            'Result withheld: the reply that followed it was refused.',
-            true
-          );
-    });
+    if (!this.pending) {
+      return this.again();
+    }
 
-    if (blocks?.length) {
-      this.messages.push({ role: 'user', blocks });
+    try {
+      const ticket = await this.send(this.pending, toolsHash);
+
+      this.pending = undefined;
+      this.mayHaveLanded = false;
+
+      return ticket;
+    } catch (error) {
+      this.mayHaveLanded = !isRefusal(error);
+
+      throw error;
     }
   }
 
-  private toJson() {
-    const messages = this.messages.map(({ role, blocks }) => {
-      const content = blocks.map(({ json }) => json).join(',');
+  private async again() {
+    if (!this.messageId) {
+      throw new AiError('interrupted');
+    }
 
-      return `{"role":"${role}","content":[${content}]}`;
-    });
+    return this.take(await retryMessage(this.messageId));
+  }
 
-    return `[${messages.join(',')}]`;
+  private async settle(toolsHash: string) {
+    if (!this.next) {
+      return;
+    }
+
+    if (this.pending && this.mayHaveLanded) {
+      try {
+        const ticket = await this.send(this.pending, toolsHash);
+
+        this.pending = undefined;
+
+        await stopMessage(ticket.message_id).catch(() => undefined);
+      } catch (error) {
+        if (!isRefusal(error)) {
+          throw error;
+        }
+      }
+
+      this.mayHaveLanded = false;
+    }
+
+    this.pending = this.pending ? merge(this.pending, this.next) : this.next;
+    this.next = undefined;
+  }
+
+  private async send(request: AiRequest, toolsHash: string) {
+    try {
+      return this.take(
+        await sendMessage(request, toolsHash, this.conversationId)
+      );
+    } catch (error) {
+      const blocking =
+        error instanceof AiError ? error.details.messageId : undefined;
+
+      if (!blocking || !started.has(blocking)) {
+        throw error;
+      }
+
+      await stopReply(blocking);
+
+      return this.take(
+        await sendMessage(request, toolsHash, this.conversationId)
+      );
+    }
+  }
+
+  private take(ticket: AiTicket) {
+    this.conversationId = ticket.conversation_id;
+    this.messageId = ticket.message_id;
+
+    started.add(ticket.message_id);
+
+    return ticket;
   }
 }
