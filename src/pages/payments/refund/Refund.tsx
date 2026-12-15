@@ -10,6 +10,7 @@
 
 import { AxiosError } from 'axios';
 import collect from 'collect.js';
+import currency from 'currency.js';
 import { useFormik } from 'formik';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -95,27 +96,29 @@ export default function Refund() {
     },
   });
 
-  const getInvoiceAmount = (invoiceItem: Invoice) => {
-    const paymentable = payment?.paymentables.find(
-      ({ invoice_id }) => invoice_id === invoiceItem.id
+  // A payment can be applied to the same invoice in multiple installments.
+  const refundableAmounts = new Map<string, number>();
+  for (const row of payment?.paymentables ?? []) {
+    if (!row.invoice_id || row.archived_at) continue;
+
+    const total = currency(refundableAmounts.get(row.invoice_id) ?? 0, {
+      precision: 6,
+    });
+    refundableAmounts.set(
+      row.invoice_id,
+      total.add(row.amount).subtract(row.refunded).value
     );
+  }
 
-    return paymentable ? paymentable.amount - paymentable.refunded : 0;
-  };
+  const getInvoiceAmount = (invoice: Invoice) =>
+    refundableAmounts.get(invoice.id) ?? 0;
 
-  const getInvoiceLabel = (invoice: Invoice) => {
-    const paymentable = payment?.paymentables.find(
-      ({ invoice_id }) => invoice_id === invoice.id
-    );
-
-    return paymentable
-      ? `${t('invoice')} #${invoice.number} - ${t('refundable')} (${formatMoney(
-          paymentable.amount - paymentable.refunded,
-          payment?.client?.country_id,
-          payment?.client?.settings.currency_id
-        )})`
-      : '';
-  };
+  const getInvoiceLabel = (invoice: Invoice) =>
+    `${t('invoice')} #${invoice.number} - ${t('refundable')} (${formatMoney(
+      getInvoiceAmount(invoice),
+      payment?.client?.country_id,
+      payment?.client?.settings.currency_id
+    )})`;
 
   useEffect(() => {
     if (payment && Array.isArray(payment.invoices)) {
@@ -161,9 +164,13 @@ export default function Refund() {
 
   const refundableInvoices = () => {
     const $invoices = collect(formik?.values.invoices).pluck('invoice_id');
+    const uniqueInvoices = new Map(
+      payment?.invoices?.map((invoice) => [invoice.id, invoice])
+    );
 
-    return payment?.invoices?.filter(
-      (invoice: Invoice) => !$invoices.contains(invoice.id)
+    return Array.from(uniqueInvoices.values()).filter(
+      (invoice) =>
+        !$invoices.contains(invoice.id) && getInvoiceAmount(invoice) > 0
     );
   };
 
@@ -219,8 +226,8 @@ export default function Refund() {
           customSelector
           clearAfterSelection
         >
-          {refundableInvoices()?.map((invoice: Invoice, index: number) => (
-            <option key={index} value={invoice.id}>
+          {refundableInvoices().map((invoice) => (
+            <option key={invoice.id} value={invoice.id}>
               {getInvoiceLabel(invoice)}
             </option>
           ))}
