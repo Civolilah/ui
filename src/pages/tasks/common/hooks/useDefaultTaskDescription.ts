@@ -55,6 +55,14 @@ export function useDefaultTaskDescription(params: Params) {
       return;
     }
 
+    const isDescriptionUntouched =
+      task.description === previousDefault.current &&
+      task.description === inputRef.current?.value;
+
+    if (!isDescriptionUntouched) {
+      return;
+    }
+
     const currentClient = client?.id === task.client_id ? client : undefined;
 
     const group =
@@ -69,14 +77,16 @@ export function useDefaultTaskDescription(params: Params) {
       ].find((value) => Boolean(value)) ?? ''
     );
 
-    if (
-      task.description === previousDefault.current &&
-      task.description === inputRef.current?.value &&
-      task.description !== description
-    ) {
+    if (task.description !== description) {
       onChange(description);
     }
 
     previousDefault.current = description;
-  }, [enabled, task.client_id, client, groupSettings]);
+  }, [
+    enabled,
+    task.client_id,
+    client,
+    groupSettings,
+    company?.settings?.default_task_description,
+  ]);
 }
