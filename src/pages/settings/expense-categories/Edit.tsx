@@ -50,17 +50,15 @@ export function Edit() {
     { name: t('settings'), href: '/settings' },
     { name: t('expense_settings'), href: '/settings/expense_settings' },
     {
-      name: data?.data.data.name || t('edit_expense_category'),
+      name: data?.name || t('edit_expense_category'),
       href: route('/settings/expense_categories/:id/edit', { id }),
     },
   ];
 
   const [errors, setErrors] = useState<ValidationBag>();
   const [isFormBusy, setIsFormBusy] = useState<boolean>(false);
-  const [expenseCategory, setExpenseCategory] = useState<ExpenseCategoryInput>({
-    name: '',
-    color: '',
-  });
+  const [expenseCategory, setExpenseCategory] =
+    useState<ExpenseCategoryInput>();
 
   console.log(expenseCategory?.name);
 
@@ -70,7 +68,9 @@ export function Edit() {
   ) => {
     setErrors(undefined);
 
-    setExpenseCategory((prevState) => ({ ...prevState, [property]: value }));
+    setExpenseCategory(
+      (prevState) => prevState && { ...prevState, [property]: value }
+    );
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -103,10 +103,12 @@ export function Edit() {
   };
 
   useEffect(() => {
-    setDocumentTitle(data?.data.data.name);
+    if (data) {
+      setDocumentTitle(data.name);
+    }
 
-    setExpenseCategory(data?.data.data);
-  }, [data]);
+    setExpenseCategory(data);
+  }, [data, setDocumentTitle]);
 
   return (
     <Settings
@@ -142,17 +144,15 @@ export function Edit() {
           onSaveClick={handleSubmit}
         >
           <Element leftSide={t('status')}>
-            {!data.data.data.is_deleted && !data.data.data.archived_at && (
+            {!data.is_deleted && !data.archived_at && (
               <Badge variant="primary">{t('active')}</Badge>
             )}
 
-            {data.data.data.archived_at && !data.data.data.is_deleted ? (
+            {data.archived_at && !data.is_deleted ? (
               <Badge variant="yellow">{t('archived')}</Badge>
             ) : null}
 
-            {data.data.data.is_deleted && (
-              <Badge variant="red">{t('deleted')}</Badge>
-            )}
+            {data.is_deleted && <Badge variant="red">{t('deleted')}</Badge>}
           </Element>
 
           <CardContainer>
