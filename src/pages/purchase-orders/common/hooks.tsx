@@ -150,14 +150,13 @@ export function useCreate(props: CreateProps) {
       .catch((error: AxiosError<ValidationBag>) => {
         if (error.response?.status === 422) {
           const errorMessages = error.response.data;
+          const messages = Object.values(errorMessages.errors ?? {}).flat();
 
-          if (errorMessages.errors.amount) {
-            toast.error(errorMessages.errors.amount[0]);
-          } else {
-            toast.dismiss();
+          toast.error(messages.join('\n') || errorMessages.message);
+
+          if (errorMessages.errors) {
+            setErrors(errorMessages);
           }
-
-          setErrors(errorMessages);
         }
       })
       .finally(() => {

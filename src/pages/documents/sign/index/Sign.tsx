@@ -42,7 +42,7 @@ export default function Index() {
   }, [params.document]);
 
   return (
-    <div className="max-w-[90rem] mx-auto">
+    <div className="max-w-[90rem] mx-auto overflow-x-clip">
       <SignContext.Provider
         value={{
           endpoint: import.meta.env.VITE_DOCUNINJA_API_URL,

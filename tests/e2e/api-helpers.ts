@@ -70,8 +70,18 @@ export interface ApiContext {
   userId?: string;
 }
 
+/** Node-side API client; `use.ignoreHTTPSErrors` does not apply to `request.newContext()`. */
+export function newApiRequestContext(
+  options: NonNullable<Parameters<typeof playwrightRequest.newContext>[0]> = {}
+) {
+  return playwrightRequest.newContext({
+    ignoreHTTPSErrors: true,
+    ...options,
+  });
+}
+
 async function apiRequest(api: ApiContext) {
-  return playwrightRequest.newContext({ baseURL: api.baseUrl });
+  return newApiRequestContext({ baseURL: api.baseUrl });
 }
 
 export async function createApiContext(
@@ -81,7 +91,7 @@ export async function createApiContext(
 ): Promise<ApiContext> {
   const resolvedEmail = emailForCurrentAccount(email);
   const resolvedPassword = passwordForCurrentAccount(password);
-  const context = await playwrightRequest.newContext({ baseURL: apiUrl });
+  const context = await newApiRequestContext({ baseURL: apiUrl });
 
   const response = await context.post('/api/v1/login', {
     headers: {

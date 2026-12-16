@@ -1,5 +1,6 @@
-import { request as playwrightRequest, type Page } from '@playwright/test';
+import { type Page } from '@playwright/test';
 import { login } from '$tests/e2e/helpers';
+import { newApiRequestContext } from './api-helpers';
 import {
   resetAccountBeforeAll,
   test,
@@ -222,7 +223,7 @@ async function uploadDocument(page: Page, fileName: string) {
 }
 
 async function fetchDocument(api: ApiFixture, id: string) {
-  const context = await playwrightRequest.newContext({
+  const context = await newApiRequestContext({
     baseURL: api.context.baseUrl,
   });
 
@@ -248,7 +249,7 @@ async function deleteDocuments(api: ApiFixture, ids: string[]) {
     return;
   }
 
-  const context = await playwrightRequest.newContext({
+  const context = await newApiRequestContext({
     baseURL: api.context.baseUrl,
   });
 

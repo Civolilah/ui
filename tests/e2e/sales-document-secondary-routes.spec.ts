@@ -6,8 +6,8 @@ import {
   uniqueName,
   type ApiFixture,
 } from '$tests/e2e/fixtures';
-import { type EntityType } from '$tests/e2e/api-helpers';
-import { request as playwrightRequest, type Page } from '@playwright/test';
+import { newApiRequestContext, type EntityType } from '$tests/e2e/api-helpers';
+import { type Page } from '@playwright/test';
 
 resetAccountBeforeAll();
 
@@ -202,7 +202,7 @@ async function createDocument(
   type: Extract<EntityType, 'quotes' | 'credits' | 'purchase_orders'>,
   overrides: Record<string, unknown>
 ) {
-  const context = await playwrightRequest.newContext({
+  const context = await newApiRequestContext({
     baseURL: api.context.baseUrl,
   });
 

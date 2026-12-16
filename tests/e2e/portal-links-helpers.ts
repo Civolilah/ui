@@ -7,6 +7,7 @@ import {
 } from '@playwright/test';
 import {
   getCompany,
+  newApiRequestContext,
   resetUserReactSettings,
   type EntityType,
 } from './api-helpers';
@@ -65,7 +66,7 @@ export const test = base.extend<{ portal: PortalFixture }>({
   portal: async ({ api, settingsGuard }, use) => {
     await settingsGuard.snapshot();
     await resetUserReactSettings(api.context, { quiet: true });
-    const context = await request.newContext({
+    const context = await newApiRequestContext({
       baseURL: api.context.baseUrl,
       extraHTTPHeaders: api.context.headers,
     });

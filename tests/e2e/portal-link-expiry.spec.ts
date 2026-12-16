@@ -32,7 +32,7 @@ test('a portal URL expires after its real five-minute signing lifetime', async (
       intervals: [1000],
     })
     .toBeGreaterThan(expires);
-  const guest = await browser.newContext();
+  const guest = await browser.newContext({ ignoreHTTPSErrors: true });
   try {
     const visitor = await guest.newPage();
     expect((await visitor.goto(signedUrl))?.status()).toBe(403);

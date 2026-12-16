@@ -46,6 +46,7 @@ export default function Create() {
   const [isFormBusy, setIsFormBusy] = useState<boolean>(false);
   const [isInitialConfiguration, setIsInitialConfiguration] =
     useState<boolean>(true);
+  const [isTaskReady, setIsTaskReady] = useState<boolean>(false);
 
   const { data: taskStatuses } = useTaskStatusesQuery({ status: 'active' });
   const { data } = useBlankTaskQuery({ enabled: typeof task === 'undefined' });
@@ -89,6 +90,8 @@ export default function Create() {
 
       return value;
     });
+
+    setIsTaskReady(true);
   }, [data]);
 
   useEffect(() => {
@@ -150,10 +153,17 @@ export default function Create() {
       onSaveClick={() => task && handleSave(task)}
       breadcrumbs={pages}
     >
-      {task && (
-        <TaskDetails task={task} handleChange={handleChange} errors={errors} />
+      {task && isTaskReady && (
+        <TaskDetails
+          task={task}
+          handleChange={handleChange}
+          errors={errors}
+          withDefaultDescription={searchParams.get('action') !== 'clone'}
+        />
       )}
-      {task && <TaskTable task={task} handleChange={handleChange} />}
+      {task && isTaskReady && (
+        <TaskTable task={task} handleChange={handleChange} />
+      )}
     </Default>
   );
 }

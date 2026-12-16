@@ -417,7 +417,7 @@ export const REPORT_CASES: ReportCase[] = [
   {
     identifier: 'client_balance_report',
     scheduleIdentifier: 'client_balance',
-    label: 'Customer balance report',
+    label: 'Customer Balance Report',
     supportsPreview: false,
     reportFields: [],
     scheduleFields: [],
@@ -425,7 +425,7 @@ export const REPORT_CASES: ReportCase[] = [
   {
     identifier: 'client_sales_report',
     scheduleIdentifier: 'client_sales',
-    label: 'Customer sales report',
+    label: 'Customer Sales Report',
     supportsPreview: false,
     reportFields: [],
     scheduleFields: [],
@@ -450,7 +450,7 @@ export const REPORT_CASES: ReportCase[] = [
   {
     identifier: 'user_sales_report',
     scheduleIdentifier: 'user_sales',
-    label: 'User sales report',
+    label: 'User Sales Report',
     supportsPreview: false,
     reportFields: [],
     scheduleFields: [],

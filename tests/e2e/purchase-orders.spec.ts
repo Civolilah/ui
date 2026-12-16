@@ -141,6 +141,95 @@ const createPurchaseOrder = async (params: CreateParams) => {
   ).toBeVisible({ timeout: 10000 });
 };
 
+for (const mode of ['create', 'edit']) {
+  test(`purchase order ${mode} shows all validation errors and allows retry`, async ({
+    page,
+    api,
+  }) => {
+    const vendor = await api.createEntity('vendors', {
+      name: uniqueName('po-vendor'),
+    });
+    const editing = mode === 'edit';
+    const id = editing
+      ? (await api.createEntity('purchase_orders', { vendor_id: vendor.id })).id
+      : undefined;
+    const path = editing
+      ? `/purchase_orders/${id}/edit`
+      : `/purchase_orders/create?vendor=${vendor.id}`;
+    const endpoint = '/api/v1/purchase_orders' + (editing ? `/${id}` : '');
+
+    await login(page);
+    await page.goto(path);
+    const number = page.getByPlaceholder('Auto Generate', { exact: true });
+    const draft = uniqueName('po');
+    await number.fill(draft);
+    await number.blur();
+
+    const save = page.getByRole('button', { name: 'Save', exact: true });
+    const toast = page.getByRole('status');
+    const inline = page.getByRole('main').getByText('PO number already taken');
+    const page_errors: string[] = [];
+    page.on('pageerror', (error) => page_errors.push(error.message));
+
+    const fallback = 'This purchase order cannot be saved.';
+    const failures = [
+      {
+        message: 'The given data was invalid.',
+        errors: {
+          number: ['PO number already taken'],
+          location_id: ['Invalid location'],
+          ...(editing && {
+            amount: ['Invalid amount', 'Amount exceeds limit'],
+          }),
+        },
+      },
+      { message: fallback },
+    ];
+
+    // Only intercept the first two saves. Reads and the final retry hit the API.
+    await page.route(
+      (url) => url.pathname === endpoint,
+      (route) => {
+        if (route.request().method() !== (editing ? 'PUT' : 'POST')) {
+          return route.continue();
+        }
+        const json = failures.shift();
+        return json ? route.fulfill({ status: 422, json }) : route.continue();
+      }
+    );
+
+    await save.click();
+    await expect(toast).toHaveText(
+      editing
+        ? /^PO number already taken\nInvalid location\nInvalid amount\nAmount exceeds limit$/
+        : /^PO number already taken\nInvalid location$/,
+      { useInnerText: true }
+    );
+    await expect(toast).toBeVisible();
+    await expect(inline).toBeVisible();
+    await expect(page).toHaveURL(path);
+    await expect(number).toHaveValue(draft);
+
+    await save.click();
+    await expect(toast).toHaveText(fallback);
+    await expect(inline).toHaveCount(0);
+    await expect(number).toHaveValue(draft);
+
+    await save.click();
+    if (!editing) {
+      await page.waitForURL('**/purchase_orders/**/edit');
+      const created_id = page.url().match(/purchase_orders\/([^/]+)/)?.[1];
+      if (created_id) api.trackEntity('purchase_orders', created_id);
+    }
+    await expect(toast).toHaveText(
+      editing
+        ? 'Successfully updated purchase order'
+        : 'Successfully created purchase order'
+    );
+    expect(page_errors).toEqual([]);
+  });
+}
+
 test("can't view purchase_orders without permission", async ({ page }) => {
   // Account reset already cleared this user's permissions via API.
   await login(page, 'purchase_orders@example.com', 'password');

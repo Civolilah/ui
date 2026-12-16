@@ -6,8 +6,8 @@ import {
   uniqueName,
   type ApiFixture,
 } from '$tests/e2e/fixtures';
-import { type EntityType } from '$tests/e2e/api-helpers';
-import { request as playwrightRequest, type Page } from '@playwright/test';
+import { newApiRequestContext, type EntityType } from '$tests/e2e/api-helpers';
+import { type Page } from '@playwright/test';
 
 resetAccountBeforeAll();
 
@@ -18,7 +18,7 @@ async function createEntity(
   type: EntityType,
   overrides: Record<string, unknown> = {}
 ): Promise<Record<string, unknown>> {
-  const context = await playwrightRequest.newContext({
+  const context = await newApiRequestContext({
     baseURL: api.context.baseUrl,
   });
 
@@ -76,7 +76,7 @@ async function createBankIntegration(
   api: ApiFixture,
   name: string
 ): Promise<{ id: string }> {
-  const context = await playwrightRequest.newContext({
+  const context = await newApiRequestContext({
     baseURL: api.context.baseUrl,
   });
 

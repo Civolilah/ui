@@ -6,6 +6,7 @@ import {
   TAILWIND_GRAY_600,
   TAILWIND_GRAY_900,
 } from '$tests/e2e/dark-mode-helpers';
+import { newApiRequestContext } from '$tests/e2e/api-helpers';
 import {
   type ApiFixture,
   expect,
@@ -277,7 +278,7 @@ async function fetchBlankDocument(
   type: 'invoices' | 'credits' | 'quotes'
 ) {
   const { request } = await import('@playwright/test');
-  const context = await request.newContext({ baseURL: api.context.baseUrl });
+  const context = await newApiRequestContext({ baseURL: api.context.baseUrl });
 
   try {
     const response = await context.get(`/api/v1/${type}/create`, {
@@ -302,7 +303,7 @@ async function postDocument(
   payload: Record<string, unknown>
 ) {
   const { request } = await import('@playwright/test');
-  const context = await request.newContext({ baseURL: api.context.baseUrl });
+  const context = await newApiRequestContext({ baseURL: api.context.baseUrl });
 
   try {
     const response = await context.post(`/api/v1/${type}`, {
