@@ -17,7 +17,7 @@ export function useVendorResolver() {
 
   const find = (id: string) => {
     return queryClient.fetchQuery({
-      queryKey: ['/api/v1/vendors', id],
+      queryKey: ['/api/v1/vendors', id, 'locations'],
 
       queryFn: () =>
         request(

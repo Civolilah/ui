@@ -37,7 +37,7 @@ interface Props {
   initiallyVisible?: boolean;
   textOnly?: boolean;
   disableWithSpinner?: boolean;
-  onLocationChange?: (locationId: string) => void;
+  onLocationChange: (locationId: string) => void;
 }
 
 export function VendorSelector(props: Props) {
@@ -108,9 +108,7 @@ export function VendorSelector(props: Props) {
     vendor?.locations?.filter((location) => !location.archived_at) ?? [];
 
   const showLocationSelector =
-    Boolean(vendorId) &&
-    Boolean(props.onLocationChange) &&
-    activeLocations.length > 0;
+    vendor?.id === vendorId && activeLocations.length > 0;
 
   return (
     <div className="flex flex-col space-y-4">
@@ -176,9 +174,8 @@ export function VendorSelector(props: Props) {
               noVerticalPadding
             >
               <SelectField
-                key={vendorId}
                 value={resource?.location_id}
-                onValueChange={(value) => props.onLocationChange?.(value)}
+                onValueChange={props.onLocationChange}
                 customSelector
               >
                 {activeLocations.map((location) => (
