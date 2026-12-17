@@ -219,6 +219,7 @@ export function CloneOptionsModal({ credit, dropdown }: Props) {
       expense_id: '',
       design_id: company.settings.purchase_order_design_id,
       vendor: undefined,
+      location_id: '',
     });
 
     setIsModalVisible(false);

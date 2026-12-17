@@ -13,7 +13,7 @@ import { ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch } from 'react-redux';
 import { useColorScheme } from '$app/common/colors';
-import { trans } from '$app/common/helpers';
+import { useTrans } from '$app/common/helpers';
 import { useCompanyChanges } from '$app/common/hooks/useCompanyChanges';
 import { useCurrentSettingsLevel } from '$app/common/hooks/useCurrentSettingsLevel';
 import { useDisableSettingsField } from '$app/common/hooks/useDisableSettingsField';
@@ -25,7 +25,7 @@ import { NumberInputField } from '$app/components/forms/NumberInputField';
 import { PropertyCheckbox } from '$app/components/PropertyCheckbox';
 import { SettingsLabel } from '$app/components/SettingsLabel';
 import { Card, Element } from '../../../components/cards';
-import { SelectField } from '../../../components/forms';
+import { InputField, SelectField } from '../../../components/forms';
 import Toggle from '../../../components/forms/Toggle';
 import { Settings } from '../../../components/layouts/Settings';
 import { TaskStatuses } from '..';
@@ -38,6 +38,7 @@ import {
 import { useHandleCurrentCompanyChangeProperty } from '../common/hooks/useHandleCurrentCompanyChange';
 
 export function TaskSettings() {
+  const trans = useTrans();
   useTitle('task_settings');
   const [t] = useTranslation();
 
@@ -121,6 +122,30 @@ export function TaskSettings() {
             }
             disabled={disableSettingsField('default_task_rate')}
             errorMessage={errors?.errors['settings.default_task_rate']}
+          />
+        </Element>
+
+        <Element
+          leftSide={
+            <PropertyCheckbox
+              propertyKey="default_task_description"
+              labelElement={
+                <SettingsLabel
+                  label={t('default_task_description')}
+                  helpLabel={t('default_task_description_help')}
+                />
+              }
+            />
+          }
+        >
+          <InputField
+            element="textarea"
+            value={companyChanges?.settings?.default_task_description || ''}
+            onValueChange={(value) =>
+              handleSettingsChange('settings.default_task_description', value)
+            }
+            disabled={disableSettingsField('default_task_description')}
+            errorMessage={errors?.errors['settings.default_task_description']}
           />
         </Element>
 

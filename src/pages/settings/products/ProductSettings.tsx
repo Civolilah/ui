@@ -177,6 +177,20 @@ export function ProductSettings() {
           />
         </Element>
 
+        <Element
+          leftSide={t('show_is_optional_in_quotes')}
+          leftSideHelp={t('show_is_optional_in_quotes_help')}
+        >
+          <Toggle
+            checked={Boolean(
+              companyChanges?.settings?.show_is_optional_in_quotes
+            )}
+            onChange={(value: boolean) =>
+              handleChange('settings.show_is_optional_in_quotes', value)
+            }
+          />
+        </Element>
+
         <div className="px-4 sm:px-6 py-4">
           <Divider
             className="border-dashed"

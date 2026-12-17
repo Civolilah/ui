@@ -8,7 +8,7 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
-import type { AuthoredDocumentData } from '@docuninja/builder2.0';
+import { type AuthoredDocumentData } from '@docuninja/builder2.0';
 import { Document } from '$app/common/interfaces/docuninja/api';
 
 export interface Blueprint {

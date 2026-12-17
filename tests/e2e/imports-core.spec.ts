@@ -6,7 +6,8 @@ import {
   uniqueName,
   type ApiFixture,
 } from '$tests/e2e/fixtures';
-import { request as playwrightRequest, type Page } from '@playwright/test';
+import { type Page } from '@playwright/test';
+import { newApiRequestContext } from './api-helpers';
 
 resetAccountBeforeAll();
 
@@ -287,7 +288,7 @@ async function waitForImportedEntity(
   entityType: ImportEntityType,
   filter: string
 ) {
-  const context = await playwrightRequest.newContext({
+  const context = await newApiRequestContext({
     baseURL: api.context.baseUrl,
   });
 

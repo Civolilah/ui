@@ -64,6 +64,7 @@ export default function CreatePage() {
           style={{ borderColor: colors.$24 }}
         >
           <ClientSelector
+            portalEntity="recurring_invoice"
             resource={recurringInvoice}
             onChange={(id) => handleChange('client_id', id)}
             onLocationChange={(id) => handleChange('location_id', id)}

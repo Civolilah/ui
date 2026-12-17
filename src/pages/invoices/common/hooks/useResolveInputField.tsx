@@ -84,6 +84,7 @@ interface Props {
   createItem: () => unknown;
   deleteLineItem: (index: number) => unknown;
   withTags: boolean;
+  withOptionalLines?: boolean;
 }
 
 export const isLineItemEmpty = (lineItem: InvoiceItem) => {
@@ -172,6 +173,7 @@ export function useResolveInputField(props: Props) {
     resource: props.resource,
     type: props.type,
     onChange: props.onLineItemChange,
+    withOptionalLines: props.withOptionalLines,
   });
 
   const handleTaxRateChange = useHandleTaxRateChange({

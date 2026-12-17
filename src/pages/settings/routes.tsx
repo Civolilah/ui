@@ -94,6 +94,7 @@ const EnabledModules = lazySettings('EnabledModules');
 const ExpenseSettings = lazySettings('ExpenseSettings');
 const ExpensesCustomFields = lazySettings('ExpensesCustomFields');
 const ExpensesGeneratedNumbers = lazySettings('ExpensesGeneratedNumbers');
+const FileNamesGeneratedNumbers = lazySettings('FileNamesGeneratedNumbers');
 const GeneratedNumbers = lazySettings('GeneratedNumbers');
 const GeneratedNumbersSettings = lazySettings('GeneratedNumbersSettings');
 const GroupSettings = lazySettings('GroupSettings');
@@ -273,6 +274,7 @@ export const settingsRoutes = (
       </Route>
       <Route path="generated_numbers" element={<GeneratedNumbers />}>
         <Route path="" element={<GeneratedNumbersSettings />} />
+        <Route path="file_names" element={<FileNamesGeneratedNumbers />} />
         <Route path="clients" element={<ClientsGeneratedNumbers />} />
         <Route path="invoices" element={<InvoicesGeneratedNumbers />} />
         <Route

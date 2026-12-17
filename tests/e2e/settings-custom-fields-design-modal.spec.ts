@@ -5,7 +5,8 @@ import {
   expect,
   type ApiFixture,
 } from '$tests/e2e/fixtures';
-import { Locator, request as playwrightRequest, Page } from '@playwright/test';
+import { Locator, Page } from '@playwright/test';
+import { newApiRequestContext } from './api-helpers';
 
 resetAccountBeforeAll();
 
@@ -60,7 +61,7 @@ async function gotoAppPath(
 }
 
 async function fetchCompany(api: ApiFixture) {
-  const context = await playwrightRequest.newContext({
+  const context = await newApiRequestContext({
     baseURL: api.context.baseUrl,
   });
 
@@ -80,7 +81,7 @@ async function fetchCompany(api: ApiFixture) {
 }
 
 async function updateCompany(api: ApiFixture, company: CompanyRecord) {
-  const context = await playwrightRequest.newContext({
+  const context = await newApiRequestContext({
     baseURL: api.context.baseUrl,
   });
 

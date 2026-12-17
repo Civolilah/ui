@@ -128,6 +128,36 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+const clientLocationSources = sources.filter(
+  ([name]) => name !== 'purchase order'
+);
+
+describe.each(clientLocationSources)(
+  '%s clone to purchase order',
+  (_, render) => {
+    it('clears the client location_id', () => {
+      const source = {
+        ...structuredClone(fixture),
+        location_id: 'client-location',
+      };
+      act(() => {
+        renderer = create(render(source));
+      });
+      const option = renderer!.root
+        .findAllByType('button')
+        .find((node) => node.props.label === 'purchase_order');
+      expect(option).toBeDefined();
+      act(() => {
+        option!.props.onClick();
+        vi.runAllTimers();
+      });
+      const clone = mocks.setDocument.mock.lastCall![0] as PurchaseOrder;
+      expect(clone.location_id).toBe('');
+      expect(source.location_id).toBe('client-location');
+    });
+  }
+);
+
 describe.each(sources)('%s cloning isolation', (_, render) => {
   it.each(
     destinations

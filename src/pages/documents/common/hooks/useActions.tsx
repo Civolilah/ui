@@ -20,6 +20,10 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { docuNinjaAtom } from '$app/common/atoms/docuninja';
 import { EntityState } from '$app/common/enums/entity-state';
 import { docuNinjaEndpoint, getEntityState } from '$app/common/helpers';
+import {
+  downloadBlob,
+  extractFilenameFromHeaders,
+} from '$app/common/helpers/download';
 import { request } from '$app/common/helpers/request';
 import { route } from '$app/common/helpers/route';
 import { toast } from '$app/common/helpers/toast/toast';
@@ -34,6 +38,7 @@ import { DeleteDocumentAction } from '../../show/components/DeleteDocumentAction
 import { RestoreDocumentAction } from '../../show/components/RestoreDocumentAction';
 import { SendInvitationsModal } from '../../show/components/SendInvitationsModal';
 import { CloneAction } from '../components/CloneAction';
+import { toastDownloadError } from '../helpers';
 import { MakeTemplateAction } from '../components/MakeTemplateAction';
 import { VoidAction } from '../components/VoidAction';
 
@@ -71,38 +76,13 @@ export function useActions(params?: Params) {
       }
     )
       .then((response) => {
-        const blob = new Blob([response.data], { type: 'application/pdf' });
-        const url = window.URL.createObjectURL(blob);
+        const filename =
+          extractFilenameFromHeaders(response.headers) || 'document.pdf';
 
-        const contentDisposition = response.headers['content-disposition'];
-        let filename = 'document.pdf';
-        if (contentDisposition) {
-          const filenameMatch = contentDisposition.match(
-            /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/
-          );
-          if (filenameMatch?.[1]) {
-            filename = filenameMatch[1].replace(/['"]/g, '');
-          }
-        }
-
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = filename;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        window.URL.revokeObjectURL(url);
+        downloadBlob(response.data, filename, 'application/pdf');
         toast.dismiss();
       })
-      .catch((error) => {
-        if (error.response?.status === 422) {
-          toast.error(error.response.data.message || 'something_went_wrong');
-        } else if (error.response?.status === 400) {
-          toast.error('not_ready_for_download');
-        } else {
-          toast.error('something_went_wrong');
-        }
-      });
+      .catch(toastDownloadError);
   };
 
   const downloadAuditLog = (doc: Document) => {
@@ -124,38 +104,13 @@ export function useActions(params?: Params) {
       }
     )
       .then((response) => {
-        const blob = new Blob([response.data], { type: 'application/pdf' });
-        const url = window.URL.createObjectURL(blob);
+        const filename =
+          extractFilenameFromHeaders(response.headers) || 'audit-log.pdf';
 
-        const contentDisposition = response.headers['content-disposition'];
-        let filename = 'audit-log.pdf';
-        if (contentDisposition) {
-          const filenameMatch = contentDisposition.match(
-            /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/
-          );
-          if (filenameMatch?.[1]) {
-            filename = filenameMatch[1].replace(/['"]/g, '');
-          }
-        }
-
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = filename;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        window.URL.revokeObjectURL(url);
+        downloadBlob(response.data, filename, 'application/pdf');
         toast.dismiss();
       })
-      .catch((error) => {
-        if (error.response?.status === 422) {
-          toast.error(error.response.data.message || 'something_went_wrong');
-        } else if (error.response?.status === 400) {
-          toast.error('not_ready_for_download');
-        } else {
-          toast.error('something_went_wrong');
-        }
-      });
+      .catch(toastDownloadError);
   };
 
   const getUserInvitation = (doc: Document) => {

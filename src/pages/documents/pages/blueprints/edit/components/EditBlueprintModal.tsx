@@ -69,7 +69,12 @@ export function EditBlueprintModal({ blueprint, isOpen, onClose }: Props) {
         .catch((error: AxiosError<ValidationBag>) => {
           if (error.response?.status === 422) {
             setErrors(error.response.data);
-            toast.dismiss();
+
+            if (error.response.data.errors) {
+              toast.dismiss();
+            } else {
+              toast.error(error.response.data.message);
+            }
           }
         })
         .finally(() => setIsFormBusy(false));
@@ -102,7 +107,7 @@ export function EditBlueprintModal({ blueprint, isOpen, onClose }: Props) {
             onValueChange={(value) =>
               setFormData((prev) => ({ ...prev, name: value }))
             }
-            errorMessage={errors?.errors.name}
+            errorMessage={errors?.errors?.name}
             disabled={isFormBusy}
           />
         </div>
@@ -114,7 +119,7 @@ export function EditBlueprintModal({ blueprint, isOpen, onClose }: Props) {
             onValueChange={(value) =>
               setFormData((prev) => ({ ...prev, description: value }))
             }
-            errorMessage={errors?.errors.description}
+            errorMessage={errors?.errors?.description}
             disabled={isFormBusy}
             element="textarea"
           />

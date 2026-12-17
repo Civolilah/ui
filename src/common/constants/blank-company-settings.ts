@@ -73,6 +73,7 @@ export const defaultSettings = {
   auto_bill_date: '',
   invoice_terms: '',
   quote_terms: '',
+  show_is_optional_in_quotes: false,
   invoice_taxes: 0,
   invoice_design_id: '',
   quote_design_id: '',
@@ -188,4 +189,10 @@ export const defaultSettings = {
   france_reporting_enabled: true,
   france_reporting_schedule: 'ten_day',
   documents_public_by_default: true,
+  hidden_payment_types: '',
+  invoice_filename_pattern: '',
+  quote_filename_pattern: '',
+  credit_filename_pattern: '',
+  purchase_order_filename_pattern: '',
+  filename_slug: false,
 };

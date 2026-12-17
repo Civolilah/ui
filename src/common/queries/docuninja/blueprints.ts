@@ -8,7 +8,7 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
-import type { AuthoredDocumentData } from '@docuninja/builder2.0';
+import { type AuthoredDocumentData } from '@docuninja/builder2.0';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AxiosError } from 'axios';
 import { useAtomValue } from 'jotai';
@@ -187,7 +187,12 @@ export function useUpdateBlueprint() {
       .catch((error: AxiosError<ValidationBag>) => {
         if (error.response?.status === 422) {
           setErrors(error.response.data);
-          toast.dismiss();
+
+          if (error.response.data.errors) {
+            toast.dismiss();
+          } else {
+            toast.error(error.response.data.message);
+          }
         }
       })
       .finally();

@@ -28,7 +28,7 @@ export function ValidationAlert(props: Props) {
       {!withoutTopMessage && <p>{props.errors.message}</p>}
 
       <ul>
-        {Object.keys(props.errors.errors).map((key, index) => (
+        {Object.keys(props.errors.errors ?? {}).map((key, index) => (
           <li key={index}>
             {!withoutListBullets && <>&#8211; </>}
             {validationMessageAlias(key, props.errors.errors[key])}

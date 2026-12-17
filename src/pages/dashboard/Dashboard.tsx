@@ -45,9 +45,9 @@ export default function Dashboard() {
 
   return (
     <Default title={t('dashboard')} breadcrumbs={[]}>
-      {enabled(ModuleBitmask.Invoices) && <NeedsAttention />}
-
       <Totals />
+
+      {enabled(ModuleBitmask.Invoices) && <NeedsAttention />}
 
       <div className="grid grid-cols-12 gap-8 my-8">
         <div className="col-span-12 xl:col-span-6">

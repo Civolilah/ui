@@ -17,6 +17,7 @@ import { config } from 'dotenv';
 import {
   bulkAction,
   createApiContext,
+  newApiRequestContext,
   fetchEntityByName,
   getCompany,
   resetUserReactSettings,
@@ -161,8 +162,7 @@ export const test = base.extend<
       },
 
       async createEntity(type, data) {
-        const { request } = await import('@playwright/test');
-        const reqContext = await request.newContext({
+        const reqContext = await newApiRequestContext({
           baseURL: context.baseUrl,
         });
 

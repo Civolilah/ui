@@ -107,10 +107,9 @@ function EmailTemplates() {
           setErrors(null);
         })
         .catch((error: AxiosError<ValidationBag>) => {
-          toast.error();
-
           if (error.response?.status === 422) {
             setErrors(error.response.data);
+            toast.error(error.response.data.message || 'validation_errors');
           }
         })
         .finally(() => setIsFormBusy(false));

@@ -119,6 +119,8 @@ export const FilterColumn = ({ options, onChange, selectedValues }: Props) => {
       }
       arrow={false}
       placement="bottom"
+      color={colors.$1}
+      styles={{ body: { border: `1px solid ${colors.$24}` } }}
     >
       <div
         ref={iconWrapperRef}

@@ -17,7 +17,7 @@ import { Slider } from '$app/components/cards/Slider';
 import { atom, useAtom } from 'jotai';
 import { useTranslation } from 'react-i18next';
 import { useCurrentCompanyDateFormats } from '$app/common/hooks/useCurrentCompanyDateFormats';
-import { date, endpoint, trans } from '$app/common/helpers';
+import { date, endpoint, useTrans } from '$app/common/helpers';
 import { ResourceActions } from '$app/components/ResourceActions';
 import { toast } from '$app/common/helpers/toast/toast';
 import { useQuery } from '@tanstack/react-query';
@@ -32,10 +32,6 @@ import relativeTime from 'dayjs/plugin/relativeTime';
 import { route } from '$app/common/helpers/route';
 import reactStringReplace from 'react-string-replace';
 import { useActions } from '../hooks';
-import {
-  generateClientPortalUrl,
-  openClientPortal,
-} from '$app/pages/invoices/common/helpers/open-client-portal';
 import { RecurringInvoice } from '$app/common/interfaces/recurring-invoice';
 import { RecurringInvoiceStatus } from './RecurringInvoiceStatus';
 import { ViewLineItem } from '$app/pages/invoices/common/components/ViewLineItem';
@@ -67,6 +63,7 @@ import { DocumentsTable } from '$app/components/DocumentsTable';
 import { DocumentsTabLabel } from '$app/components/DocumentsTabLabel';
 import { Upload } from '$app/pages/settings/company/documents/components';
 import { $refetch } from '$app/common/hooks/useRefetch';
+import { useOpenPortal } from '$app/common/hooks/useOpenPortal';
 
 export const recurringInvoiceSliderAtom = atom<RecurringInvoice | null>(null);
 export const recurringInvoiceSliderVisibilityAtom = atom(false);
@@ -82,6 +79,7 @@ const Box = styled.div`
 `;
 
 export const useGenerateActivityElement = () => {
+  const trans = useTrans();
   const invoicePaths = useInvoiceEditorPaths();
   const [t] = useTranslation();
 
@@ -142,6 +140,7 @@ export const RecurringInvoiceSlider = () => {
     recurringInvoiceSliderAtom
   );
   const [t] = useTranslation();
+  const openPortal = useOpenPortal();
 
   const colors = useColorScheme();
   const navigate = useNavigate();
@@ -377,7 +376,12 @@ export const RecurringInvoiceSlider = () => {
             <Box
               className="flex flex-col items-center justify-center space-y-2 shadow-sm border px-14 py-5 cursor-pointer rounded-md"
               onClick={() =>
-                recurringInvoice ? openClientPortal(recurringInvoice) : null
+                recurringInvoice
+                  ? openPortal({
+                      entity: 'recurring_invoice',
+                      key: recurringInvoice.invitations[0]?.key ?? '',
+                    })
+                  : null
               }
               style={{
                 borderColor: colors.$20,
@@ -406,7 +410,7 @@ export const RecurringInvoiceSlider = () => {
                 className="flex flex-col items-center justify-center space-y-2 shadow-sm border px-14 py-5 cursor-pointer rounded-md"
                 onClick={() => {
                   navigator.clipboard.writeText(
-                    generateClientPortalUrl(recurringInvoice) ?? ''
+                    recurringInvoice.invitations[0]?.link ?? ''
                   );
 
                   toast.success('copied_to_clipboard', { value: '' });

@@ -123,13 +123,19 @@ describe('useHandleProductChange', () => {
     );
   });
 
-  test('does not overwrite taxes or custom values already on a product line', async () => {
+  test('replaces the previous product values when switching products on a product line', async () => {
     const { onChange, handler } = handleChange(
       'product',
       lineItem({
+        product_key: 'basic_plan',
+        quantity: 1,
+        cost: 100,
+        notes: 'The Basic Plan',
         tax_name1: 'GST',
         tax_rate1: 10,
-        custom_value1: 'Line custom',
+        custom_value1: 'Basic custom',
+        tax_id: '2',
+        product_cost: 40,
       })
     );
 
@@ -138,10 +144,38 @@ describe('useHandleProductChange', () => {
     expect(onChange).toHaveBeenCalledWith(
       0,
       expect.objectContaining({
-        tax_name1: 'GST',
-        tax_rate1: 10,
-        custom_value1: 'Line custom',
+        product_key: 'pro_plan',
+        quantity: 1,
+        cost: 12,
+        notes: 'The Pro Plan',
+        tax_name1: 'VAT',
+        tax_rate1: 20,
+        custom_value1: 'Product custom',
+        tax_id: '3',
+        product_cost: 0,
       })
     );
+  });
+
+  test('uses the product quantity on a new product line', async () => {
+    mocks.company.enable_product_quantity = true;
+    mocks.company.default_quantity = false;
+
+    try {
+      const { onChange, handler } = handleChange(
+        'product',
+        lineItem({ quantity: 1, cost: 0, notes: '' })
+      );
+
+      await handler(0, 'pro_plan', product);
+
+      expect(onChange).toHaveBeenCalledWith(
+        0,
+        expect.objectContaining({ quantity: 3, cost: 12 })
+      );
+    } finally {
+      mocks.company.enable_product_quantity = false;
+      mocks.company.default_quantity = true;
+    }
   });
 });

@@ -12,6 +12,7 @@ import { EInvoiceType } from '$app/pages/settings';
 import { Client } from './client';
 import { Activity } from './invoice';
 import { InvoiceItem } from './invoice-item';
+import { Location } from './location';
 import { ScheduleItem } from './schedule';
 import { Tag } from './tag';
 
@@ -83,6 +84,7 @@ export interface RecurringInvoice {
   client?: Client;
   activities?: Activity[];
   location_id: string;
+  location?: Location;
   e_invoice?: EInvoiceType;
   schedule?: ScheduleItem[];
   tags?: Tag[];

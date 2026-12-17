@@ -161,20 +161,41 @@ export default function UserSelection() {
         );
       });
 
-      await Promise.all(promises);
-
-      toast.success(t('docuninja_access_granted_successfully') as string);
+      const results = await Promise.allSettled(promises);
+      const failed = results.filter(
+        (result): result is PromiseRejectedResult =>
+          result.status === 'rejected'
+      );
 
       // Refetch both DocuNinja users and Invoice Ninja users to update status
       $refetch(['docuninja_users']);
       $refetch(['users']);
+
+      if (failed.length) {
+        const error = failed[0].reason;
+        const added = results.length - failed.length;
+
+        setSelectedUserIds(
+          uniqueSelectedUsers
+            .filter((_, i) => results[i].status === 'rejected')
+            .map((user) => user.id)
+        );
+
+        toast.error(
+          `${error.response?.data?.message ?? t('docuninja_access_grant_failed')} (${added}/${results.length})`
+        );
+
+        return;
+      }
+
+      toast.success(t('docuninja_access_granted_successfully') as string);
 
       // Navigate back to users page
       navigate('/docuninja/users');
     } catch (error: any) {
       console.error('Error granting DocuNinja access:', error);
       toast.error(
-        error.response?.message ??
+        error.response?.message ?? error.response?.data?.message ??
           (t('docuninja_access_grant_failed') as string)
       );
     } finally {

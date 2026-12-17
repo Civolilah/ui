@@ -9,6 +9,7 @@ import { request } from '$app/common/helpers/request';
 import { toast } from '$app/common/helpers/toast/toast';
 import { PaymentMethodForm } from '$app/pages/settings/account-management/component/plan/PaymentMethodForm';
 import { useCurrentAccount } from '$app/common/hooks/useCurrentAccount';
+import { useDocuNinjaActions } from '$app/common/hooks/useDocuNinjaActions';
 import { Button } from '$app/components/forms';
 import Toggle from '$app/components/forms/Toggle';
 import { AxiosError, AxiosResponse } from 'axios';
@@ -59,6 +60,7 @@ type PlanType = 'pro' | 'enterprise' | 'docuninja';
 
 export function UpgradeModal({ visible, onClose, onPaymentComplete }: Props) {
     const [t] = useTranslation();
+    const { refresh: refreshDocuNinja } = useDocuNinjaActions();
     const colors = useColorScheme();
     const account = useCurrentAccount();
     const requiresUserDetails = useRequiresUserDetails();
@@ -463,6 +465,7 @@ export function UpgradeModal({ visible, onClose, onPaymentComplete }: Props) {
             .then(() => {
                 setBillingUiState('plan_change_success');
                 toast.success(t('success') as string);
+                refreshDocuNinja();
                 onPaymentComplete();
                 onClose();
             })

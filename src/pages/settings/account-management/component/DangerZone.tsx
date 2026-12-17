@@ -24,6 +24,10 @@ import { Button, InputField } from '$app/components/forms';
 import { Trash } from '$app/components/icons/Trash';
 import { TrashXMark } from '$app/components/icons/TrashXMark';
 import { Modal } from '$app/components/Modal';
+import {
+  CancellationFeedback,
+  CancellationReasons,
+} from './CancellationReasons';
 
 const Box = styled.div`
   background-color: ${({ theme }) => theme.backgroundColor};
@@ -43,7 +47,10 @@ export function DangerZone() {
   const companyUsers = useSelector((state: RootState) => state.companyUsers);
 
   const [password, setPassword] = useState('');
-  const [feedback, setFeedback] = useState('');
+  const [feedback, setFeedback] = useState<CancellationFeedback>({
+    reason: '',
+    details: {},
+  });
 
   const [isFormBusy, setIsFormBusy] = useState(false);
   const [isPurgeModalOpen, setIsPurgeModalOpen] = useState(false);
@@ -61,7 +68,7 @@ export function DangerZone() {
         endpoint('/api/v1/companies/purge_save_settings/:id', {
           id: company.id,
         }),
-        { cancellation_message: feedback },
+        {},
         { headers: { 'X-Api-Password': password } }
       )
         .then(() => {
@@ -80,6 +87,19 @@ export function DangerZone() {
     }
   };
 
+  const getCancellationMessage = () => {
+    const { reason, details } = feedback;
+
+    if (!reason) {
+      return '';
+    }
+
+    const label = t(reason, { lng: 'en' });
+    const detail = details[reason]?.trim();
+
+    return detail ? `${label}: ${detail}` : label;
+  };
+
   const destroy = () => {
     toast.processing();
 
@@ -88,7 +108,7 @@ export function DangerZone() {
       endpoint('/api/v1/companies/:id', {
         id: company.id,
       }),
-      {},
+      { cancellation_message: getCancellationMessage() },
       { headers: { 'X-Api-Password': password } }
     )
       .then(() => window.location.reload())
@@ -151,6 +171,7 @@ export function DangerZone() {
         }
         visible={isDeleteModalOpen}
         onClose={setIsDeleteModalOpen}
+        overflowVisible
       >
         <InputField
           label={route(t('please_type_to_confirm'), {
@@ -164,14 +185,7 @@ export function DangerZone() {
         />
 
         {isHosted() && (
-          <InputField
-            type="text"
-            label={t('reason_for_canceling')}
-            id="feedback"
-            onChange={(event: ChangeEvent<HTMLInputElement>) =>
-              setFeedback(event.target.value)
-            }
-          />
+          <CancellationReasons feedback={feedback} setFeedback={setFeedback} />
         )}
 
         <InputField

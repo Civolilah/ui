@@ -17,6 +17,7 @@ import { permission } from '$app/common/guards/guards/permission';
 import { route } from '$app/common/helpers/route';
 import { useHasPermission } from '$app/common/hooks/permissions/useHasPermission';
 import { useCompanyVerifactu } from '$app/common/hooks/useCompanyVerifactu';
+import { useShouldIncludeLocation } from '$app/common/hooks/useShouldIncludeLocation';
 import { DataTable } from '$app/components/DataTable';
 import { DeleteInvoicesConfirmationModal } from '$app/pages/invoices/common/components/DeleteInvoicesConfirmationModal';
 import { useCustomBulkActions } from '$app/pages/invoices/common/hooks/useCustomBulkActions';
@@ -42,13 +43,16 @@ export default function Invoices() {
   const [selectedInvoiceIds, setSelectedInvoiceIds] = useState<string[]>([]);
 
   const verifactuEnabled = useCompanyVerifactu();
+  const shouldIncludeLocation = useShouldIncludeLocation('invoice');
 
   return (
     <>
       <DataTable
         resource="invoice"
         endpoint={route(
-          '/api/v1/invoices?include=client.group_settings,project&client_id=:id&sort=id|desc',
+          `/api/v1/invoices?include=client.group_settings,project${
+            shouldIncludeLocation ? ',location' : ''
+          }&client_id=:id&sort=id|desc`,
           { id }
         )}
         columns={columns}

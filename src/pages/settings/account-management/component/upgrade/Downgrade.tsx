@@ -7,6 +7,7 @@ import { toast } from '$app/common/helpers/toast/toast';
 import { endpoint } from '$app/common/helpers';
 import { request } from '$app/common/helpers/request';
 import { useRefreshCompanyUsers } from '$app/common/hooks/useRefreshCompanyUsers';
+import { useDocuNinjaActions } from '$app/common/hooks/useDocuNinjaActions';
 import { isAxiosError } from "axios";
 import { ValidationBag } from "$app/common/interfaces/validation-bag";
 import { extractValidationErrorMessage } from "./helpers";
@@ -24,6 +25,7 @@ export function Downgrade({ docuninja_num_users = 0 }: Props) {
     const [docuNinjaError, setDocuNinjaError] = useState<string | null>(null);
     const account = useCurrentAccount();
     const refresh = useRefreshCompanyUsers();
+    const { refresh: refreshDocuNinja } = useDocuNinjaActions();
 
     const openContactModal = () => {
         window.dispatchEvent(new CustomEvent('open-contact-modal'));
@@ -57,6 +59,7 @@ export function Downgrade({ docuninja_num_users = 0 }: Props) {
             
             toast.success();
             refresh();
+            refreshDocuNinja();
             setShowChangeDocuNinjaModal(false);
         } catch (error) {
             if (isAxiosError<ValidationBag>(error) && error.response?.status === 422) {

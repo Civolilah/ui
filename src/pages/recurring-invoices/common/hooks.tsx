@@ -91,6 +91,7 @@ import { normalizeColumnName } from '$app/common/helpers/data-table';
 import { SendNowAction } from './components/SendNowAction';
 import { TagPills } from '$app/components/tags/TagPills';
 import { calculateNetAmount } from '$app/common/helpers/invoices/net-amount';
+import { useColorScheme } from '$app/common/colors';
 
 interface RecurringInvoiceUtilitiesProps {
   client?: Client;
@@ -183,7 +184,7 @@ export function useRecurringInvoiceUtilities(
   };
 
   const handleDeleteLineItem = (index: number) => {
-    const lineItems = recurringInvoice?.line_items || [];
+    const lineItems = [...(recurringInvoice?.line_items || [])];
 
     lineItems.splice(index, 1);
 
@@ -644,12 +645,14 @@ export function useAllRecurringInvoiceColumns() {
     'public_notes',
     'updated_at',
     'tags',
+    'location',
   ] as const;
 
   return recurringInvoiceColumns.map((column) => normalizeColumnName(column));
 }
 
 export function useRecurringInvoiceColumns() {
+  const colors = useColorScheme();
   const { t } = useTranslation();
 
   const { dateFormat } = useCurrentCompanyDateFormats();
@@ -882,7 +885,7 @@ export function useRecurringInvoiceColumns() {
             <div className="w-full max-h-48 overflow-auto whitespace-normal break-all">
               <article
                 className={classNames('prose prose-sm', {
-                  'prose-invert': !reactSettings?.dark_mode,
+                  'prose-invert': colors.$0 === 'light',
                 })}
                 dangerouslySetInnerHTML={{
                   __html: sanitizeHTML(value as string),
@@ -908,7 +911,7 @@ export function useRecurringInvoiceColumns() {
             <div className="w-full max-h-48 overflow-auto whitespace-normal break-all">
               <article
                 className={classNames('prose prose-sm', {
-                  'prose-invert': !reactSettings?.dark_mode,
+                  'prose-invert': colors.$0 === 'light',
                 })}
                 dangerouslySetInnerHTML={{
                   __html: sanitizeHTML(value as string),
@@ -950,6 +953,12 @@ export function useRecurringInvoiceColumns() {
       format: (value, recurringInvoice) => (
         <TagPills tags={recurringInvoice.tags} />
       ),
+    },
+    {
+      column: 'location',
+      id: 'location_id',
+      label: t('location'),
+      format: (value, recurringInvoice) => recurringInvoice.location?.name,
     },
   ];
 

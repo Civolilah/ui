@@ -12,6 +12,10 @@ import { Card, Element } from '$app/components/cards';
 import { InputField, SelectField } from '$app/components/forms';
 import { AxiosError } from 'axios';
 import { endpoint } from '$app/common/helpers';
+import {
+  downloadBlob,
+  extractFilenameFromHeaders,
+} from '$app/common/helpers/download';
 import { request } from '$app/common/helpers/request';
 import { toast } from '$app/common/helpers/toast/toast';
 import { useTitle } from '$app/common/hooks/useTitle';
@@ -119,42 +123,6 @@ export const ranges: Range[] = [
   { identifier: 'custom', label: 'custom', scheduleIdentifier: 'custom' },
 ];
 
-/**
- * Extracts filename from Content-Disposition header
- * Handles formats like:
- * - attachment; filename="filename.pdf"
- * - attachment; filename=filename.pdf
- * - attachment; filename*=UTF-8''filename.pdf
- */
-const extractFilenameFromHeader = (
-  contentDisposition: string | undefined
-): string | null => {
-  if (!contentDisposition) {
-    return null;
-  }
-
-  // Try to extract filename from Content-Disposition header
-  const filenameMatch = contentDisposition.match(
-    /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/
-  );
-
-  if (filenameMatch && filenameMatch[1]) {
-    let filename = filenameMatch[1];
-
-    // Remove quotes if present
-    filename = filename.replace(/^["']|["']$/g, '');
-
-    // Handle RFC 5987 encoded filenames (filename*=UTF-8''...)
-    if (filename.startsWith("UTF-8''")) {
-      filename = decodeURIComponent(filename.substring(7));
-    }
-
-    return filename.trim();
-  }
-
-  return null;
-};
-
 const download = (data: BlobPart, identifier: string, headers?: any) => {
   let isPDF = false;
 
@@ -174,33 +142,10 @@ const download = (data: BlobPart, identifier: string, headers?: any) => {
   const fileType = isPDF ? 'pdf' : 'csv';
   const mimeType = isPDF ? 'application/pdf' : 'text/csv';
 
-  const contentDisposition =
-    (typeof headers?.['content-disposition'] === 'string'
-      ? headers['content-disposition']
-      : null) ||
-    (typeof headers?.['Content-Disposition'] === 'string'
-      ? headers['Content-Disposition']
-      : null) ||
-    (Array.isArray(headers?.['content-disposition'])
-      ? headers['content-disposition'][0]
-      : null) ||
-    (Array.isArray(headers?.['Content-Disposition'])
-      ? headers['Content-Disposition'][0]
-      : null);
+  const filename =
+    extractFilenameFromHeaders(headers) || `${identifier}.${fileType}`;
 
-  const headerFilename = extractFilenameFromHeader(contentDisposition);
-
-  const filename = headerFilename || `${identifier}.${fileType}`;
-
-  const blob = new Blob([data], { type: mimeType });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-
-  link.download = filename;
-  link.href = url;
-  link.click();
-
-  URL.revokeObjectURL(url);
+  downloadBlob(data, filename, mimeType);
 };
 
 export default function Reports() {

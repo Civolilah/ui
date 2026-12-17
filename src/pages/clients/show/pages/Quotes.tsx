@@ -12,6 +12,7 @@ import { useParams } from 'react-router-dom';
 import { permission } from '$app/common/guards/guards/permission';
 import { route } from '$app/common/helpers/route';
 import { useHasPermission } from '$app/common/hooks/permissions/useHasPermission';
+import { useShouldIncludeLocation } from '$app/common/hooks/useShouldIncludeLocation';
 import { DataTable } from '$app/components/DataTable';
 import {
   useActions,
@@ -31,12 +32,15 @@ export default function Quotes() {
   const filters = useQuoteFilters();
   const { footerColumns } = useFooterColumns();
   const customBulkActions = useCustomBulkActions();
+  const shouldIncludeLocation = useShouldIncludeLocation('quote');
 
   return (
     <DataTable
       resource="quote"
       endpoint={route(
-        '/api/v1/quotes?include=client&client_id=:id&sort=id|desc',
+        `/api/v1/quotes?include=client${
+          shouldIncludeLocation ? ',location' : ''
+        }&client_id=:id&sort=id|desc`,
         { id }
       )}
       columns={columns}

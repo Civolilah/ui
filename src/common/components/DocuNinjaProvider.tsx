@@ -91,9 +91,11 @@ export function DocuNinjaProvider({ children }: DocuNinjaProviderProps) {
     retry: false,
   });
 
-  const isNoAccount =
-    (error as { response?: { status?: number } })?.response?.status === 401 ||
-    (error as { response?: { status?: number } })?.response?.status === 400;
+  const status = (error as { response?: { status?: number } })?.response
+    ?.status;
+
+  // 400 and 401 stay for backends that still return them for a missing company.
+  const isNoAccount = status === 400 || status === 401 || status === 404;
 
   useEffect(() => {
     if (isNoAccount) {
@@ -112,12 +114,18 @@ export function DocuNinjaProvider({ children }: DocuNinjaProviderProps) {
   }
 
   if (error) {
+    let errorMessage = t('server_not_reachable');
+
+    if (status === 403) {
+      errorMessage = t('docuninja_no_access');
+    }
+
     return (
       <Suspense fallback={<Spinner />}>
         <Default breadcrumbs={[]}>
           <div className="flex items-center justify-center min-h-[calc(100vh-200px)]">
             <p className="text-center opacity-70 max-w-lg">
-              {t('server_not_reachable')}
+              {errorMessage}
             </p>
           </div>
         </Default>

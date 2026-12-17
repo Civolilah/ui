@@ -6,7 +6,8 @@ import {
   uniqueName,
   type ApiFixture,
 } from '$tests/e2e/fixtures';
-import { request as playwrightRequest, type Locator, type Page } from '@playwright/test';
+import { type Locator, type Page } from '@playwright/test';
+import { newApiRequestContext } from './api-helpers';
 
 resetAccountBeforeAll();
 
@@ -126,7 +127,7 @@ async function createTask(
   clientId: string,
   description: string
 ) {
-  const context = await playwrightRequest.newContext({
+  const context = await newApiRequestContext({
     baseURL: api.context.baseUrl,
   });
 

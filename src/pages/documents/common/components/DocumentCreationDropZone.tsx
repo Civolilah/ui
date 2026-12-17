@@ -75,7 +75,12 @@ export function DocumentCreationDropZone({ onSelectFiles }: Props) {
         .catch((e) => {
           if (e.response?.status === 422) {
             setErrors(e.response.data);
-            toast.dismiss();
+
+            if (e.response.data.errors) {
+              toast.dismiss();
+            } else {
+              toast.error(e.response.data.message);
+            }
           }
         })
         .finally(() => setIsFormBusy(false));

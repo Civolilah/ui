@@ -118,6 +118,8 @@ export interface Settings {
   show_all_tasks_client_portal: string;
   enable_client_portal_password: boolean;
   enable_client_portal: boolean;
+  enable_portal_key_login: boolean;
+  portal_link_otp_after_days: number;
   enable_client_portal_dashboard: boolean;
   signature_on_pdf: boolean;
   document_email_attachment: boolean;
@@ -137,6 +139,7 @@ export interface Settings {
   custom_value3: string;
   custom_value4: string;
   default_task_rate: number;
+  default_task_description: string;
   payment_terms: string;
   send_reminders: boolean;
   custom_message_dashboard: string;
@@ -145,6 +148,7 @@ export interface Settings {
   custom_message_unapproved_quote: string;
   auto_archive_quote: boolean;
   auto_convert_quote: boolean;
+  show_is_optional_in_quotes: boolean;
   auto_email_invoice: boolean;
   entity_send_time: number;
   inclusive_taxes: boolean;
@@ -368,6 +372,12 @@ export interface Settings {
   skip_automatic_email_with_peppol: boolean;
   global_tag_inheritance: boolean;
   documents_public_by_default: boolean;
+  hidden_payment_types: string;
+  invoice_filename_pattern: string;
+  quote_filename_pattern: string;
+  credit_filename_pattern: string;
+  purchase_order_filename_pattern: string;
+  filename_slug: boolean;
 }
 
 export interface TaxData {

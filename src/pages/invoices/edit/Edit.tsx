@@ -250,6 +250,7 @@ export default function Edit() {
             />
 
             <ClientSelector
+              portalEntity="invoice"
               resource={invoice}
               onChange={(id) => handleChange('client_id', id)}
               onClearButtonClick={() => handleChange('client_id', '')}

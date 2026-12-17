@@ -30,7 +30,6 @@ import { ValidationBag } from '$app/common/interfaces/validation-bag';
 import { Divider } from '$app/components/cards/Divider';
 import { Action } from '$app/components/ResourceActions';
 import { useAtom, useSetAtom } from 'jotai';
-import { openClientPortal } from '$app/pages/invoices/common/helpers/open-client-portal';
 import { useDownloadPdf } from '$app/pages/invoices/common/hooks/useDownloadPdf';
 import {
   DataTableColumnsExtended,
@@ -102,8 +101,10 @@ import classNames from 'classnames';
 import { Dispatch, SetStateAction } from 'react';
 import { normalizeColumnName } from '$app/common/helpers/data-table';
 import { useDisplayRunTemplateActions } from '$app/common/hooks/useDisplayRunTemplateActions';
+import { useOpenPortal } from '$app/common/hooks/useOpenPortal';
 import { TagPills } from '$app/components/tags/TagPills';
 import { PeppolSendingStatus } from '$app/components/e-invoice/PeppolSendingStatus';
+import { useColorScheme } from '$app/common/colors';
 import { withoutFeeLineEntries } from '$app/components/e-invoice/line-fields/fields';
 
 interface CreditUtilitiesProps {
@@ -149,7 +150,7 @@ export function useCreditUtilities(props: CreditUtilitiesProps) {
   };
 
   const handleLineItemChange = (index: number, lineItem: InvoiceItem) => {
-    const lineItems = credit?.line_items || [];
+    const lineItems = [...(credit?.line_items || [])];
 
     lineItems[index] = lineItem;
 
@@ -161,14 +162,13 @@ export function useCreditUtilities(props: CreditUtilitiesProps) {
     value: unknown,
     index: number
   ) => {
-    const lineItems = credit?.line_items || [];
+    const lineItems = [...(credit?.line_items || [])];
 
     if (lineItems[index][key] === value) {
       return;
     }
-    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-    // @ts-ignore
-    lineItems[index][key] = value;
+
+    lineItems[index] = { ...lineItems[index], [key]: value };
 
     setCredit((current) => current && { ...current, line_items: lineItems });
   };
@@ -191,7 +191,7 @@ export function useCreditUtilities(props: CreditUtilitiesProps) {
   };
 
   const handleDeleteLineItem = (index: number) => {
-    const lineItems = credit?.line_items || [];
+    const lineItems = [...(credit?.line_items || [])];
 
     lineItems.splice(index, 1);
 
@@ -413,6 +413,7 @@ interface Params {
 
 export function useActions(params?: Params) {
   const [t] = useTranslation();
+  const openPortal = useOpenPortal();
 
   const hasPermission = useHasPermission();
 
@@ -580,7 +581,13 @@ export function useActions(params?: Params) {
         actionKey="client_portal"
         isCommonActionSection={!dropdown}
         tooltipText={t('client_portal')}
-        onClick={() => credit && openClientPortal(credit)}
+        onClick={() =>
+          credit &&
+          openPortal({
+            entity: 'credit',
+            key: credit.invitations[0]?.key ?? '',
+          })
+        }
         icon={MdCloudCircle}
         disablePreventNavigation
       >
@@ -797,6 +804,7 @@ export function useAllCreditColumns() {
     'updated_at',
     'valid_until',
     'tags',
+    'location',
     // 'vendor', @Todo: Need to fetch the relationship
   ] as const;
 
@@ -804,6 +812,7 @@ export function useAllCreditColumns() {
 }
 
 export function useCreditColumns() {
+  const colors = useColorScheme();
   const { t } = useTranslation();
   const { dateFormat } = useCurrentCompanyDateFormats();
 
@@ -1068,7 +1077,7 @@ export function useCreditColumns() {
             <div className="w-full max-h-48 overflow-auto whitespace-normal break-all">
               <article
                 className={classNames('prose prose-sm', {
-                  'prose-invert': !reactSettings?.dark_mode,
+                  'prose-invert': colors.$0 === 'light',
                 })}
                 dangerouslySetInnerHTML={{
                   __html: sanitizeHTML(value as string),
@@ -1094,7 +1103,7 @@ export function useCreditColumns() {
             <div className="w-full max-h-48 overflow-auto whitespace-normal break-all">
               <article
                 className={classNames('prose prose-sm', {
-                  'prose-invert': !reactSettings?.dark_mode,
+                  'prose-invert': colors.$0 === 'light',
                 })}
                 dangerouslySetInnerHTML={{
                   __html: sanitizeHTML(value as string),
@@ -1149,6 +1158,12 @@ export function useCreditColumns() {
       id: 'credit_tag_ids',
       label: t('tags'),
       format: (value, credit) => <TagPills tags={credit.tags} />,
+    },
+    {
+      column: 'location',
+      id: 'location_id',
+      label: t('location'),
+      format: (value, credit) => credit.location?.name,
     },
   ];
 

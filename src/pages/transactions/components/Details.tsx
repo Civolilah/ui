@@ -129,7 +129,7 @@ export function Details(props: Props) {
       );
 
       setMatchedExpenses(filteredMatchedExpenses);
-      setMatchedExpenseCategory(expenseCategoryResponse?.data.data);
+      setMatchedExpenseCategory(expenseCategoryResponse);
       setMatchedPayment(paymentResponse);
     }
   }, [

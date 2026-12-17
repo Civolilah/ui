@@ -31,6 +31,7 @@ import { useTaskColumns } from '$app/pages/invoices/common/hooks/useTaskColumns'
 import { QuoteDetails } from '../../common/components/QuoteDetails';
 import { QuoteFooter } from '../../common/components/QuoteFooter';
 import { useQuoteUtilities } from '../../common/hooks';
+import { useShowOptionalLines } from '../../common/hooks/useShowOptionalLines';
 import { QuoteContext } from '../Create';
 import { useDefaultTabIndex } from '$app/common/hooks/useDefaultTabIndex';
 
@@ -72,6 +73,8 @@ export default function CreatePage() {
     handleContactCanSignChange,
   } = useQuoteUtilities({ client });
 
+  const showOptionalLines = useShowOptionalLines(client);
+
   return (
     <>
       <div className="grid grid-cols-12 gap-4">
@@ -81,6 +84,7 @@ export default function CreatePage() {
           style={{ borderColor: colors.$24 }}
         >
           <ClientSelector
+            portalEntity="quote"
             resource={quote}
             onChange={(id) => handleChange('client_id', id)}
             onLocationChange={(id) => handleChange('location_id', id)}
@@ -128,7 +132,8 @@ export default function CreatePage() {
               {quote ? (
                 <ProductsTable
                   type="product"
-                  withOptionalLines
+                  withOptionalLines={showOptionalLines}
+                  withExistingOptionalLines
                   resource={quote}
                   items={quote.line_items.filter(
                     (item) => item.type_id === InvoiceItemType.Product
@@ -156,6 +161,8 @@ export default function CreatePage() {
               {quote ? (
                 <ProductsTable
                   type="task"
+                  withOptionalLines={showOptionalLines}
+                  withExistingOptionalLines
                   resource={quote}
                   items={quote.line_items.filter(
                     (item) => item.type_id === InvoiceItemType.Task

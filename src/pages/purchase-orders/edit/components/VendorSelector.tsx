@@ -21,6 +21,7 @@ import { PurchaseOrder } from '$app/common/interfaces/purchase-order';
 import { Vendor } from '$app/common/interfaces/vendor';
 import { CopyToClipboardIconOnly } from '$app/components/CopyToClipBoardIconOnly';
 import { Checkbox, InputLabel, Link } from '$app/components/forms';
+import { OpenPortalLink } from '$app/components/OpenPortalLink';
 import { Tooltip } from '$app/components/Tooltip';
 import { VendorSelector as Selector } from '$app/components/vendors/VendorSelector';
 
@@ -164,8 +165,8 @@ export function VendorSelector(props: Props) {
 
           <div
             className={classNames('divide-y divide-dashed', {
-              'divide-[#09090B1A]': !reactSettings.dark_mode,
-              'divide-[#1f2e41]': reactSettings.dark_mode,
+              'divide-[#09090B1A]': colors.$0 === 'light',
+              'divide-[#2E2E34]': colors.$0 === 'dark',
             })}
           >
             {vendor.contacts
@@ -246,13 +247,16 @@ export function VendorSelector(props: Props) {
                         return (
                           Boolean(contactInvitation?.link) && (
                             <div className="flex items-center space-x-2">
-                              <Link
+                              <OpenPortalLink
                                 className="font-medium"
-                                to={`${contactInvitation.link}?silent=true&vendor_hash=${vendor.vendor_hash}`}
-                                external
+                                target={{
+                                  entity: 'purchase_order',
+                                  key: contactInvitation.key,
+                                }}
+                                withExternalIcon
                               >
                                 {t('view_in_portal')}
-                              </Link>
+                              </OpenPortalLink>
 
                               <Tooltip
                                 width="auto"

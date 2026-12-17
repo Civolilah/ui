@@ -17,6 +17,7 @@ import { route } from '$app/common/helpers/route';
 import { useFormatMoney } from '$app/common/hooks/money/useFormatMoney';
 import { useAccentColor } from '$app/common/hooks/useAccentColor';
 import { useCurrentCompanyDateFormats } from '$app/common/hooks/useCurrentCompanyDateFormats';
+import { useDateTime } from '$app/common/hooks/useDateTime';
 import { useDisableNavigation } from '$app/common/hooks/useDisableNavigation';
 import { Credit } from '$app/common/interfaces/credit';
 import { Invoice } from '$app/common/interfaces/invoice';
@@ -58,6 +59,19 @@ export function PaymentOverviewInvoice(props: Props) {
   const accentColor = useAccentColor();
   const disableNavigation = useDisableNavigation();
   const { dateFormat } = useCurrentCompanyDateFormats();
+
+  const formatDate = useDateTime({
+    withTimezone: true,
+    formatOnlyDate: true,
+  });
+
+  const formatAppliedDate = (createdAt: number) => {
+    if (createdAt % 86400 === 0) {
+      return dateUTC(createdAt, dateFormat);
+    }
+
+    return formatDate(createdAt * 1000, dateFormat);
+  };
 
   const invoice = props.payment.invoices?.find(
     (invoice) => invoice.id === props.paymentable.invoice_id
@@ -113,7 +127,7 @@ export function PaymentOverviewInvoice(props: Props) {
             </span>
 
             <span style={{ color: colors.$3 }}>
-              {dateUTC(props.paymentable.created_at, dateFormat)}
+              {formatAppliedDate(props.paymentable.created_at)}
             </span>
 
             {props.paymentable.refunded > 0 && (
@@ -179,7 +193,7 @@ export function PaymentOverviewInvoice(props: Props) {
             </span>
 
             <span style={{ color: colors.$3 }}>
-              {dateUTC(props.paymentable.created_at, dateFormat)}
+              {formatAppliedDate(props.paymentable.created_at)}
             </span>
 
             {props.paymentable.refunded > 0 && (

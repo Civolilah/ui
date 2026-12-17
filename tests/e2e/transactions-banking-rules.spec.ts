@@ -6,7 +6,8 @@ import {
   uniqueName,
   type ApiFixture,
 } from '$tests/e2e/fixtures';
-import { request as playwrightRequest, type Locator, type Page } from '@playwright/test';
+import { type Locator, type Page } from '@playwright/test';
+import { newApiRequestContext } from './api-helpers';
 
 resetAccountBeforeAll();
 
@@ -309,7 +310,7 @@ async function createBankAccountViaApi(
   api: ApiFixture,
   name: string
 ): Promise<BankAccountRecord> {
-  const context = await playwrightRequest.newContext({
+  const context = await newApiRequestContext({
     baseURL: api.context.baseUrl,
   });
 
@@ -345,7 +346,7 @@ async function createBankTransactionViaApi(
     ruleId: string;
   }
 ): Promise<{ id: string }> {
-  const context = await playwrightRequest.newContext({
+  const context = await newApiRequestContext({
     baseURL: api.context.baseUrl,
   });
 
@@ -412,7 +413,7 @@ async function cleanupEndpoint(
 ) {
   if (!ids.length) return;
 
-  const context = await playwrightRequest.newContext({
+  const context = await newApiRequestContext({
     baseURL: api.context.baseUrl,
   });
 
