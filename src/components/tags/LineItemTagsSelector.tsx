@@ -13,6 +13,7 @@ import { KeyboardEvent, ReactNode, useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useColorScheme } from '$app/common/colors';
 import { parseLineItemTags } from '$app/common/helpers/line-item-tags';
+import { Plus } from '$app/components/icons/Plus';
 import { LineItemTagChips } from './LineItemTagChips';
 import { LineItemTagsPanel } from './LineItemTagsPanel';
 
@@ -42,11 +43,10 @@ export function LineItemTagsSelector(props: Props) {
   const tagsCount = parseLineItemTags(value).length;
   const visibleCount = isCell ? CELL_VISIBLE_TAGS : tagsCount;
   const hiddenCount = Math.max(tagsCount - visibleCount, 0);
+  const hasHiddenTags = hiddenCount > 0;
 
   const triggerLabel =
     tagsCount > 0 ? `${t('tags')} (${tagsCount})` : String(t('tags'));
-
-  const triggerText = hiddenCount > 0 ? `+${hiddenCount}` : '+';
 
   const handleOpen = () => {
     setOpenCount((current) => current + 1);
@@ -103,12 +103,19 @@ export function LineItemTagsSelector(props: Props) {
           aria-haspopup="dialog"
           aria-expanded={isOpen}
           aria-label={triggerLabel}
-          className="inline-flex h-6 shrink-0 items-center rounded-full border px-2 text-xs font-medium"
+          className={classNames(
+            'inline-flex h-6 shrink-0 items-center rounded-full border text-xs font-medium',
+            { 'px-[5px]': !hasHiddenTags, 'px-2': hasHiddenTags }
+          )}
           style={{ borderColor: colors.$24, color: colors.$3 }}
           onClick={handleTriggerClick}
           onKeyDown={handleTriggerKeyDown}
         >
-          {triggerText}
+          {hasHiddenTags ? (
+            `+${hiddenCount}`
+          ) : (
+            <Plus size="0.875rem" color={colors.$3} />
+          )}
         </button>
       </LineItemTagChips>
 
