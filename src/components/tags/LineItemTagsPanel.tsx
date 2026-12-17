@@ -35,7 +35,6 @@ import { request } from '$app/common/helpers/request';
 import { randomTagColor } from '$app/common/helpers/tags';
 import { toast } from '$app/common/helpers/toast/toast';
 import { useAdmin } from '$app/common/hooks/permissions/useHasPermission';
-import { useReactSettings } from '$app/common/hooks/useReactSettings';
 import { $refetch } from '$app/common/hooks/useRefetch';
 import { useValidateTagName } from '$app/common/hooks/useValidateTagName';
 import { GenericSingleResourceResponse } from '$app/common/interfaces/generic-api-response';
@@ -66,7 +65,6 @@ export function LineItemTagsPanel(props: Props) {
   const listId = useId();
 
   const queryClient = useQueryClient();
-  const reactSettings = useReactSettings();
 
   const { isAdmin } = useAdmin();
   const validateTagName = useValidateTagName();
@@ -489,8 +487,8 @@ export function LineItemTagsPanel(props: Props) {
           className={classNames(
             'w-full rounded-md border px-2 py-1.5 text-sm focus:outline-none focus:ring-0',
             {
-              'border-[#09090B26] focus:border-black': !reactSettings.dark_mode,
-              'border-[#1f2e41] focus:border-white': reactSettings.dark_mode,
+              'border-[#09090B26] focus:border-black': colors.$0 === 'light',
+              'border-[#2E2E34] focus:border-white': colors.$0 === 'dark',
             }
           )}
           style={{

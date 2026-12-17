@@ -51,8 +51,6 @@ export function useHandleProductChange(props: Props) {
       return props.onChange(index, lineItem);
     }
 
-    lineItem.tags = productLineItemTags(product);
-
     const currentPrice =
       product?.cost > 0 && props.relationType === 'vendor_id'
         ? product?.cost
@@ -165,6 +163,10 @@ export function useHandleProductChange(props: Props) {
       if (shouldFill(Boolean(lineItem.income_account_id))) {
         lineItem.income_account_id = product?.income_account_id || '';
       }
+    }
+
+    if (shouldFill(Boolean(lineItem.tags))) {
+      lineItem.tags = productLineItemTags(product);
     }
 
     if (props.withOptionalLines && product.is_optional) {
