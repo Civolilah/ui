@@ -55,6 +55,7 @@ import { updateAccount } from './common/stores/slices/company-users';
 import { RootState } from './common/stores/store';
 import { antdLocaleAtom } from './components/DropdownDateRangePicker';
 import { PreventNavigationModal } from './components/PreventNavigationModal';
+import { ReleaseNotesModal } from './components/release-notes/ReleaseNotesModal';
 import { UserDetailsModal } from './components/UserDetailsModal';
 import { CompanyEdit } from './pages/settings/company/edit/CompanyEdit';
 
@@ -122,6 +123,8 @@ export function App() {
 
   const isUserDetailsModalVisible =
     requiresUserDetails && !isUserDetailsModalDismissed;
+
+  const isDocuNinjaPage = location.pathname.startsWith('/docuninja');
 
   const resolvedLanguage = company
     ? resolveLanguage(
@@ -332,6 +335,14 @@ export function App() {
       <CompanyEdit
         isModalOpen={isCompanyEditModalOpened && isOwner}
         setIsModalOpen={setIsCompanyEditModalOpened}
+      />
+
+      <ReleaseNotesModal
+        blocked={
+          isDocuNinjaPage ||
+          isUserDetailsModalVisible ||
+          (isCompanyEditModalOpened && isOwner)
+        }
       />
 
       <PreventNavigationModal />
