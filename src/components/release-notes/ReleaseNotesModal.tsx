@@ -8,29 +8,19 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
-import { useAtomValue } from 'jotai';
-import { sha256 } from 'js-sha256';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { isHosted } from '$app/common/helpers';
-import { useCompanyUsers } from '$app/common/hooks/useCompanyUsers';
 import {
-  reactSettingsAtom,
-  useSaveReactSettings,
-} from '$app/common/hooks/useReactSettings';
-import hostedReleaseNotes from '$app/resources/release-notes/hosted.md?raw';
-import selfHostedReleaseNotes from '$app/resources/release-notes/self-hosted.md?raw';
+  releaseNotes,
+  releaseNotesHash,
+  useHasUnseenReleaseNotes,
+} from '$app/common/hooks/useHasUnseenReleaseNotes';
+import { useSaveReactSettings } from '$app/common/hooks/useReactSettings';
 import { Button } from '../forms';
 import { Modal } from '../Modal';
 import { Spinner } from '../Spinner';
 
 const ReleaseNotesContent = lazy(() => import('./ReleaseNotesContent'));
-
-const releaseNotes = (
-  isHosted() ? hostedReleaseNotes : selfHostedReleaseNotes
-).trim();
-
-const releaseNotesHash = releaseNotes ? sha256(releaseNotes) : '';
 
 interface Props {
   blocked: boolean;
@@ -39,27 +29,13 @@ interface Props {
 export function ReleaseNotesModal({ blocked }: Props) {
   const [t] = useTranslation();
 
-  const companyUsers = useCompanyUsers();
-  const reactSettings = useAtomValue(reactSettingsAtom);
   const saveReactSettings = useSaveReactSettings();
+  const hasUnseenReleaseNotes = useHasUnseenReleaseNotes();
 
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const [isClosed, setIsClosed] = useState<boolean>(false);
 
-  const isSeen =
-    reactSettings?.preferences?.release_notes_seen === releaseNotesHash ||
-    Object.values(companyUsers).some(
-      (companyUser) =>
-        companyUser.react_settings?.preferences?.release_notes_seen ===
-        releaseNotesHash
-    );
-
-  const canOpen =
-    Boolean(releaseNotes) &&
-    reactSettings !== null &&
-    !isSeen &&
-    !isClosed &&
-    !blocked;
+  const canOpen = hasUnseenReleaseNotes && !isClosed && !blocked;
 
   const handleClose = () => {
     setIsOpen(false);

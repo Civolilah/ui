@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { isFeedbackSliderVisible } from '$app/components/Feedback';
 import { isHosted } from '../helpers';
 import { useCurrentUser } from './useCurrentUser';
+import { useHasUnseenReleaseNotes } from './useHasUnseenReleaseNotes';
 import { reactSettingsAtom, useSaveReactSettings } from './useReactSettings';
 
 dayjs.extend(utc);
@@ -17,6 +18,7 @@ export function useOpenFeedbackSlider() {
   // do-not-ask-again opt-out for users whose preferences haven't loaded yet.
   const reactSettings = useAtomValue(reactSettingsAtom);
   const save = useSaveReactSettings();
+  const hasUnseenReleaseNotes = useHasUnseenReleaseNotes();
 
   const setIsFeedbackSliderVisible = useSetAtom(isFeedbackSliderVisible);
 
@@ -46,6 +48,8 @@ export function useOpenFeedbackSlider() {
       import.meta.env.VITE_DISABLE_FEEDBACK_FEATURE === 'true';
 
     if (!isHosted() || isFeedbackFeatureDisabled) return;
+
+    if (hasUnseenReleaseNotes) return;
 
     // Bail until hydration. Anything else risks showing the slider to a
     // user who already opted out.
@@ -83,5 +87,5 @@ export function useOpenFeedbackSlider() {
         setIsFeedbackSliderVisible(true);
       }, 1000);
     }
-  }, [save, setIsFeedbackSliderVisible]);
+  }, [hasUnseenReleaseNotes, save, setIsFeedbackSliderVisible]);
 }

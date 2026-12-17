@@ -124,6 +124,8 @@ export function App() {
   const isUserDetailsModalVisible =
     requiresUserDetails && !isUserDetailsModalDismissed;
 
+  const isDocuNinjaPage = location.pathname.startsWith('/docuninja');
+
   const resolvedLanguage = company
     ? resolveLanguage(
         user?.language_id && user.language_id.length > 0
@@ -337,7 +339,9 @@ export function App() {
 
       <ReleaseNotesModal
         blocked={
-          isUserDetailsModalVisible || (isCompanyEditModalOpened && isOwner)
+          isDocuNinjaPage ||
+          isUserDetailsModalVisible ||
+          (isCompanyEditModalOpened && isOwner)
         }
       />
 
