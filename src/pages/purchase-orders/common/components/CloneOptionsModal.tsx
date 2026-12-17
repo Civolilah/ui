@@ -107,6 +107,7 @@ export function CloneOptionsModal({ purchaseOrder, dropdown }: Props) {
       po_number: purchaseOrder.number,
       design_id: company.settings.invoice_design_id,
       client: undefined,
+      location_id: '',
     });
 
     setIsModalVisible(false);
@@ -136,6 +137,7 @@ export function CloneOptionsModal({ purchaseOrder, dropdown }: Props) {
       po_number: purchaseOrder.number,
       design_id: company.settings.quote_design_id,
       client: undefined,
+      location_id: '',
     });
 
     setIsModalVisible(false);
@@ -165,6 +167,7 @@ export function CloneOptionsModal({ purchaseOrder, dropdown }: Props) {
       po_number: purchaseOrder.number,
       design_id: company.settings.invoice_design_id,
       client: undefined,
+      location_id: '',
     });
 
     setIsModalVisible(false);
@@ -194,6 +197,7 @@ export function CloneOptionsModal({ purchaseOrder, dropdown }: Props) {
       po_number: purchaseOrder.number,
       design_id: company.settings.credit_design_id,
       client: undefined,
+      location_id: '',
     });
 
     setIsModalVisible(false);

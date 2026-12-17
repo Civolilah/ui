@@ -52,6 +52,11 @@ export default function Create() {
     handleLineItemPropertyChange,
   } = usePurchaseOrderUtilities({ purchaseOrder, setPurchaseOrder });
 
+  const handleVendorChange = (vendorId: string) => {
+    handleChange('vendor_id', vendorId);
+    handleChange('location_id', '');
+  };
+
   const handleContactCanSignChange = (id: string, checked: boolean) => {
     if (!purchaseOrder) {
       return;
@@ -115,8 +120,9 @@ export default function Create() {
         >
           <VendorSelector
             resource={purchaseOrder}
-            onChange={(id) => handleChange('vendor_id', id)}
-            onClearButtonClick={() => handleChange('vendor_id', '')}
+            onChange={handleVendorChange}
+            onClearButtonClick={() => handleVendorChange('')}
+            onLocationChange={(id) => handleChange('location_id', id)}
             onContactCheckboxChange={(id, checked) =>
               purchaseOrder &&
               handleInvitationChange(purchaseOrder, id, checked)

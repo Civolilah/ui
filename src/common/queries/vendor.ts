@@ -25,7 +25,7 @@ interface VendorParams {
 
 export function useVendorQuery(params: VendorParams) {
   return useQuery<Vendor>({
-    queryKey: ['/api/v1/vendors', params.id],
+    queryKey: ['/api/v1/vendors', params.id, 'locations'],
 
     queryFn: () =>
       request(

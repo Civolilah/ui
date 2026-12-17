@@ -17,12 +17,13 @@ export function useVendorResolver() {
 
   const find = (id: string) => {
     return queryClient.fetchQuery({
-      queryKey: ['/api/v1/vendors', id],
+      queryKey: ['/api/v1/vendors', id, 'locations'],
 
       queryFn: () =>
-        request('GET', endpoint('/api/v1/vendors/:id', { id })).then(
-          (response) => response.data.data
-        ),
+        request(
+          'GET',
+          endpoint('/api/v1/vendors/:id?include=locations', { id })
+        ).then((response) => response.data.data),
 
       staleTime: Infinity,
     });
