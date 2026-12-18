@@ -1,5 +1,13 @@
+import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { login } from './helpers';
+
+const invalidateProducts = (page: Page) =>
+  page.evaluate(() =>
+    window.dispatchEvent(
+      new CustomEvent('refetch', { detail: { property: ['products'] } })
+    )
+  );
 
 const products = [
   {
@@ -170,12 +178,7 @@ test('two invalidations while the product selector closes', async ({
   const line = page.locator('#line-item-0');
   const input = line.locator('input[data-cy="comboboxInput"]');
   const options = line.locator('[data-combobox-element-id]');
-  const invalidate = () =>
-    page.evaluate(() =>
-      window.dispatchEvent(
-        new CustomEvent('refetch', { detail: { property: ['products'] } })
-      )
-    );
+  const invalidate = () => invalidateProducts(page);
   await input.click();
   await expect(options).toHaveCount(2);
   await input.fill('B-LAMP');
@@ -282,9 +285,12 @@ for (const timing of ['waiting', 'settled'] as const) {
         release = resolve;
       });
       let filtered = 0;
+      let trackQueries = false;
+      const queries: string[] = [];
       await page.route('**/api/v1/products?**', async (route) => {
         const term =
           new URL(route.request().url()).searchParams.get('filter') || '';
+        if (trackQueries) queries.push(term);
         if (term === 'A-LAMP') {
           filtered++;
           await hold;
@@ -311,6 +317,8 @@ for (const timing of ['waiting', 'settled'] as const) {
       await expect(cost).toHaveValue('10');
       await cost.fill('43');
       await notes.fill('Negotiated');
+      await invalidateProducts(page);
+      trackQueries = true;
       await input.click();
       await expect(cost).toHaveValue('43');
       await expect(notes).toHaveValue('Negotiated');
@@ -321,6 +329,7 @@ for (const timing of ['waiting', 'settled'] as const) {
       );
       release();
       await response;
+      expect(queries).toEqual(['A-LAMP']);
       await expect(options).toHaveCount(1);
       if (timing === 'settled') await input.press('ArrowDown');
       await input.press('Enter');
@@ -331,3 +340,80 @@ for (const timing of ['waiting', 'settled'] as const) {
     }
   );
 }
+
+test('negotiated price survives trailing space and backspace before confirming the same key', async ({
+  page,
+}) => {
+  await page.route('**/api/v1/products?**', async (route) => {
+    const term =
+      new URL(route.request().url()).searchParams.get('filter') || '';
+    await route.fulfill({
+      json: { data: products.filter((p) => p.product_key.includes(term)) },
+    });
+  });
+  await login(page);
+  await page.goto('/invoices/create');
+  await page
+    .getByRole('button', { name: 'Add Item', exact: true })
+    .first()
+    .click();
+  const line = page.locator('#line-item-0');
+  const input = line.locator('input[data-cy="comboboxInput"]');
+  const options = line.locator('[data-combobox-element-id]');
+  const cost = line.locator('#cost');
+  const notes = line.locator('#notes');
+  await input.click();
+  await expect(options).toHaveCount(2);
+  await options.first().click();
+  await expect(input).toHaveValue('A-LAMP');
+  await cost.fill('43');
+  await notes.fill('Negotiated');
+
+  await input.click();
+  await expect(options).toHaveCount(1);
+  await input.fill('A-LAMP ');
+  await input.press('Backspace');
+  await expect(input).toHaveValue('A-LAMP');
+  await expect(options).toHaveCount(1);
+  await input.press('ArrowDown');
+  await input.press('Enter');
+  await expect(options).toHaveCount(0);
+  await expect(input).toHaveValue('A-LAMP');
+  await expect(cost).toHaveValue('43');
+  await expect(notes).toHaveValue('Negotiated');
+});
+
+test('clearing an uncommitted product search resets the remote filter', async ({
+  page,
+}) => {
+  const queries: string[] = [];
+  await page.route('**/api/v1/products?**', async (route) => {
+    const term =
+      new URL(route.request().url()).searchParams.get('filter') || '';
+    queries.push(term);
+    await route.fulfill({
+      json: { data: products.filter((p) => p.product_key.includes(term)) },
+    });
+  });
+  await login(page);
+  await page.goto('/invoices/create');
+  await page
+    .getByRole('button', { name: 'Add Item', exact: true })
+    .first()
+    .click();
+  const line = page.locator('#line-item-0');
+  const input = line.locator('input[data-cy="comboboxInput"]');
+  const options = line.locator('[data-combobox-element-id]');
+  await input.click();
+  await expect(options).toHaveCount(2);
+  await input.fill('B-LAMP');
+  await expect(options).toHaveCount(1);
+
+  queries.length = 0;
+  await input.locator('..').getByRole('button').click();
+  await expect(input).toHaveValue('');
+  await invalidateProducts(page);
+  await input.click();
+  await expect(options).toHaveCount(2);
+  expect(queries).toEqual(['']);
+});

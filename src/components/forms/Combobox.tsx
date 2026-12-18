@@ -290,7 +290,7 @@ export function Combobox<T = any>({
 
       return;
     }
-  }, [entries, searching]);
+  }, [entries, searching, remoteSearch ? inputValue : null]);
 
   const renderSearchStatus = () => {
     if (isPaused && !waitingForSearch)
@@ -340,12 +340,13 @@ export function Combobox<T = any>({
     }
 
     setSelectedOption(option);
-    setInputValue(option.label);
     onChange(option);
 
     if (clearInputAfterSelection) {
       resetInput('');
       setSelectedOption(null);
+    } else {
+      resetInput(option.label);
     }
   };
 
@@ -519,7 +520,7 @@ export function Combobox<T = any>({
 
                   setIsOpen(false);
 
-                  setInputValue('');
+                  resetInput('');
 
                   if (inputRef && inputRef.current) {
                     inputRef.current.value = '';
@@ -1182,7 +1183,10 @@ export function ComboboxAsync<T = any>({
 
       currentUrl.searchParams.set('status', 'active');
 
-      currentUrl.searchParams.set('filter', '');
+      currentUrl.searchParams.set(
+        'filter',
+        isProduct ? String(inputOptions.value ?? '').trim() : ''
+      );
 
       return currentUrl.href;
     });
