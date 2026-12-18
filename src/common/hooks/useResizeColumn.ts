@@ -1,26 +1,58 @@
-import { useAtom } from 'jotai';
-import { atomWithStorage } from 'jotai/utils';
+import { useAtomValue, useSetAtom } from 'jotai';
+import { atomWithStorage, selectAtom } from 'jotai/utils';
 import { get } from 'lodash';
 import React, {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from 'react';
+
+const NARROW_COLUMN_WIDTH = 50;
 
 export const currentWidthAtom = atomWithStorage<Record<string, number>>(
   'columnWidths',
   {}
 );
 
+const resolveWidthVariable = (resizable: string) => {
+  return `--column-width-${resizable.replace(/[^\w-]/g, '-')}`;
+};
+
+const resolveCellVariable = (resizable: string) => {
+  return `--cell-max-width-${resizable.replace(/[^\w-]/g, '-')}`;
+};
+
+export const resolveCellMaxWidth = (resizable: string | undefined) => {
+  return resizable ? `var(${resolveCellVariable(resizable)})` : undefined;
+};
+
 export function useResizeColumn(resizable: string | undefined) {
   const thRef = useRef<HTMLTableCellElement>(null);
+  const frameRef = useRef<number>(0);
+  const draggedWidthRef = useRef<number | null>(null);
 
   const [isResizing, setIsResizing] = useState(false);
+  const [isNarrow, setIsNarrow] = useState<boolean>(false);
   const [startX, setStartX] = useState<number>(0);
   const [startWidth, setStartWidth] = useState<number>(0);
-  const [widths, setWidths] = useAtom(currentWidthAtom);
+
+  const columnWidthAtom = useMemo(
+    () =>
+      selectAtom(currentWidthAtom, (widths) =>
+        resizable ? get(widths, resizable, -1) : -1
+      ),
+    [resizable]
+  );
+
+  const currentWidth = useAtomValue(columnWidthAtom);
+  const setWidths = useSetAtom(currentWidthAtom);
+
+  const columnWidth = resizable
+    ? `var(${resolveWidthVariable(resizable)})`
+    : undefined;
 
   const inResizeZone = useCallback(
     (event: MouseEvent | React.MouseEvent) => {
@@ -34,13 +66,29 @@ export function useResizeColumn(resizable: string | undefined) {
     [thRef]
   );
 
-  const currentWidth = useMemo(() => {
-    if (resizable) {
-      return get(widths, resizable, -1);
-    }
+  const applyWidth = useCallback(
+    (width: number) => {
+      const thead = thRef.current?.closest('thead');
+      const table = thRef.current?.closest('table');
 
-    return -1;
-  }, [widths, resizable]);
+      if (!resizable || !thead || !table) return;
+
+      if (width === -1) {
+        thead.style.removeProperty(resolveWidthVariable(resizable));
+        table.style.removeProperty(resolveCellVariable(resizable));
+      } else {
+        thead.style.setProperty(resolveWidthVariable(resizable), `${width}px`);
+        table.style.setProperty(resolveCellVariable(resizable), '0px');
+      }
+
+      setIsNarrow(width !== -1 && width < NARROW_COLUMN_WIDTH);
+    },
+    [resizable]
+  );
+
+  useLayoutEffect(() => {
+    applyWidth(currentWidth);
+  }, [applyWidth, currentWidth]);
 
   const setCurrentWidth = useCallback(
     (width: number) => {
@@ -73,19 +121,18 @@ export function useResizeColumn(resizable: string | undefined) {
   );
 
   const handleMouseMove = useCallback(
-    (e: MouseEvent | React.MouseEvent) => {
-      if (!isResizing || !thRef.current || currentWidth === null) return;
-
+    (e: MouseEvent) => {
       const dx = e.clientX - startX;
       const newWidth = startWidth + dx - 45; // Safe offset for snapping to the right when starting the drag
 
       if (newWidth >= 1) {
-        setCurrentWidth(newWidth);
+        draggedWidthRef.current = newWidth;
 
-        thRef.current.style.width = `${newWidth}px`;
+        cancelAnimationFrame(frameRef.current);
+        frameRef.current = requestAnimationFrame(() => applyWidth(newWidth));
       }
     },
-    [isResizing, startX, startWidth, currentWidth, setCurrentWidth]
+    [startX, startWidth, applyWidth]
   );
 
   const handleMouseUp = useCallback(() => {
@@ -95,7 +142,16 @@ export function useResizeColumn(resizable: string | undefined) {
     if (table) {
       table.style.userSelect = '';
     }
-  }, []);
+
+    cancelAnimationFrame(frameRef.current);
+
+    if (draggedWidthRef.current !== null) {
+      applyWidth(draggedWidthRef.current);
+      setCurrentWidth(draggedWidthRef.current);
+
+      draggedWidthRef.current = null;
+    }
+  }, [applyWidth, setCurrentWidth]);
 
   useEffect(() => {
     if (!isResizing) return;
@@ -127,9 +183,6 @@ export function useResizeColumn(resizable: string | undefined) {
 
       if (resizable && thWidth && clickPosition > thWidth - borderThreshold) {
         setCurrentWidth(-1);
-        if (thRef.current) {
-          thRef.current.style.width = `auto`;
-        }
       }
     },
     [resizable, setCurrentWidth]
@@ -137,13 +190,13 @@ export function useResizeColumn(resizable: string | undefined) {
 
   return {
     thRef,
-    currentWidth,
+    columnWidth,
     handleMouseDown,
-    handleMouseMove,
     handleMouseUp,
     handleDoubleClick,
     setCurrentWidth,
     isResizing,
+    isNarrow,
     inResizeZone,
   };
 }

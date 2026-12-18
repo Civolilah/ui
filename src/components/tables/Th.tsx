@@ -57,11 +57,11 @@ export function Th$(props: Props) {
 
   const {
     thRef,
-    currentWidth,
+    columnWidth,
     handleMouseDown,
     handleDoubleClick,
-    handleMouseMove,
     isResizing,
+    isNarrow,
   } = useResizeColumn(props.resizable);
 
   const [order, setOrder] = useState<'asc' | 'desc'>('desc');
@@ -84,7 +84,7 @@ export function Th$(props: Props) {
       style={{
         color: props.textColor || colors.$17,
         borderColor: colors.$20,
-        width: currentWidth,
+        width: columnWidth,
         ...props.style,
       }}
       onMouseDown={handleMouseDown}
@@ -100,7 +100,6 @@ export function Th$(props: Props) {
           'cursor-pointer': props.onClick,
         }
       )}
-      onMouseMove={handleMouseMove}
       onClick={props.onClick}
     >
       <div
@@ -115,9 +114,7 @@ export function Th$(props: Props) {
           <div
             className="flex items-center space-x-1 overflow-hidden whitespace-nowrap text-ellipsis cursor-pointer"
             onClick={handleClick}
-            style={{
-              width: currentWidth !== -1 ? currentWidth : 'auto',
-            }}
+            style={{ width: columnWidth }}
           >
             <span className="overflow-hidden whitespace-nowrap text-ellipsis">
               {props.children}
@@ -125,7 +122,7 @@ export function Th$(props: Props) {
 
             <div
               className={classNames('flex items-center bg-opacity-25', {
-                hidden: currentWidth === -1 ? false : currentWidth < 50,
+                hidden: isNarrow,
               })}
             >
               {props.useOnlyCurrentSortDirectionIcon ? (

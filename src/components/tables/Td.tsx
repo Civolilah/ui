@@ -1,6 +1,5 @@
 import classNames from 'classnames';
-import { useAtom } from 'jotai';
-import React, { useEffect } from 'react';
+import React from 'react';
 import { CSSProperties } from 'styled-components';
 import { useColorScheme } from '$app/common/colors';
 import { useAccentColor } from '$app/common/hooks/useAccentColor';
@@ -9,7 +8,7 @@ import {
   isColorLight,
   useAdjustColorDarkness,
 } from '$app/common/hooks/useAdjustColorDarkness';
-import { currentWidthAtom } from '$app/common/hooks/useResizeColumn';
+import { resolveCellMaxWidth } from '$app/common/hooks/useResizeColumn';
 import CommonProps from '../../common/interfaces/common-props.interface';
 
 interface Props extends CommonProps {
@@ -45,18 +44,6 @@ interface HtmlTdProps extends Props {
 }
 
 function HtmlTd(props: HtmlTdProps) {
-  const [currentWidths] = useAtom(currentWidthAtom);
-
-  const tdRef = React.useRef<HTMLTableCellElement>(null);
-
-  useEffect(() => {
-    if (tdRef.current) {
-      const cw = currentWidths[props.resizable as unknown as number] ?? -1;
-
-      tdRef.current.style.maxWidth = `${cw}px`;
-    }
-  }, [currentWidths]);
-
   return (
     <td
       width={props.width}
@@ -71,9 +58,9 @@ function HtmlTd(props: HtmlTdProps) {
       )}
       style={{
         color: props.color,
+        maxWidth: resolveCellMaxWidth(props.resizable),
         ...props.style,
       }}
-      ref={tdRef}
     >
       {props.children}
     </td>
