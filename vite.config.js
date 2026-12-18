@@ -24,6 +24,7 @@ export default defineConfig(({ command, mode }) => {
           mode === 'testing'
             ? {
                 app: 'index.html',
+                combobox: 'tests/e2e/fixtures/combobox/index.html',
                 dateRangePicker:
                   'tests/e2e/fixtures/date-range-picker/index.html',
                 verificationInput:
