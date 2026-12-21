@@ -14,10 +14,11 @@ const TurnstileComponent =
   (Turnstile as { default?: typeof Turnstile }).default ?? Turnstile;
 
 interface Props {
-  onVerified: (token: string) => void;
+  onVerified: (token: string, preClearanceObtained: boolean) => void;
+  onError?: () => void;
 }
 export function TurnstileWidget(props: Props) {
-  const { onVerified } = props;
+  const { onVerified, onError } = props;
 
   const siteKey = import.meta.env.VITE_CLOUDFLARE_SITE_ID;
 
@@ -25,7 +26,10 @@ export function TurnstileWidget(props: Props) {
     <TurnstileComponent
       appearance="interaction-only"
       sitekey={siteKey}
-      onVerify={(token) => onVerified(token)}
+      onSuccess={(token, preClearanceObtained) =>
+        onVerified(token, preClearanceObtained)
+      }
+      onError={onError}
     />
   );
 }

@@ -10,7 +10,7 @@
 
 import { AxiosError } from 'axios';
 import classNames from 'classnames';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useColorScheme } from '$app/common/colors';
 import {
@@ -38,6 +38,7 @@ import { HostedLinks } from './components/HostedLinks';
 import { OidcSignIn } from './components/OidcSignIn';
 import { OrDivider } from './components/OrDivider';
 import { SignInProviders } from './components/SignInProviders';
+import { TurnstileWidget } from './components/TurnstileWidget';
 
 type Step = 'email' | 'credentials';
 
@@ -62,6 +63,9 @@ export function Login() {
 
   const [isDisable2faModalOpen, setIsDisable2faModalOpen] =
     useState<boolean>(false);
+  const [isChallengeVisible, setIsChallengeVisible] = useState<boolean>(false);
+
+  const formRef = useRef<HTMLFormElement>(null);
 
   const login = useLogin();
   const loginPrecheck = useLoginPrecheck();
@@ -82,6 +86,8 @@ export function Login() {
   }, [methods, isWebAuthnSupported]);
 
   const showSecret = isSelfHosted() && secretRequired;
+
+  const isLoginDisabled = isFormBusy || isChallengeVisible;
 
   const handleContinue = () => {
     setMessage(undefined);
@@ -117,7 +123,7 @@ export function Login() {
       .finally(() => setIsFormBusy(false));
   };
 
-  const handleLogin = (form: HTMLFormElement) => {
+  const handleLogin = (form: HTMLFormElement, isChallengePassed: boolean) => {
     const formData = new FormData(form);
 
     setMessage(undefined);
@@ -127,13 +133,19 @@ export function Login() {
     const secret = formData.get('secret') as string;
 
     request('POST', endpoint('/api/v1/login'), Object.fromEntries(formData), {
+      withCredentials: isChallengePassed,
       ...(secret && {
         headers: { 'X-API-SECRET': secret },
       }),
     })
       .then((response) => login(response))
       .catch((error: AxiosError<GenericValidationBag<LoginValidation>>) => {
-        if (error.response?.status === 422) {
+        const isChallenged = isHosted() && !error.response;
+
+        if (isChallenged && !isChallengePassed) {
+          toast.dismiss();
+          setIsChallengeVisible(true);
+        } else if (error.response?.status === 422) {
           setErrors(error.response.data.errors);
 
           if (error.response.data.message) {
@@ -148,6 +160,24 @@ export function Login() {
         }
       })
       .finally(() => setIsFormBusy(false));
+  };
+
+  const handleChallengeError = () => {
+    setIsChallengeVisible(false);
+    setMessage(t('error_refresh_page') as string);
+  };
+
+  const handleChallengeVerified = (preClearanceObtained: boolean) => {
+    if (!preClearanceObtained) {
+      handleChallengeError();
+      return;
+    }
+
+    setIsChallengeVisible(false);
+
+    if (formRef.current) {
+      handleLogin(formRef.current, true);
+    }
   };
 
   const handlePasskeyLogin = async () => {
@@ -227,6 +257,7 @@ export function Login() {
     setMethods([]);
     setSecretRequired(false);
     setConfirmedEmail('');
+    setIsChallengeVisible(false);
     setStep('email');
   };
 
@@ -244,13 +275,14 @@ export function Login() {
           </h2>
 
           <form
+            ref={formRef}
             onSubmit={(e) => {
               e.preventDefault();
 
               if (isEmailStep) {
                 handleContinue();
               } else {
-                handleLogin(e.currentTarget);
+                handleLogin(e.currentTarget, false);
               }
             }}
             className="my-6 space-y-4"
@@ -383,8 +415,23 @@ export function Login() {
 
             <ErrorMessage className="mt-4">{message}</ErrorMessage>
 
+            {isChallengeVisible && (
+              <div className="flex justify-center">
+                <TurnstileWidget
+                  onVerified={(_, preClearanceObtained) =>
+                    handleChallengeVerified(preClearanceObtained)
+                  }
+                  onError={handleChallengeError}
+                />
+              </div>
+            )}
+
             {(isEmailStep || showPassword) && (
-              <Button disabled={isFormBusy} className="mt-4" variant="block">
+              <Button
+                disabled={isLoginDisabled}
+                className="mt-4"
+                variant="block"
+              >
                 {isEmailStep ? t('continue') : t('login')}
               </Button>
             )}
@@ -396,7 +443,7 @@ export function Login() {
                 <Button
                   behavior="button"
                   type={showPassword ? 'secondary' : 'primary'}
-                  disabled={isFormBusy}
+                  disabled={isLoginDisabled}
                   variant="block"
                   onClick={handlePasskeyLogin}
                 >
