@@ -185,6 +185,7 @@ export default function Tasks() {
           { column: 'created_at', queryParameterKey: 'created_between' },
         ]}
         enableSavingLatestDataForNavigation
+        savedViewsTable="task"
       />
 
       {!disableNavigation('task', taskSlider) && <TaskSlider />}

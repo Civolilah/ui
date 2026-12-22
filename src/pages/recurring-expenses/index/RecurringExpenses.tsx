@@ -149,6 +149,7 @@ export default function RecurringExpenses() {
           { column: 'created_at', queryParameterKey: 'created_between' },
         ]}
         enableSavingLatestDataForNavigation
+        savedViewsTable="recurringExpense"
         onTableRowClick={(recurringExpense) => {
           setSliderRecurringExpenseId(recurringExpense.id);
           setRecurringExpenseSliderVisibility(true);

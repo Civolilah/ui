@@ -236,6 +236,7 @@ export default function Transactions() {
             { column: 'created_at', queryParameterKey: 'created_between' },
           ]}
           enableSavingLatestDataForNavigation
+          savedViewsTable="transaction"
         />
       </Default>
     </>

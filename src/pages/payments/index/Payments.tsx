@@ -189,6 +189,7 @@ export default function Payments() {
           },
         ]}
         enableSavingLatestDataForNavigation
+        savedViewsTable="payment"
       />
 
       {!disableNavigation('payment', paymentSlider) && <PaymentSlider />}

@@ -200,6 +200,7 @@ export default function Invoices() {
           (verifactuEnabled && invoice.status_id === InvoiceStatus.Draft)
         }
         enableSavingLatestDataForNavigation
+        savedViewsTable="invoice"
       />
 
       {!disableNavigation('invoice', invoiceSlider) && <InvoiceSlider />}

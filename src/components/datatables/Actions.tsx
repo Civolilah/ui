@@ -67,6 +67,7 @@ interface Props extends CommonProps {
   withoutStatusFilter?: boolean;
   customFilter: string[] | undefined;
   beforeFilterInput?: ReactNode;
+  dropdownsKey?: number;
 }
 
 export const ResetButton = styled.button`
@@ -439,6 +440,7 @@ export function Actions(props: Props) {
           props.defaultOptions &&
           !props.withoutStatusFilter && (
             <SelectWithApplyButton
+              key={props.dropdownsKey}
               styles={customStyles}
               defaultValue={props.defaultOptions}
               onChange={onStatusChange}
@@ -459,7 +461,7 @@ export function Actions(props: Props) {
             props.customFilterPlaceholder &&
             props.defaultCustomFilterOptions && (
               <SelectWithApplyButton
-                key={index}
+                key={`${index}-${props.dropdownsKey}`}
                 styles={customStyles}
                 defaultValue={props.defaultCustomFilterOptions.filter(
                   (value) => (value.dropdownKey ?? '0') === dropDownKey

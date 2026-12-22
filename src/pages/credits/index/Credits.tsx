@@ -164,6 +164,7 @@ export default function Credits() {
         }}
         enableSavingFilterPreference
         enableSavingLatestDataForNavigation
+        savedViewsTable="credit"
       />
 
       {!disableNavigation('credit', creditSlider) && <CreditSlider />}

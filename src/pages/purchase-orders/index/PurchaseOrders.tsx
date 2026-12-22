@@ -174,6 +174,7 @@ export default function PurchaseOrders() {
         }}
         enableSavingFilterPreference
         enableSavingLatestDataForNavigation
+        savedViewsTable="purchaseOrder"
       />
 
       {!disableNavigation('purchase_order', purchaseOrderSlider) && (

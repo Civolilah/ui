@@ -164,6 +164,7 @@ export default function Expenses() {
           { column: 'created_at', queryParameterKey: 'created_between' },
         ]}
         enableSavingLatestDataForNavigation
+        savedViewsTable="expense"
         onTableRowClick={(expense) => {
           setSliderExpenseId(expense.id);
           setExpenseSliderVisibility(true);

@@ -9,7 +9,7 @@
  */
 
 import classNames from 'classnames';
-import React, { ReactNode, useCallback, useState } from 'react';
+import React, { ReactNode, useCallback, useEffect, useState } from 'react';
 import styled from 'styled-components';
 import { useColorScheme } from '$app/common/colors';
 import { useResizeColumn } from '$app/common/hooks/useResizeColumn';
@@ -36,6 +36,7 @@ interface Props extends CommonProps {
   ascIcon?: ReactNode;
   withoutHorizontalPadding?: boolean;
   sortKey?: string;
+  sortOrder?: 'asc' | 'desc';
 }
 
 const defaultProps: Props = {
@@ -77,6 +78,12 @@ export function Th$(props: Props) {
       });
     }
   }, [order, props.onColumnClick, props.id, props.sortKey]);
+
+  useEffect(() => {
+    if (props.isCurrentlyUsed && props.sortOrder) {
+      setOrder(props.sortOrder);
+    }
+  }, [props.isCurrentlyUsed, props.sortOrder]);
 
   return (
     <th

@@ -34,6 +34,7 @@ import {
 } from '../constants/keyboard-shortcuts';
 import { endpoint } from '../helpers';
 import { request } from '../helpers/request';
+import { SavedView } from '../interfaces/saved-view';
 import type { User } from '../interfaces/user';
 import { useCurrentUser } from './useCurrentUser';
 
@@ -115,6 +116,7 @@ export interface ReactSettings {
   dashboard_fields?: string[];
   hidden_dashboard_cards?: string[];
   show_advanced_invoice_editor?: boolean;
+  saved_views?: Record<ReactTableColumns, SavedView[]>;
 }
 
 export type ReactTableColumns =

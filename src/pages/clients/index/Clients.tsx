@@ -164,6 +164,7 @@ export default function Clients() {
           { column: 'created_at', queryParameterKey: 'created_between' },
         ]}
         enableSavingLatestDataForNavigation
+        savedViewsTable="client"
       />
 
       {!disableNavigation('client', clientSlider) && <ClientSlider />}

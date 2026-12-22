@@ -213,6 +213,7 @@ export default function Projects() {
           { column: 'created_at', queryParameterKey: 'created_between' },
         ]}
         enableSavingLatestDataForNavigation
+        savedViewsTable="project"
       />
 
       {!disableNavigation('project', projectSlider) && <ProjectSlider />}

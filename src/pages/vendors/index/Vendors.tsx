@@ -152,6 +152,7 @@ export default function Vendors() {
           { column: 'created_at', queryParameterKey: 'created_between' },
         ]}
         enableSavingLatestDataForNavigation
+        savedViewsTable="vendor"
       />
 
       {!disableNavigation('vendor', vendorSlider) && <VendorSlider />}

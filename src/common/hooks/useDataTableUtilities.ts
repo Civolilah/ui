@@ -22,8 +22,10 @@ interface Params {
   customFilters?: SelectOption[];
   defaultCustomFilterValues?: string[];
   customFilter?: string[] | undefined;
+  status: string[];
   withoutStoringPreferences?: boolean;
   withRecordScopedFilters?: boolean;
+  isSavedViewApplied?: boolean;
 }
 export function useDataTableUtilities(params: Params) {
   const options = useDataTableOptions();
@@ -36,8 +38,10 @@ export function useDataTableUtilities(params: Params) {
     defaultCustomFilterValues,
     apiEndpoint,
     customFilter,
+    status,
     withoutStoringPreferences,
     withRecordScopedFilters,
+    isSavedViewApplied,
   } = params;
 
   const getPreference = useDataTablePreference({ tableKey });
@@ -50,6 +54,10 @@ export function useDataTableUtilities(params: Params) {
   const scopedFilters = withRecordScopedFilters ? storedFilters : undefined;
 
   const getSelectedStatuses = (): string[] => {
+    if (isSavedViewApplied) {
+      return status;
+    }
+
     if (scopedFilters) {
       return scopedFilters.status?.length ? scopedFilters.status : ['active'];
     }
@@ -62,6 +70,12 @@ export function useDataTableUtilities(params: Params) {
   };
 
   const getSelectedCustomFilters = (): string[] => {
+    if (isSavedViewApplied) {
+      return customFilter?.length
+        ? customFilter
+        : (defaultCustomFilterValues ?? []);
+    }
+
     if (scopedFilters) {
       return scopedFilters.customFilter ?? [];
     }

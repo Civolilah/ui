@@ -176,6 +176,7 @@ export default function Quotes() {
         hideEditableOptions={!hasPermission('edit_quote')}
         enableSavingFilterPreference
         enableSavingLatestDataForNavigation
+        savedViewsTable="quote"
       />
 
       {!disableNavigation('quote', quoteSlider) && <QuoteSlider />}

@@ -191,6 +191,7 @@ export default function RecurringInvoices() {
           },
         ]}
         enableSavingLatestDataForNavigation
+        savedViewsTable="recurringInvoice"
       />
 
       {!disableNavigation('recurring_invoice', recurringInvoiceSlider) && (

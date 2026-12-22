@@ -153,6 +153,7 @@ export default function Products() {
           { column: 'created_at', queryParameterKey: 'created_between' },
         ]}
         enableSavingLatestDataForNavigation
+        savedViewsTable="product"
       />
 
       {!disableNavigation('product', productSlider) && <ProductSlider />}
