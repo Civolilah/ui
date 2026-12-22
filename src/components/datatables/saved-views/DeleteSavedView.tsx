@@ -9,29 +9,36 @@
  */
 
 import { useTranslation } from 'react-i18next';
+import { SavedView } from '$app/common/interfaces/saved-view';
 import { Button } from '$app/components/forms';
-import { Modal } from '$app/components/Modal';
+import { SavedViewLabel } from './SavedViewLabel';
 
 interface Props {
-  name: string;
-  onClose: () => void;
+  view: SavedView;
   onDelete: () => void;
+  onCancel: () => void;
 }
 
-export function DeleteSavedViewModal(props: Props) {
+export function DeleteSavedView(props: Props) {
   const [t] = useTranslation();
 
-  const { name, onClose, onDelete } = props;
+  const { view, onDelete, onCancel } = props;
 
   return (
-    <Modal title={t('delete_view')} text={name} visible onClose={onClose}>
-      <div className="flex flex-col space-y-6">
-        <span className="font-medium text-sm">{t('confirm_delete_view')}</span>
+    <>
+      <SavedViewLabel name={view.name} icon={view.icon} />
+
+      <span>{t('confirm_delete_view')}</span>
+
+      <div className="flex justify-end space-x-2">
+        <Button behavior="button" type="secondary" onClick={onCancel}>
+          {t('cancel')}
+        </Button>
 
         <Button behavior="button" onClick={onDelete}>
           {t('delete')}
         </Button>
       </div>
-    </Modal>
+    </>
   );
 }

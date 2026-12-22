@@ -15,17 +15,18 @@ import { useColorScheme } from '$app/common/colors';
 import { Tooltip } from '$app/components/Tooltip';
 
 const StyledButton = styled.button`
-  border-color: ${({ theme }) => theme.borderColor};
+  color: ${({ theme }) => theme.color};
 
   &:hover {
-    background-color: ${({ theme }) => theme.hoverColor};
+    color: ${({ theme }) => theme.hoverColor};
+    background-color: ${({ theme }) => theme.hoverBackgroundColor};
   }
 `;
 
 interface Props {
   label: string;
-  className?: string;
-  disabled?: boolean;
+  hoverColor?: string;
+  disabled: boolean;
   children: ReactNode;
   onClick: () => void;
 }
@@ -33,7 +34,7 @@ interface Props {
 export function SavedViewActionButton(props: Props) {
   const colors = useColorScheme();
 
-  const { label, className, disabled, children, onClick } = props;
+  const { label, hoverColor, disabled, children, onClick } = props;
 
   return (
     <Tooltip
@@ -48,10 +49,14 @@ export function SavedViewActionButton(props: Props) {
         type="button"
         aria-label={label}
         className={classNames(
-          'flex items-center justify-center rounded-md disabled:cursor-not-allowed disabled:opacity-50',
-          className ?? 'h-8 w-8'
+          'flex h-8 w-8 items-center justify-center rounded-md',
+          'disabled:cursor-not-allowed disabled:opacity-50'
         )}
-        theme={{ borderColor: colors.$24, hoverColor: colors.$20 }}
+        theme={{
+          color: colors.$16,
+          hoverColor: hoverColor ?? colors.$3,
+          hoverBackgroundColor: colors.$20,
+        }}
         disabled={disabled}
         onClick={onClick}
       >

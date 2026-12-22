@@ -11,13 +11,12 @@
 import { useTranslation } from 'react-i18next';
 import styled from 'styled-components';
 import { useColorScheme } from '$app/common/colors';
-import { getSavedViewIcon } from '$app/common/constants/saved-view-icons';
 import { SavedView } from '$app/common/interfaces/saved-view';
-import { Icon } from '$app/components/icons/Icon';
 import { Pencil } from '$app/components/icons/Pencil';
 import { Refresh } from '$app/components/icons/Refresh';
 import { Trash } from '$app/components/icons/Trash';
 import { SavedViewActionButton } from './SavedViewActionButton';
+import { SavedViewLabel } from './SavedViewLabel';
 
 const ApplyButton = styled.button`
   &:hover {
@@ -30,10 +29,9 @@ interface Props {
   isSaving: boolean;
   isUndoVisible: boolean;
   onApply: () => void;
-  onChangeIcon: () => void;
   onUpdate: () => void;
   onUndo: () => void;
-  onRename: () => void;
+  onEdit: () => void;
   onDelete: () => void;
 }
 
@@ -47,33 +45,24 @@ export function SavedViewRow(props: Props) {
     isSaving,
     isUndoVisible,
     onApply,
-    onChangeIcon,
     onUpdate,
     onUndo,
-    onRename,
+    onEdit,
     onDelete,
   } = props;
 
   return (
     <div
-      className="flex items-center gap-x-1 rounded-md border p-1"
+      className="flex items-center gap-x-1 border-b p-1.5 last:border-b-0"
       style={{ borderColor: colors.$24 }}
     >
-      <SavedViewActionButton
-        label={t('choose_icon')}
-        disabled={isSaving}
-        onClick={onChangeIcon}
-      >
-        <Icon element={getSavedViewIcon(view.icon)} color={colors.$3} />
-      </SavedViewActionButton>
-
       <ApplyButton
         type="button"
-        className="min-w-0 flex-1 truncate rounded-md px-2 py-1.5 text-left"
+        className="min-w-0 flex-1 rounded-md p-1.5 text-left"
         theme={{ hoverColor: colors.$20 }}
         onClick={onApply}
       >
-        {view.name}
+        <SavedViewLabel name={view.name} icon={view.icon} />
       </ApplyButton>
 
       {isUndoVisible && (
@@ -92,23 +81,24 @@ export function SavedViewRow(props: Props) {
         disabled={isSaving}
         onClick={onUpdate}
       >
-        <Refresh size="1rem" color={colors.$3} />
+        <Refresh size="1rem" color="currentColor" />
       </SavedViewActionButton>
 
       <SavedViewActionButton
-        label={t('rename')}
+        label={t('edit')}
         disabled={isSaving}
-        onClick={onRename}
+        onClick={onEdit}
       >
-        <Pencil size="1rem" color="#2176FF" />
+        <Pencil size="1.1rem" color="currentColor" />
       </SavedViewActionButton>
 
       <SavedViewActionButton
-        label={t('delete_view')}
+        label={t('delete')}
+        hoverColor="#ef4444"
         disabled={isSaving}
         onClick={onDelete}
       >
-        <Trash size="1rem" color="#ef4444" />
+        <Trash size="1.1rem" color="currentColor" />
       </SavedViewActionButton>
     </div>
   );
