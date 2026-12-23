@@ -8,6 +8,7 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
+import classNames from 'classnames';
 import { useTranslation } from 'react-i18next';
 import { useColorScheme } from '$app/common/colors';
 import { SavedView } from '$app/common/interfaces/saved-view';
@@ -43,10 +44,14 @@ export function SavedViewsList(props: Props) {
     onCreate,
   } = props;
 
+  const isScrollable = savedViews.length > 6;
+
   return (
     <>
       <div
-        className="max-h-96 overflow-y-auto rounded-md border"
+        className={classNames('rounded-md border', {
+          'max-h-96 overflow-y-auto': isScrollable,
+        })}
         style={{ borderColor: colors.$24 }}
       >
         {savedViews.map((view) => (

@@ -137,6 +137,7 @@ export function SavedViews(props: Props) {
         size="small"
         visible={isModalVisible}
         onClose={setIsModalVisible}
+        overflowVisible
       >
         {step === 'list' && (
           <SavedViewsList

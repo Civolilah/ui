@@ -8,18 +8,21 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
+import classNames from 'classnames';
 import { useTranslation } from 'react-i18next';
+import { MdCheck, MdDelete, MdEdit, MdRefresh } from 'react-icons/md';
 import styled from 'styled-components';
 import { useColorScheme } from '$app/common/colors';
 import { SavedView } from '$app/common/interfaces/saved-view';
-import { Pencil } from '$app/components/icons/Pencil';
-import { Refresh } from '$app/components/icons/Refresh';
-import { Trash } from '$app/components/icons/Trash';
-import { SavedViewActionButton } from './SavedViewActionButton';
+import { Dropdown } from '$app/components/dropdown/Dropdown';
+import { DropdownElement } from '$app/components/dropdown/DropdownElement';
+import { Icon } from '$app/components/icons/Icon';
 import { SavedViewLabel } from './SavedViewLabel';
 
-const ApplyButton = styled.button`
-  &:hover {
+const RowActions = styled.div``;
+
+const Row = styled.div`
+  &:hover:not(:has(${RowActions}:hover)) {
     background-color: ${({ theme }) => theme.hoverColor};
   }
 `;
@@ -51,55 +54,65 @@ export function SavedViewRow(props: Props) {
     onDelete,
   } = props;
 
+  const handleClick = () => {
+    if (!isSaving) {
+      onEdit();
+    }
+  };
+
   return (
-    <div
-      className="flex items-center gap-x-1 border-b p-1.5 last:border-b-0"
-      style={{ borderColor: colors.$24 }}
-    >
-      <ApplyButton
-        type="button"
-        className="min-w-0 flex-1 rounded-md p-1.5 text-left"
-        theme={{ hoverColor: colors.$20 }}
-        onClick={onApply}
-      >
-        <SavedViewLabel name={view.name} icon={view.icon} />
-      </ApplyButton>
-
-      {isUndoVisible && (
-        <button
-          type="button"
-          className="px-2 underline disabled:cursor-not-allowed disabled:opacity-50"
-          disabled={isSaving}
-          onClick={onUndo}
-        >
-          {t('undo')}
-        </button>
+    <Row
+      className={classNames(
+        'flex items-center gap-x-3 border-b px-3 py-2 first:rounded-t-md last:rounded-b-md last:border-b-0',
+        { 'cursor-pointer': !isSaving }
       )}
+      style={{ borderColor: colors.$24 }}
+      theme={{ hoverColor: colors.$20 }}
+      onClick={handleClick}
+    >
+      <div className="min-w-0 flex-1">
+        <SavedViewLabel name={view.name} icon={view.icon} />
+      </div>
 
-      <SavedViewActionButton
-        label={t('update_view')}
-        disabled={isSaving}
-        onClick={onUpdate}
+      <RowActions
+        className="flex items-center gap-x-1"
+        onClick={(event) => event.stopPropagation()}
       >
-        <Refresh size="1rem" color="currentColor" />
-      </SavedViewActionButton>
+        {isUndoVisible && (
+          <button
+            type="button"
+            className="px-2 underline disabled:cursor-not-allowed disabled:opacity-50"
+            disabled={isSaving}
+            onClick={onUndo}
+          >
+            {t('undo')}
+          </button>
+        )}
 
-      <SavedViewActionButton
-        label={t('edit')}
-        disabled={isSaving}
-        onClick={onEdit}
-      >
-        <Pencil size="1.1rem" color="currentColor" />
-      </SavedViewActionButton>
+        <Dropdown label={t('actions')} variant="secondary" disabled={isSaving}>
+          <DropdownElement onClick={onApply} icon={<Icon element={MdCheck} />}>
+            {t('apply')}
+          </DropdownElement>
 
-      <SavedViewActionButton
-        label={t('delete')}
-        hoverColor="#ef4444"
-        disabled={isSaving}
-        onClick={onDelete}
-      >
-        <Trash size="1.1rem" color="currentColor" />
-      </SavedViewActionButton>
-    </div>
+          <DropdownElement onClick={onEdit} icon={<Icon element={MdEdit} />}>
+            {t('edit')}
+          </DropdownElement>
+
+          <DropdownElement
+            onClick={onUpdate}
+            icon={<Icon element={MdRefresh} />}
+          >
+            {t('update_view')}
+          </DropdownElement>
+
+          <DropdownElement
+            onClick={onDelete}
+            icon={<Icon element={MdDelete} />}
+          >
+            {t('delete')}
+          </DropdownElement>
+        </Dropdown>
+      </RowActions>
+    </Row>
   );
 }

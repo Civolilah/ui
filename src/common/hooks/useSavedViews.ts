@@ -25,7 +25,27 @@ export function useSavedViews(table: ReactTableColumns) {
 
   const [isSaving, setIsSaving] = useState<boolean>(false);
 
-  const savedViews = reactSettings.saved_views?.[table] ?? [];
+  const savedViews: SavedView[] = [
+    { id: '1', name: 'Unpaid invoices', icon: 'money' },
+    { id: '2', name: 'Overdue this month', icon: 'alarm' },
+    { id: '3', name: 'Drafts to send', icon: 'email' },
+    {
+      id: '4',
+      name: 'Large invoices from last quarter that need a follow-up call',
+      icon: 'star',
+    },
+    { id: '5', name: 'Everything' },
+  ].map((view) => ({
+    ...view,
+    snapshot: {
+      customFilter: [],
+      status: ['active'],
+      sort: 'id|desc',
+      dateRanges: [],
+      filterColumnsValues: {},
+      columns: reactSettings.react_table_columns?.[table] as string[],
+    },
+  }));
 
   const saveViews = (
     updatedViews: SavedView[],
