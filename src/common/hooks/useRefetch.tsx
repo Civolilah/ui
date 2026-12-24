@@ -9,6 +9,7 @@
  */
 
 import { useQueryClient } from '@tanstack/react-query';
+import { uniq } from 'lodash';
 
 export const keys = {
   invoices: {
@@ -348,9 +349,9 @@ export function getRefetchKeyByUrl(endpoint: string) {
  * @param endpoint string[]
  */
 export function refetchByUrl(endpoint: string[]) {
-  endpoint.map((url) => {
-    const key = getRefetchKeyByUrl(url);
+  const refetchKeys = uniq(endpoint.map((url) => getRefetchKeyByUrl(url)));
 
+  refetchKeys.forEach((key) => {
     if (key) {
       $refetch([key as keyof typeof keys]);
     }

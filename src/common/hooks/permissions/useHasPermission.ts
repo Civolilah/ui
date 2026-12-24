@@ -8,6 +8,7 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
+import { useCallback } from 'react';
 import { useCurrentCompanyUser } from '../useCurrentCompanyUser';
 import { useCurrentUser } from '../useCurrentUser';
 
@@ -80,33 +81,36 @@ export function useHasPermission() {
   const user = useCurrentCompanyUser();
   const currentUser = useCurrentUser();
 
-  return (permission: Permissions, resource?: PermissionResource | null) => {
-    const permissions = user?.permissions ?? '';
-    const [action] = permission.split('_');
+  return useCallback(
+    (permission: Permissions, resource?: PermissionResource | null) => {
+      const permissions = user?.permissions ?? '';
+      const [action] = permission.split('_');
 
-    const hasPermissionFlag = Boolean(
-      user?.is_admin ||
-        user?.is_owner ||
-        permissions.includes(permission) ||
-        (permissions.includes(`${action}_all`) &&
-          permission !== 'view_reports' &&
-          permission !== 'view_dashboard')
-    );
+      const hasPermissionFlag = Boolean(
+        user?.is_admin ||
+          user?.is_owner ||
+          permissions.includes(permission) ||
+          (permissions.includes(`${action}_all`) &&
+            permission !== 'view_reports' &&
+            permission !== 'view_dashboard')
+      );
 
-    if (
-      hasPermissionFlag ||
-      !resource ||
-      !currentUser?.id ||
-      !RESOURCE_PERMISSION.test(permission)
-    ) {
-      return hasPermissionFlag;
-    }
+      if (
+        hasPermissionFlag ||
+        !resource ||
+        !currentUser?.id ||
+        !RESOURCE_PERMISSION.test(permission)
+      ) {
+        return hasPermissionFlag;
+      }
 
-    return (
-      resource.user_id === currentUser.id ||
-      resource.assigned_user_id === currentUser.id
-    );
-  };
+      return (
+        resource.user_id === currentUser.id ||
+        resource.assigned_user_id === currentUser.id
+      );
+    },
+    [currentUser?.id, user?.is_admin, user?.is_owner, user?.permissions]
+  );
 }
 
 export function useAdmin() {

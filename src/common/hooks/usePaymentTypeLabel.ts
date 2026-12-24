@@ -8,6 +8,7 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
+import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import paymentType from '$app/common/constants/payment-type';
 import { customPaymentTypeLabel } from '$app/common/helpers/payment-types/payment-type-labels';
@@ -22,23 +23,26 @@ export function usePaymentTypeLabel(translations?: unknown) {
 
   const labelTranslations = translations ?? company?.settings?.translations;
 
-  return (id: string): string => {
-    const customLabel = customPaymentTypeLabel(labelTranslations, id);
+  return useCallback(
+    (id: string): string => {
+      const customLabel = customPaymentTypeLabel(labelTranslations, id);
 
-    if (customLabel) {
-      return customLabel;
-    }
+      if (customLabel) {
+        return customLabel;
+      }
 
-    const staticsPaymentType = statics?.payment_types.find(
-      (type) => type.id === id
-    );
+      const staticsPaymentType = statics?.payment_types.find(
+        (type) => type.id === id
+      );
 
-    if (staticsPaymentType) {
-      return staticsPaymentType.name;
-    }
+      if (staticsPaymentType) {
+        return staticsPaymentType.name;
+      }
 
-    const translationKey = paymentType[id as keyof typeof paymentType];
+      const translationKey = paymentType[id as keyof typeof paymentType];
 
-    return translationKey ? String(t(translationKey)) : '';
-  };
+      return translationKey ? String(t(translationKey)) : '';
+    },
+    [labelTranslations, statics, t]
+  );
 }

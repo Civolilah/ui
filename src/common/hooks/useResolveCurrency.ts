@@ -8,6 +8,7 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
+import { useCallback } from 'react';
 import { useCurrencies } from './useCurrencies';
 
 interface Params {
@@ -18,12 +19,14 @@ export function useResolveCurrency(params?: Params) {
 
   const { resolveBy } = params || {};
 
-  if (resolveBy === 'code') {
-    return (code: string | number) => {
-      return currencies.find((currency) => currency.code === code);
-    };
-  }
+  return useCallback(
+    (value: string | number) => {
+      if (resolveBy === 'code') {
+        return currencies.find((currency) => currency.code === value);
+      }
 
-  return (id: string | number) =>
-    currencies.find((currency) => currency.id == id);
+      return currencies.find((currency) => currency.id == value);
+    },
+    [currencies, resolveBy]
+  );
 }

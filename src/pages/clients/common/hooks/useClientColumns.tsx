@@ -31,6 +31,7 @@ import { useReactSettings } from '$app/common/hooks/useReactSettings';
 import { useDisableNavigation } from '$app/common/hooks/useDisableNavigation';
 import { DynamicLink } from '$app/components/DynamicLink';
 import { useFormatCustomFieldValue } from '$app/common/hooks/useFormatCustomFieldValue';
+import { useSelectedColumns } from '$app/common/hooks/useSelectedColumns';
 import {
   extractTextFromHTML,
   sanitizeHTML,
@@ -467,14 +468,27 @@ export function useClientColumns() {
     },
   ];
 
-  const list: string[] =
+  const selectedColumns: string[] =
     reactSettings?.react_table_columns?.client || defaultColumns;
 
-  return columns
-    .filter((column) => list.includes(normalizeColumnName(column.column)))
-    .sort(
-      (a, b) =>
-        list.indexOf(normalizeColumnName(a.column)) -
-        list.indexOf(normalizeColumnName(b.column))
-    );
+  return useSelectedColumns(columns, selectedColumns, [
+    t,
+    colors,
+    dateFormat,
+    company,
+    disableNavigation,
+    formatCustomFieldValue,
+    formatMoney,
+    getContactsColumns,
+    isAdmin,
+    isOwner,
+    resolveCountry,
+    resolveCurrency,
+    resolveLanguage,
+    resolveUserName,
+    firstCustom,
+    secondCustom,
+    thirdCustom,
+    fourthCustom,
+  ]);
 }

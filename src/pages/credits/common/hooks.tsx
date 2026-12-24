@@ -102,6 +102,7 @@ import { Dispatch, SetStateAction } from 'react';
 import { normalizeColumnName } from '$app/common/helpers/data-table';
 import { useDisplayRunTemplateActions } from '$app/common/hooks/useDisplayRunTemplateActions';
 import { useOpenPortal } from '$app/common/hooks/useOpenPortal';
+import { useSelectedColumns } from '$app/common/hooks/useSelectedColumns';
 import { TagPills } from '$app/components/tags/TagPills';
 import { PeppolSendingStatus } from '$app/components/e-invoice/PeppolSendingStatus';
 import { useColorScheme } from '$app/common/colors';
@@ -1167,14 +1168,22 @@ export function useCreditColumns() {
     },
   ];
 
-  const list: string[] =
+  const selectedColumns: string[] =
     reactSettings?.react_table_columns?.credit || defaultColumns;
 
-  return columns
-    .filter((column) => list.includes(normalizeColumnName(column.column)))
-    .sort(
-      (a, b) =>
-        list.indexOf(normalizeColumnName(a.column)) -
-        list.indexOf(normalizeColumnName(b.column))
-    );
+  return useSelectedColumns(columns, selectedColumns, [
+    t,
+    colors,
+    dateFormat,
+    disableNavigation,
+    formatCustomFieldValue,
+    formatMoney,
+    formatNumber,
+    resolveCountry,
+    resolveUserName,
+    firstCustom,
+    secondCustom,
+    thirdCustom,
+    fourthCustom,
+  ]);
 }

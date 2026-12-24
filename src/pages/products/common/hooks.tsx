@@ -53,6 +53,7 @@ import {
   sanitizeHTML,
 } from '$app/common/helpers/html-string';
 import { useFormatNumber } from '$app/common/hooks/useFormatNumber';
+import { useSelectedColumns } from '$app/common/hooks/useSelectedColumns';
 import classNames from 'classnames';
 import { normalizeColumnName } from '$app/common/helpers/data-table';
 import { TagPills } from '$app/components/tags/TagPills';
@@ -320,16 +321,24 @@ export function useProductColumns() {
     },
   ];
 
-  const list: string[] =
+  const selectedColumns: string[] =
     reactSettings?.react_table_columns?.product || defaultColumns;
 
-  return columns
-    .filter((column) => list.includes(normalizeColumnName(column.column)))
-    .sort(
-      (a, b) =>
-        list.indexOf(normalizeColumnName(a.column)) -
-        list.indexOf(normalizeColumnName(b.column))
-    );
+  return useSelectedColumns(columns, selectedColumns, [
+    t,
+    colors,
+    dateFormat,
+    company,
+    disableNavigation,
+    formatCustomFieldValue,
+    formatMoney,
+    formatNumber,
+    resolveUserName,
+    firstCustom,
+    secondCustom,
+    thirdCustom,
+    fourthCustom,
+  ]);
 }
 
 interface ActionsParams {

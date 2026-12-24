@@ -59,6 +59,7 @@ import { useReactSettings } from '$app/common/hooks/useReactSettings';
 import { $refetch } from '$app/common/hooks/useRefetch';
 import { useRefreshCompanyUsers } from '$app/common/hooks/useRefreshCompanyUsers';
 import { useOpenPortal } from '$app/common/hooks/useOpenPortal';
+import { useSelectedColumns } from '$app/common/hooks/useSelectedColumns';
 import { GenericSingleResourceResponse } from '$app/common/interfaces/generic-api-response';
 import { PurchaseOrder } from '$app/common/interfaces/purchase-order';
 import { ValidationBag } from '$app/common/interfaces/validation-bag';
@@ -501,16 +502,25 @@ export function usePurchaseOrderColumns() {
       },
     ];
 
-  const list: string[] =
+  const selectedColumns: string[] =
     reactSettings?.react_table_columns?.purchaseOrder || defaultColumns;
 
-  return columns
-    .filter((column) => list.includes(normalizeColumnName(column.column)))
-    .sort(
-      (a, b) =>
-        list.indexOf(normalizeColumnName(a.column)) -
-        list.indexOf(normalizeColumnName(b.column))
-    );
+  return useSelectedColumns(columns, selectedColumns, [
+    t,
+    accentColor,
+    dateFormat,
+    disableNavigation,
+    formatCustomFieldValue,
+    formatMoney,
+    formatNumber,
+    hasPermission,
+    navigate,
+    resolveUserName,
+    firstCustom,
+    secondCustom,
+    thirdCustom,
+    fourthCustom,
+  ]);
 }
 
 export function usePurchaseOrderFilters() {

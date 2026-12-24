@@ -8,29 +8,33 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
+import { useCallback } from 'react';
 import { Timezone } from '../interfaces/statics';
 import { useStaticsQuery } from '../queries/statics';
 
 export function useGetTimezone() {
   const { data: statics } = useStaticsQuery();
 
-  return (timeZoneId: string | undefined) => {
-    if (statics?.timezones && timeZoneId) {
-      const result = statics.timezones.find(
-        (currentTimezone: Timezone) => currentTimezone.id === timeZoneId
-      );
+  return useCallback(
+    (timeZoneId: string | undefined) => {
+      if (statics?.timezones && timeZoneId) {
+        const result = statics.timezones.find(
+          (currentTimezone: Timezone) => currentTimezone.id === timeZoneId
+        );
 
-      if (result) {
-        return {
-          timeZoneId: result.id,
-          timeZone: result.name,
-        };
+        if (result) {
+          return {
+            timeZoneId: result.id,
+            timeZone: result.name,
+          };
+        }
       }
-    }
 
-    return {
-      timeZoneId: '32',
-      timeZone: 'Europe/Lisbon',
-    };
-  };
+      return {
+        timeZoneId: '32',
+        timeZone: 'Europe/Lisbon',
+      };
+    },
+    [statics]
+  );
 }

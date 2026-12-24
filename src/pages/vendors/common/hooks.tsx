@@ -26,6 +26,7 @@ import { useFormatCustomFieldValue } from '$app/common/hooks/useFormatCustomFiel
 import { useReactSettings } from '$app/common/hooks/useReactSettings';
 import { useResolveCountry } from '$app/common/hooks/useResolveCountry';
 import { useResolveCurrency } from '$app/common/hooks/useResolveCurrency';
+import { useSelectedColumns } from '$app/common/hooks/useSelectedColumns';
 import { Vendor } from '$app/common/interfaces/vendor';
 import { CopyToClipboard } from '$app/components/CopyToClipboard';
 import { DynamicLink } from '$app/components/DynamicLink';
@@ -318,14 +319,22 @@ export function useVendorColumns() {
     },
   ];
 
-  const list: string[] =
+  const selectedColumns: string[] =
     reactSettings?.react_table_columns?.vendor || defaultColumns;
 
-  return columns
-    .filter((column) => list.includes(normalizeColumnName(column.column)))
-    .sort(
-      (a, b) =>
-        list.indexOf(normalizeColumnName(a.column)) -
-        list.indexOf(normalizeColumnName(b.column))
-    );
+  return useSelectedColumns(columns, selectedColumns, [
+    t,
+    colors,
+    dateFormat,
+    disableNavigation,
+    formatCustomFieldValue,
+    getContactsColumns,
+    resolveCountry,
+    resolveCurrency,
+    resolveUserName,
+    firstCustom,
+    secondCustom,
+    thirdCustom,
+    fourthCustom,
+  ]);
 }

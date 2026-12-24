@@ -8,19 +8,13 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
-import { useEffect, useState } from 'react';
 import { Country } from '$app/common/interfaces/country';
 import { useStaticsQuery } from '$app/common/queries/statics';
 
+const defaultValue: Country[] = [];
+
 export function useCountries(): Country[] {
   const { data: statics } = useStaticsQuery();
-  const [countries, setCountries] = useState<Country[]>([]);
 
-  useEffect(() => {
-    if (statics?.countries) {
-      setCountries(statics.countries);
-    }
-  }, [statics]);
-
-  return countries;
+  return statics?.countries ?? defaultValue;
 }

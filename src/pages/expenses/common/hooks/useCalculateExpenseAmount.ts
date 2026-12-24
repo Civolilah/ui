@@ -8,6 +8,7 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
+import { useCallback } from 'react';
 import { Expense } from '$app/common/interfaces/expense';
 import { RecurringExpense } from '$app/common/interfaces/recurring-expense';
 import { useCurrentCompany } from '$app/common/hooks/useCurrentCompany';
@@ -36,71 +37,77 @@ export function useCalculateExpenseAmount() {
   const company = useCurrentCompany();
   const resolveCurrency = useResolveCurrency();
 
-  return (expense: Expense | RecurringExpense) => {
-    if (expense.uses_inclusive_taxes) {
-      return expense.amount;
-    }
+  return useCallback(
+    (expense: Expense | RecurringExpense) => {
+      if (expense.uses_inclusive_taxes) {
+        return expense.amount;
+      }
 
-    if (expense.calculate_tax_by_amount) {
-      return (
-        expense.amount +
-        expense.tax_amount1 +
-        expense.tax_amount2 +
-        expense.tax_amount3
-      );
-    }
+      if (expense.calculate_tax_by_amount) {
+        return (
+          expense.amount +
+          expense.tax_amount1 +
+          expense.tax_amount2 +
+          expense.tax_amount3
+        );
+      }
 
-    const currencyId = expense.currency_id || company?.settings.currency_id;
-    const currency = resolveCurrency(currencyId);
-    const precision = currency?.precision || 2;
+      const currencyId = expense.currency_id || company?.settings.currency_id;
+      const currency = resolveCurrency(currencyId);
+      const precision = currency?.precision || 2;
 
-    let finalAmount = expense.amount;
+      let finalAmount = expense.amount;
 
-    if (expense.tax_name1) {
-      const taxAmount = expense.amount * (expense.tax_rate1 / 100);
-      finalAmount += roundToPrecision(taxAmount, precision);
-    }
+      if (expense.tax_name1) {
+        const taxAmount = expense.amount * (expense.tax_rate1 / 100);
+        finalAmount += roundToPrecision(taxAmount, precision);
+      }
 
-    if (expense.tax_name2) {
-      const taxAmount = expense.amount * (expense.tax_rate2 / 100);
-      finalAmount += roundToPrecision(taxAmount, precision);
-    }
+      if (expense.tax_name2) {
+        const taxAmount = expense.amount * (expense.tax_rate2 / 100);
+        finalAmount += roundToPrecision(taxAmount, precision);
+      }
 
-    if (expense.tax_name3) {
-      const taxAmount = expense.amount * (expense.tax_rate3 / 100);
-      finalAmount += roundToPrecision(taxAmount, precision);
-    }
+      if (expense.tax_name3) {
+        const taxAmount = expense.amount * (expense.tax_rate3 / 100);
+        finalAmount += roundToPrecision(taxAmount, precision);
+      }
 
-    return finalAmount;
-  };
+      return finalAmount;
+    },
+    [company, resolveCurrency]
+  );
 }
 
 export function useCalculateExpenseExclusiveAmount() {
   const company = useCurrentCompany();
   const resolveCurrency = useResolveCurrency();
 
-  return (expense: Expense | RecurringExpense) => {
-    if (!expense.uses_inclusive_taxes) {
-      return expense.amount;
-    }
+  return useCallback(
+    (expense: Expense | RecurringExpense) => {
+      if (!expense.uses_inclusive_taxes) {
+        return expense.amount;
+      }
 
-    if (expense.calculate_tax_by_amount) {
-      return (
-        expense.amount -
-        expense.tax_amount1 -
-        expense.tax_amount2 -
-        expense.tax_amount3
-      );
-    }
+      if (expense.calculate_tax_by_amount) {
+        return (
+          expense.amount -
+          expense.tax_amount1 -
+          expense.tax_amount2 -
+          expense.tax_amount3
+        );
+      }
 
-    const currencyId = expense.currency_id || company?.settings.currency_id;
-    const currency = resolveCurrency(currencyId);
-    const precision = currency?.precision || 2;
+      const currencyId = expense.currency_id || company?.settings.currency_id;
+      const currency = resolveCurrency(currencyId);
+      const precision = currency?.precision || 2;
 
-    return InclusiveTax.backout(
-      expense.amount,
-      [expense.tax_rate1, expense.tax_rate2, expense.tax_rate3],
-      precision
-    ).net;
-  };
+      return InclusiveTax.backout(
+        expense.amount,
+        [expense.tax_rate1, expense.tax_rate2, expense.tax_rate3],
+        precision
+      ).net;
+    },
+    [company, resolveCurrency]
+  );
 }

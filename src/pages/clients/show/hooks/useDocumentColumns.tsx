@@ -16,6 +16,7 @@ import {
   useDisableNavigation,
 } from '$app/common/hooks/useDisableNavigation';
 import { useReactSettings } from '$app/common/hooks/useReactSettings';
+import { useSelectedColumns } from '$app/common/hooks/useSelectedColumns';
 import { DynamicLink } from '$app/components/DynamicLink';
 import { DataTableColumnsExtended } from '$app/pages/invoices/common/hooks/useInvoiceColumns';
 import { Document } from '../pages/Documents';
@@ -124,10 +125,12 @@ export function useDocumentColumns() {
     },
   ];
 
-  const list: string[] =
+  const selectedColumns: string[] =
     reactSettings?.react_table_columns?.clientDocument || defaultColumns;
 
-  return columns
-    .filter((column) => list.includes(column.column))
-    .sort((a, b) => list.indexOf(a.column) - list.indexOf(b.column));
+  return useSelectedColumns(columns, selectedColumns, [
+    t,
+    dateFormat,
+    disableNavigation,
+  ]);
 }

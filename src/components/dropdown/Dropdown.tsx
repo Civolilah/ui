@@ -11,14 +11,7 @@
 import { detectOverflow } from '@popperjs/core';
 import Tippy, { TippyProps } from '@tippyjs/react/headless';
 import classNames from 'classnames';
-import {
-  Children,
-  cloneElement,
-  ReactNode,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
+import { Children, cloneElement, ReactNode, useRef, useState } from 'react';
 import { ChevronDown } from 'react-feather';
 import { useClickAway } from 'react-use';
 import { styled } from 'styled-components';
@@ -111,6 +104,7 @@ const popperOptions: TippyProps['popperOptions'] = {
 
 export function Dropdown(props: Props) {
   const ref = useRef(null);
+  const triggerRef = useRef(null);
   const [visible, setVisible] = useState(false);
   const [isContentMounted, setIsContentMounted] = useState(false);
 
@@ -118,8 +112,6 @@ export function Dropdown(props: Props) {
   const accentColor = useAccentColor();
 
   const isSecondary = props.variant === 'secondary';
-
-  const [children, setChildren] = useState<ReactNode[]>();
 
   const getPropsWithChildType = (
     childType: string | typeof DropdownElement,
@@ -144,80 +136,82 @@ export function Dropdown(props: Props) {
     visible && setVisible(false);
   });
 
-  useEffect(() => {
-    setChildren(Children.toArray(props.children));
-  }, [props.children]);
-
   return (
     <div ref={ref}>
-      <Tippy
-        disabled={props.disabled}
-        placement="bottom"
-        interactive={true}
-        popperOptions={popperOptions}
-        render={() => (
-          <DropdownElements
-            theme={{ hoverColor: colors.$2 }}
-            className={`border box rounded-md shadow-lg py-1 focus:outline-none whitespace-normal overflow-y-auto overscroll-contain ${props.className}`}
-            style={{
-              backgroundColor: colors.$1,
-              borderColor: colors.$19,
-              minWidth: props.minWidth ?? '12rem',
-              maxWidth: props.maxWidth ?? '14.7rem',
-            }}
-            data-cy={props.cypressRef}
-          >
-            {isContentMounted &&
-              children?.map((child: any, index: number) =>
-                child && (child.type == DropdownElement || child.type == 'div')
-                  ? cloneElement(
-                      child,
-                      getPropsWithChildType(child.type, index)
-                    )
-                  : child
+      {props.customLabel ? (
+        <div
+          ref={triggerRef}
+          onClick={(event) => {
+            event.stopPropagation();
+            event.preventDefault();
+            handleToggle();
+          }}
+        >
+          {props.customLabel}
+        </div>
+      ) : (
+        <LabelButton
+          ref={triggerRef}
+          theme={{
+            backgroundColor: isSecondary ? colors.$1 : colors.$18,
+            color: isSecondary ? colors.$3 : colors.$1,
+            borderColor: props.labelButtonBorderColor || colors.$24,
+            hoverColor: isSecondary ? colors.$25 : colors.$18,
+          }}
+          type="button"
+          aria-expanded={visible}
+          disabled={props.disabled}
+          onClick={handleToggle}
+          className={classNames(
+            `border inline-flex items-center space-x-2 px-4 justify-center rounded-md text-sm disabled:cursor-not-allowed disabled:opacity-75 py-2 ${props.className}`,
+            {
+              'hover:opacity-90': props.cardActions,
+            }
+          )}
+          style={{
+            backgroundColor: props.cardActions ? accentColor : '',
+            color: props.cardActions ? 'white' : '',
+          }}
+          data-cy={props.triggerCypressRef ?? 'chevronDownButton'}
+        >
+          {!props.cardActions && <span>{props.label}</span>}
+          <ChevronDown size={props.cardActions ? 18 : 14} />
+        </LabelButton>
+      )}
+
+      {isContentMounted && (
+        <Tippy
+          reference={triggerRef}
+          disabled={props.disabled}
+          placement="bottom"
+          interactive={true}
+          popperOptions={popperOptions}
+          render={() => (
+            <DropdownElements
+              theme={{ hoverColor: colors.$2 }}
+              className={`border box rounded-md shadow-lg py-1 focus:outline-none whitespace-normal overflow-y-auto overscroll-contain ${props.className}`}
+              style={{
+                backgroundColor: colors.$1,
+                borderColor: colors.$19,
+                minWidth: props.minWidth ?? '12rem',
+                maxWidth: props.maxWidth ?? '14.7rem',
+              }}
+              data-cy={props.cypressRef}
+            >
+              {Children.toArray(props.children).map(
+                (child: any, index: number) =>
+                  child.type == DropdownElement || child.type == 'div'
+                    ? cloneElement(
+                        child,
+                        getPropsWithChildType(child.type, index)
+                      )
+                    : child
               )}
-          </DropdownElements>
-        )}
-        visible={visible}
-      >
-        {props.customLabel ? (
-          <div
-            onClick={(event) => {
-              event.stopPropagation();
-              event.preventDefault();
-              handleToggle();
-            }}
-          >
-            {props.customLabel}
-          </div>
-        ) : (
-          <LabelButton
-            theme={{
-              backgroundColor: isSecondary ? colors.$1 : colors.$18,
-              color: isSecondary ? colors.$3 : colors.$1,
-              borderColor: props.labelButtonBorderColor || colors.$24,
-              hoverColor: isSecondary ? colors.$25 : colors.$18,
-            }}
-            type="button"
-            disabled={props.disabled}
-            onClick={handleToggle}
-            className={classNames(
-              `border inline-flex items-center space-x-2 px-4 justify-center rounded-md text-sm disabled:cursor-not-allowed disabled:opacity-75 py-2 ${props.className}`,
-              {
-                'hover:opacity-90': props.cardActions,
-              }
-            )}
-            style={{
-              backgroundColor: props.cardActions ? accentColor : '',
-              color: props.cardActions ? 'white' : '',
-            }}
-            data-cy={props.triggerCypressRef ?? 'chevronDownButton'}
-          >
-            {!props.cardActions && <span>{props.label}</span>}
-            <ChevronDown size={props.cardActions ? 18 : 14} />
-          </LabelButton>
-        )}
-      </Tippy>
+            </DropdownElements>
+          )}
+          visible={visible}
+        />
+      )}
     </div>
   );
 }

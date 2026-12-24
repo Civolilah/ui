@@ -8,6 +8,7 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
+import { useCallback } from 'react';
 import dayjs from 'dayjs';
 import timezone from 'dayjs/plugin/timezone';
 import utc from 'dayjs/plugin/utc';
@@ -35,39 +36,49 @@ export function useDateTime(params?: Params) {
   const { timeFormat: companyTimeFormat } = useCompanyTimeFormat();
   const { dateFormat: companyDateFormat } = useCurrentCompanyDateFormats();
 
-  return (
-    date: number | string,
-    dateFormat?: string,
-    timeFormat?: string,
-    timeZone?: string
-  ) => {
-    if (date === 0 || date === '' || date === undefined) {
-      return '';
-    }
+  return useCallback(
+    (
+      date: number | string,
+      dateFormat?: string,
+      timeFormat?: string,
+      timeZone?: string
+    ) => {
+      if (date === 0 || date === '' || date === undefined) {
+        return '';
+      }
 
-    let finalFormat = `${dateFormat || companyDateFormat} ${
-      timeFormat || companyTimeFormat
-    }`;
+      let finalFormat = `${dateFormat || companyDateFormat} ${
+        timeFormat || companyTimeFormat
+      }`;
 
-    if (formatOnlyDate) {
-      finalFormat = dateFormat || companyDateFormat;
-    }
+      if (formatOnlyDate) {
+        finalFormat = dateFormat || companyDateFormat;
+      }
 
-    if (formatOnlyTime) {
-      finalFormat = timeFormat || companyTimeFormat;
-    }
+      if (formatOnlyTime) {
+        finalFormat = timeFormat || companyTimeFormat;
+      }
 
-    if (typeof date === 'number' && !withTimezone) {
-      return dayjs.unix(date).format(finalFormat);
-    }
+      if (typeof date === 'number' && !withTimezone) {
+        return dayjs.unix(date).format(finalFormat);
+      }
 
-    if (typeof date !== 'number' && !withTimezone) {
-      return dayjs(date).format(finalFormat);
-    }
+      if (typeof date !== 'number' && !withTimezone) {
+        return dayjs(date).format(finalFormat);
+      }
 
-    return dayjs
-      .utc(date)
-      .tz(timeZone || companyTimeZone)
-      .format(finalFormat);
-  };
+      return dayjs
+        .utc(date)
+        .tz(timeZone || companyTimeZone)
+        .format(finalFormat);
+    },
+    [
+      companyDateFormat,
+      companyTimeFormat,
+      companyTimeZone,
+      formatOnlyDate,
+      formatOnlyTime,
+      withTimezone,
+    ]
+  );
 }

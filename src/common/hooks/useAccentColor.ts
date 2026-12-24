@@ -8,8 +8,9 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
-import { atom, useAtomValue } from 'jotai';
+import { atom } from 'jotai';
 import colors from '$app/common/constants/colors';
+import { useAtomSnapshot } from './useAtomSnapshot';
 import { draftOrCommittedReactSettingsAtom } from './useReactSettings';
 
 const accentColorAtom = atom(
@@ -17,5 +18,5 @@ const accentColorAtom = atom(
 );
 
 export function useAccentColor() {
-  return useAtomValue(accentColorAtom) || colors.accent;
+  return useAtomSnapshot(accentColorAtom) || colors.accent;
 }

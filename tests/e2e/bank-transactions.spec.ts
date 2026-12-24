@@ -706,18 +706,18 @@ test('Create expense bulk action', async ({ page, api }) => {
 
   await waitForTableData(page);
 
-  const numberOfCheckBoxes = (
-    await page.locator('[data-cy="dataTableCheckbox"]').all()
-  ).length;
+  const rowCheckboxes = page.locator('tbody [data-cy="dataTableCheckbox"]');
 
-  await page
-    .locator('[data-cy="dataTableCheckbox"]')
-    .nth(numberOfCheckBoxes - 2)
-    .click();
-  await page.locator('[data-cy="dataTableCheckbox"]').last().click();
+  await expect(rowCheckboxes).toHaveCount(2, { timeout: 10000 });
 
-  await expect(page.locator('[data-cy="bulkActionsTrigger"]')).toBeVisible({ timeout: 10000 });
-  await page.locator('[data-cy="bulkActionsTrigger"]').click();
+  await rowCheckboxes.nth(0).click();
+  await expect(rowCheckboxes.nth(0)).toBeChecked();
+  await rowCheckboxes.nth(1).click();
+  await expect(rowCheckboxes.nth(1)).toBeChecked();
+
+  const bulkActionsTrigger = page.locator('[data-cy="bulkActionsTrigger"]');
+  await expect(bulkActionsTrigger).toBeEnabled({ timeout: 10000 });
+  await bulkActionsTrigger.click();
 
   await page
     .getByRole('button', { name: 'Create Expense', exact: true })
@@ -767,9 +767,8 @@ test('Create expense bulk action', async ({ page, api }) => {
     page.getByRole('heading', { name: 'Create Expense' })
   ).not.toBeVisible({ timeout: 10000 });
 
-  await expect(page.getByRole('row').last()).toContainText('Converted');
-  await expect(page.getByRole('row').nth(numberOfCheckBoxes - 1)).toContainText(
-    'Converted'
-  );
+  const dataRows = page.locator('tbody tr');
+  await expect(dataRows.first()).toContainText('Converted');
+  await expect(dataRows.last()).toContainText('Converted');
 
 });

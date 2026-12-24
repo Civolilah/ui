@@ -8,19 +8,13 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
-import { useEffect, useState } from 'react';
 import { Currency } from '$app/common/interfaces/currency';
 import { useStaticsQuery } from '$app/common/queries/statics';
 
+const defaultValue: Currency[] = [];
+
 export function useCurrencies(): Currency[] {
   const { data: statics } = useStaticsQuery();
-  const [currencies, setCurrencies] = useState<Currency[]>([]);
 
-  useEffect(() => {
-    if (statics?.currencies) {
-      setCurrencies(statics.currencies);
-    }
-  }, [statics]);
-
-  return currencies;
+  return statics?.currencies ?? defaultValue;
 }

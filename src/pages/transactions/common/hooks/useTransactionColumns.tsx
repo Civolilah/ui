@@ -28,6 +28,7 @@ import {
   sanitizeHTML,
 } from '$app/common/helpers/html-string';
 import { useReactSettings } from '$app/common/hooks/useReactSettings';
+import { useSelectedColumns } from '$app/common/hooks/useSelectedColumns';
 import {
   defaultColumns,
   useAllTransactionColumns,
@@ -224,10 +225,18 @@ export function useTransactionColumns() {
     },
   ];
 
-  const list: string[] =
+  const selectedColumns: string[] =
     reactSettings?.react_table_columns?.transaction || defaultColumns;
 
-  return columns
-    .filter((column) => list.includes(column.column))
-    .sort((a, b) => list.indexOf(a.column) - list.indexOf(b.column));
+  return useSelectedColumns(columns, selectedColumns, [
+    t,
+    colors,
+    dateFormat,
+    cleanDescriptionText,
+    company,
+    disableNavigation,
+    formatMoney,
+    invoicePaths,
+    resolveUserName,
+  ]);
 }

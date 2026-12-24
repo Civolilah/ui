@@ -76,6 +76,7 @@ import classNames from 'classnames';
 import { useChangeTemplate } from '$app/pages/settings/invoice-design/pages/custom-designs/components/ChangeTemplate';
 import { normalizeColumnName } from '$app/common/helpers/data-table';
 import { useDisplayRunTemplateActions } from '$app/common/hooks/useDisplayRunTemplateActions';
+import { useSelectedColumns } from '$app/common/hooks/useSelectedColumns';
 import { Frequency } from '$app/common/enums/frequency';
 import { TagPills } from '$app/components/tags/TagPills';
 import { useColorScheme } from '$app/common/colors';
@@ -665,16 +666,29 @@ export function useExpenseColumns() {
     },
   ];
 
-  const list: string[] =
+  const selectedColumns: string[] =
     reactSettings?.react_table_columns?.expense || defaultColumns;
 
-  return columns
-    .filter((column) => list.includes(normalizeColumnName(column.column)))
-    .sort(
-      (a, b) =>
-        list.indexOf(normalizeColumnName(a.column)) -
-        list.indexOf(normalizeColumnName(b.column))
-    );
+  return useSelectedColumns(columns, selectedColumns, [
+    t,
+    colors,
+    dateFormat,
+    calculateExpenseAmount,
+    calculateExpenseExclusiveAmount,
+    disableNavigation,
+    formatCustomFieldValue,
+    formatMoney,
+    formatNumber,
+    hasPermission,
+    invoicePaths,
+    navigate,
+    paymentTypeLabel,
+    resolveUserName,
+    firstCustom,
+    secondCustom,
+    thirdCustom,
+    fourthCustom,
+  ]);
 }
 
 interface HandleChangeExpenseParams {

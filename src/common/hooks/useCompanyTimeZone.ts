@@ -8,7 +8,6 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
-import { useEffect, useState } from 'react';
 import { useStaticsQuery } from '$app/common/queries/statics';
 import { Timezone } from '../interfaces/statics';
 import { useCurrentCompany } from './useCurrentCompany';
@@ -18,25 +17,13 @@ export function useCompanyTimeZone() {
 
   const { data: statics } = useStaticsQuery();
 
-  const [timeZoneId, setTimeZoneId] = useState('1');
-  const [timeZone, setTimZone] = useState('America/Tijuana');
-
-  useEffect(() => {
-    if (statics?.timezones) {
-      const result = statics.timezones.find(
-        (currentTimezone: Timezone) =>
-          currentTimezone.id === (company?.settings?.timezone_id ?? '1')
-      );
-
-      if (result) {
-        setTimZone(result.name);
-        setTimeZoneId(result.id);
-      }
-    }
-  }, [company, statics]);
+  const result = statics?.timezones?.find(
+    (currentTimezone: Timezone) =>
+      currentTimezone.id === (company?.settings?.timezone_id ?? '1')
+  );
 
   return {
-    timeZoneId,
-    timeZone,
+    timeZoneId: result?.id ?? '1',
+    timeZone: result?.name ?? 'America/Tijuana',
   };
 }

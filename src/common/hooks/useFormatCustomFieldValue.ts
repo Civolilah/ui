@@ -8,6 +8,7 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
+import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { date } from '$app/common/helpers';
 import { AvailableTypes } from '$app/pages/settings/custom-fields/components';
@@ -21,21 +22,24 @@ export function useFormatCustomFieldValue() {
 
   const customFields = company?.custom_fields;
 
-  return (fieldKey: string, value: string) => {
-    if (customFields && customFields[fieldKey]) {
-      const currentField = customFields[fieldKey];
+  return useCallback(
+    (fieldKey: string, value: string) => {
+      if (customFields && customFields[fieldKey]) {
+        const currentField = customFields[fieldKey];
 
-      if (currentField?.split('|')[1] === AvailableTypes.Date && value) {
-        return date(value, dateFormat);
+        if (currentField?.split('|')[1] === AvailableTypes.Date && value) {
+          return date(value, dateFormat);
+        }
+
+        if (currentField?.split('|')[1] === AvailableTypes.Switch) {
+          return value == 'yes' || value == 'true' || value == '1'
+            ? t('yes')
+            : t('no');
+        }
       }
 
-      if (currentField?.split('|')[1] === AvailableTypes.Switch) {
-        return value == 'yes' || value == 'true' || value == '1'
-          ? t('yes')
-          : t('no');
-      }
-    }
-
-    return value;
-  };
+      return value;
+    },
+    [customFields, dateFormat, t]
+  );
 }

@@ -8,6 +8,7 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
+import { useCallback } from 'react';
 import { useCurrentCompany } from '$app/common/hooks/useCurrentCompany';
 import { useTagFilterCleanup } from '$app/common/hooks/useEntityTagFilters';
 import { User } from '$app/common/interfaces/user';
@@ -29,11 +30,14 @@ const formatUserName = (user: User) => {
 export function useResolveUserName() {
   const company = useCurrentCompany();
 
-  return (userId: string | undefined) => {
-    const user = company?.users?.find(({ id }) => id === userId);
+  return useCallback(
+    (userId: string | undefined) => {
+      const user = company?.users?.find(({ id }) => id === userId);
 
-    return user ? formatUserName(user) : '';
-  };
+      return user ? formatUserName(user) : '';
+    },
+    [company?.users]
+  );
 }
 
 export function useEntityUserFilterColumns(params: Params) {

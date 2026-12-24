@@ -8,6 +8,7 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
+import { useCallback } from 'react';
 import { useInvoiceEditorPaths } from '$app/common/hooks/useInvoiceEditor';
 import { date } from '$app/common/helpers';
 import { route } from '$app/common/helpers/route';
@@ -32,6 +33,7 @@ import {
   sanitizeHTML,
 } from '$app/common/helpers/html-string';
 import { useFormatNumber } from '$app/common/hooks/useFormatNumber';
+import { useSelectedColumns } from '$app/common/hooks/useSelectedColumns';
 import classNames from 'classnames';
 import { normalizeColumnName } from '$app/common/helpers/data-table';
 import { TagPills } from '$app/components/tags/TagPills';
@@ -107,21 +109,24 @@ export function usePaymentColumns() {
   const paymentTypeLabel = usePaymentTypeLabel();
   const formatCustomFieldValue = useFormatCustomFieldValue();
 
-  const calculateConvertedAmount = (payment: Payment) => {
-    if (payment.exchange_rate) {
-      return payment.amount * payment.exchange_rate;
-    }
-
-    if (payment.client && payment.client.settings.currency_id?.length > 1) {
-      const currency = resolveCurrency(payment.currency_id);
-
-      if (currency) {
-        return payment.amount * currency.exchange_rate;
+  const calculateConvertedAmount = useCallback(
+    (payment: Payment) => {
+      if (payment.exchange_rate) {
+        return payment.amount * payment.exchange_rate;
       }
-    }
 
-    return payment.amount;
-  };
+      if (payment.client && payment.client.settings.currency_id?.length > 1) {
+        const currency = resolveCurrency(payment.currency_id);
+
+        if (currency) {
+          return payment.amount * currency.exchange_rate;
+        }
+      }
+
+      return payment.amount;
+    },
+    [resolveCurrency]
+  );
 
   const [firstCustom, secondCustom, thirdCustom, fourthCustom] =
     useEntityCustomFields({
@@ -385,14 +390,24 @@ export function usePaymentColumns() {
     },
   ];
 
-  const list: string[] =
+  const selectedColumns: string[] =
     reactSettings?.react_table_columns?.payment || defaultColumns;
 
-  return columns
-    .filter((column) => list.includes(normalizeColumnName(column.column)))
-    .sort(
-      (a, b) =>
-        list.indexOf(normalizeColumnName(a.column)) -
-        list.indexOf(normalizeColumnName(b.column))
-    );
+  return useSelectedColumns(columns, selectedColumns, [
+    t,
+    colors,
+    dateFormat,
+    calculateConvertedAmount,
+    disableNavigation,
+    formatCustomFieldValue,
+    formatMoney,
+    formatNumber,
+    invoicePaths,
+    paymentTypeLabel,
+    resolveUserName,
+    firstCustom,
+    secondCustom,
+    thirdCustom,
+    fourthCustom,
+  ]);
 }
