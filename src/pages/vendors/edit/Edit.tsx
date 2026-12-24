@@ -69,14 +69,21 @@ export default function Edit() {
 
   useEffect(() => {
     if (data) {
-      const hasOnlyLocationsChanged = isEqual(
-        omit(data, 'locations'),
-        omit(lastSyncedVendorRef.current, 'locations')
+      const relatedFields = ['locations', 'documents', 'updated_at'];
+      const hasOnlyRelatedChanges = isEqual(
+        omit(data, relatedFields),
+        omit(lastSyncedVendorRef.current, relatedFields)
       );
 
-      if (hasOnlyLocationsChanged) {
+      if (hasOnlyRelatedChanges) {
         setVendor(
-          (current) => current && { ...current, locations: data.locations }
+          (current) =>
+            current && {
+              ...current,
+              locations: data.locations,
+              documents: data.documents,
+              updated_at: data.updated_at,
+            }
         );
       } else {
         setVendor({ ...data });
