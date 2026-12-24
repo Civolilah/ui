@@ -11,12 +11,15 @@
 import { useSetAtom } from 'jotai';
 import { useNavigate } from 'react-router-dom';
 import { v4 } from 'uuid';
+import { useCurrentCompany } from '$app/common/hooks/useCurrentCompany';
 import { Invoice } from '$app/common/interfaces/invoice';
 import { useBlankPaymentQuery } from '$app/common/queries/payments';
 import { paymentAtom } from '$app/pages/payments/common/atoms';
 
 export function useEnterPayment() {
   const navigate = useNavigate();
+
+  const company = useCurrentCompany();
 
   const setPayment = useSetAtom(paymentAtom);
 
@@ -29,6 +32,7 @@ export function useEnterPayment() {
         invoices: [],
         credits: [],
         client_id: invoices[0].client_id,
+        type_id: company?.settings?.payment_type_id ?? '',
       });
 
       invoices.forEach((invoice) => {
