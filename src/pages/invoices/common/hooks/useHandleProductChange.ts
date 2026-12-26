@@ -165,7 +165,7 @@ export function useHandleProductChange(props: Props) {
       }
     }
 
-    if (shouldFill(Boolean(lineItem.tags))) {
+    if (props.type === 'product') {
       lineItem.tags = productLineItemTags(product);
     }
 

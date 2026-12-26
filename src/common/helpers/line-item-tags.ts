@@ -15,10 +15,15 @@ import {
   Tag,
   TagOption,
 } from '$app/common/interfaces/tag';
+import { Task } from '$app/common/interfaces/task';
+
+export type LineItemTagEntityType =
+  | typeof TAG_ENTITY_TYPES.product
+  | typeof TAG_ENTITY_TYPES.task;
 
 interface TagOptionEntry {
   option: TagOption;
-  isProductTag: boolean;
+  isEntityTag: boolean;
 }
 
 export const normalizeLineItemTagName = (name: string) => {
@@ -49,7 +54,14 @@ export const productLineItemTags = (product: Product) => {
   return serializeLineItemTags((product.tags ?? []).map((tag) => tag.name));
 };
 
-export const dedupeLineItemTagOptions = (tags: Tag[]) => {
+export const taskLineItemTags = (task: Task) => {
+  return serializeLineItemTags((task.tags ?? []).map((tag) => tag.name));
+};
+
+export const dedupeLineItemTagOptions = (
+  tags: Tag[],
+  entityType: LineItemTagEntityType
+) => {
   const options = new Map<string, TagOptionEntry>();
 
   tags.forEach((tag) => {
@@ -59,20 +71,19 @@ export const dedupeLineItemTagOptions = (tags: Tag[]) => {
       return;
     }
 
-    const isProductTag =
-      resolveTagEntityType(tag.entity_type) === TAG_ENTITY_TYPES.product;
+    const type = resolveTagEntityType(tag.entity_type);
+    const isEntityTag = type === entityType;
+    if (!isEntityTag && type !== TAG_ENTITY_TYPES.global) {
+      return;
+    }
 
+    // Lines store names only. Prefer the line's own colour over a global alias.
     const existing = options.get(name);
-
-    if (existing?.isProductTag) {
+    if (existing && (existing.isEntityTag || !isEntityTag)) {
       return;
     }
 
-    if (existing && !isProductTag) {
-      return;
-    }
-
-    options.set(name, { option: { name, color: tag.color }, isProductTag });
+    options.set(name, { option: { name, color: tag.color }, isEntityTag });
   });
 
   return Array.from(options.values()).map(({ option }) => option);

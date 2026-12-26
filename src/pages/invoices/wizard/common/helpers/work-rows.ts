@@ -10,7 +10,10 @@
 
 import { blankLineItem } from '$app/common/constants/blank-line-item';
 import { endpoint } from '$app/common/helpers';
-import { productLineItemTags } from '$app/common/helpers/line-item-tags';
+import {
+  productLineItemTags,
+  taskLineItemTags,
+} from '$app/common/helpers/line-item-tags';
 import { request } from '$app/common/helpers/request';
 import { Expense } from '$app/common/interfaces/expense';
 import {
@@ -128,6 +131,7 @@ export const loadWorkRows = (
             notes: task.description || `Task ${task.number}`,
             quantity: hours,
             cost: task.rate || 0,
+            tags: taskLineItemTags(task),
           }),
         };
       });

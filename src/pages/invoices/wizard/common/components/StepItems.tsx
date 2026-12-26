@@ -8,48 +8,49 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
-import { blankLineItem } from '$app/common/constants/blank-line-item';
-import { useFormatMoney } from '$app/common/hooks/money/useFormatMoney';
-import { useReactSettings } from '$app/common/hooks/useReactSettings';
-import { useAccentColor } from '$app/common/hooks/useAccentColor';
+import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useDispatch } from 'react-redux';
 import { useColorScheme } from '$app/common/colors';
+import { blankLineItem } from '$app/common/constants/blank-line-item';
 import { endpoint } from '$app/common/helpers';
 import { request } from '$app/common/helpers/request';
 import { toast } from '$app/common/helpers/toast/toast';
+import { useFormatMoney } from '$app/common/hooks/money/useFormatMoney';
+import { useAccentColor } from '$app/common/hooks/useAccentColor';
 import { useCurrentCompany } from '$app/common/hooks/useCurrentCompany';
-import { updateRecord } from '$app/common/stores/slices/company-users';
+import { useReactSettings } from '$app/common/hooks/useReactSettings';
 import {
   InvoiceItem,
   InvoiceItemType,
 } from '$app/common/interfaces/invoice-item';
-import { TaxRate } from '$app/common/interfaces/tax-rate';
 import { Product } from '$app/common/interfaces/product';
-import { useEffect, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { useDispatch } from 'react-redux';
+import { TAG_ENTITY_TYPES } from '$app/common/interfaces/tag';
+import { TaxRate } from '$app/common/interfaces/tax-rate';
+import { updateRecord } from '$app/common/stores/slices/company-users';
 import { Button, InputLabel } from '$app/components/forms';
 import { NumberInputField } from '$app/components/forms/NumberInputField';
 import { HiddenResourceTaxesAlert } from '$app/components/HiddenResourceTaxesAlert';
 import { LineItemTagsSelector } from '$app/components/tags/LineItemTagsSelector';
-import { ClientContactModal } from './ClientContactModal';
-import { StepFooter } from './StepFooter';
-import { StepTransition } from './StepTransition';
-import { Wizard } from '../hooks/useWizard';
+import { contactEmail, emailableContact } from '../helpers/client-contact';
 import { TAX_FIELDS, TaxSlot, visibleTaxSlots } from '../helpers/tax-slots';
 import { toNumber } from '../helpers/to-number';
-import { contactEmail, emailableContact } from '../helpers/client-contact';
+import {
+  loadWorkRows,
+  productFields,
+  WorkRow,
+  WorkSource,
+} from '../helpers/work-rows';
+import { Wizard } from '../hooks/useWizard';
+import { ClientContactModal } from './ClientContactModal';
+import { ItemDescriptionField } from './ItemDescriptionField';
 import { MoneyRow } from './MoneyRow';
 import { RemoveItemButton } from './RemoveItemButton';
+import { StepFooter } from './StepFooter';
+import { StepTransition } from './StepTransition';
 import { TaxChip } from './TaxChip';
 import { AppliedTax, TaxSetup } from './TaxSetup';
 import { WorkPicker } from './WorkPicker';
-import { ItemDescriptionField } from './ItemDescriptionField';
-import {
-  WorkRow,
-  WorkSource,
-  loadWorkRows,
-  productFields,
-} from '../helpers/work-rows';
 
 interface Props {
   wizard: Wizard;
@@ -156,13 +157,17 @@ export function StepItems({ wizard, embedded }: Props) {
       ensureTaxSlot();
     }
 
-    wizard.setLineItems(
-      items.map((existing, position) =>
-        position === index
-          ? { ...existing, ...productFields(product) }
-          : existing
-      )
-    );
+    const item = items[index];
+    update(index, {
+      ...productFields(product),
+      // Selecting a service must keep the task's identity, tags and billing.
+      ...(item.type_id === InvoiceItemType.Task && {
+        type_id: item.type_id,
+        tags: item.tags,
+        cost: item.cost,
+        quantity: item.quantity,
+      }),
+    });
   };
 
   const applyTax = (tax: AppliedTax) => {
@@ -296,10 +301,8 @@ export function StepItems({ wizard, embedded }: Props) {
       <div className="space-y-5">
         {items.map((item, index) => {
           const key = item._id ?? String(index);
-          const withTags =
-            item.type_id === InvoiceItemType.Task
-              ? hasTaskTagsColumn
-              : hasProductTagsColumn;
+          const isTask = item.type_id === InvoiceItemType.Task;
+          const withTags = isTask ? hasTaskTagsColumn : hasProductTagsColumn;
 
           return (
             <div
@@ -328,6 +331,9 @@ export function StepItems({ wizard, embedded }: Props) {
               {withTags ? (
                 <div className="mt-3">
                   <LineItemTagsSelector
+                    entityType={
+                      isTask ? TAG_ENTITY_TYPES.task : TAG_ENTITY_TYPES.product
+                    }
                     layout="row"
                     value={item.tags}
                     onChange={(value) => update(index, { tags: value })}

@@ -12,16 +12,18 @@ import classNames from 'classnames';
 import { MouseEvent, ReactNode, RefObject, useEffect, useRef } from 'react';
 import {
   dedupeLineItemTagOptions,
+  type LineItemTagEntityType,
   parseLineItemTags,
   resolveLineItemTagOptions,
   serializeLineItemTags,
 } from '$app/common/helpers/line-item-tags';
-import { TAG_ENTITY_TYPES, TagOption } from '$app/common/interfaces/tag';
+import { TagOption } from '$app/common/interfaces/tag';
 import { useTagsQuery } from '$app/common/queries/tags';
 import { LineItemTagChip } from './LineItemTagChip';
 import { isActiveTag } from './TagPills';
 
 interface Props {
+  entityType: LineItemTagEntityType;
   containerRef: RefObject<HTMLDivElement>;
   value?: string;
   onChange: (value: string) => void;
@@ -33,6 +35,7 @@ interface Props {
 
 export function LineItemTagChips(props: Props) {
   const {
+    entityType,
     containerRef,
     value,
     onChange,
@@ -47,7 +50,7 @@ export function LineItemTagChips(props: Props) {
   const names = parseLineItemTags(value);
 
   const { data } = useTagsQuery({
-    entityType: TAG_ENTITY_TYPES.product,
+    entityType,
     enabled: names.length > 0,
   });
 
@@ -71,7 +74,8 @@ export function LineItemTagChips(props: Props) {
   }, [value]);
 
   const availableOptions = dedupeLineItemTagOptions(
-    (data?.data ?? []).filter(isActiveTag)
+    (data?.data ?? []).filter(isActiveTag),
+    entityType
   );
 
   const options = data

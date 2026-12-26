@@ -51,7 +51,11 @@ vi.mock('$app/pages/clients/common/hooks/useResolveDateAndTimeClientFormat', () 
   useResolveDateAndTimeClientFormat: () => async () => ({}),
 }));
 
-const task = (id: string, clientId = 'client-1') =>
+const task = (
+  id: string,
+  clientId = 'client-1',
+  tags?: Task['tags']
+) =>
   ({
     id,
     client_id: clientId,
@@ -64,6 +68,7 @@ const task = (id: string, clientId = 'client-1') =>
     custom_value2: '',
     custom_value3: '',
     custom_value4: '',
+    tags,
   }) as Task;
 
 const latestInvoice = () => mocks.setInvoice.mock.lastCall![0] as Invoice;
@@ -83,7 +88,40 @@ describe('useInvoiceTask invoice isolation', () => {
       quantity: 1,
       cost: 100,
       line_total: 100,
+      tags: '',
     });
+    expect(mocks.navigate).toHaveBeenCalledWith(
+      '/invoices/create?table=tasks&project=false&action=invoice_task'
+    );
+  });
+
+  it('copies task tags onto the invoice line when they are set', async () => {
+    await useInvoiceTask()([
+      task('A', 'client-1', [
+        {
+          id: 'tag-1',
+          entity_type: 'task',
+          name: 'Priority',
+          color: null,
+          is_deleted: false,
+          archived_at: 0,
+          created_at: 0,
+          updated_at: 0,
+        },
+        {
+          id: 'tag-2',
+          entity_type: 'task',
+          name: 'Retail',
+          color: null,
+          is_deleted: false,
+          archived_at: 0,
+          created_at: 0,
+          updated_at: 0,
+        },
+      ]),
+    ]);
+
+    expect(latestInvoice().line_items[0].tags).toBe('Priority,Retail');
     expect(mocks.navigate).toHaveBeenCalledWith(
       '/invoices/create?table=tasks&project=false&action=invoice_task'
     );

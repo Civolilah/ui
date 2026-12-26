@@ -12,7 +12,10 @@ import classNames from 'classnames';
 import { KeyboardEvent, ReactNode, useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useColorScheme } from '$app/common/colors';
-import { parseLineItemTags } from '$app/common/helpers/line-item-tags';
+import {
+  type LineItemTagEntityType,
+  parseLineItemTags,
+} from '$app/common/helpers/line-item-tags';
 import { Plus } from '$app/components/icons/Plus';
 import { LineItemTagChips } from './LineItemTagChips';
 import { LineItemTagsPanel } from './LineItemTagsPanel';
@@ -20,6 +23,7 @@ import { LineItemTagsPanel } from './LineItemTagsPanel';
 const CELL_VISIBLE_TAGS = 1;
 
 interface Props {
+  entityType: LineItemTagEntityType;
   layout: 'cell' | 'row';
   value?: string;
   onChange: (value: string) => void;
@@ -31,7 +35,7 @@ export function LineItemTagsSelector(props: Props) {
 
   const colors = useColorScheme();
 
-  const { layout, value, onChange, children } = props;
+  const { entityType, layout, value, onChange, children } = props;
 
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const [openCount, setOpenCount] = useState<number>(0);
@@ -86,6 +90,7 @@ export function LineItemTagsSelector(props: Props) {
       {children}
 
       <LineItemTagChips
+        entityType={entityType}
         containerRef={chipsRef}
         value={value}
         onChange={onChange}
@@ -120,7 +125,8 @@ export function LineItemTagsSelector(props: Props) {
       </LineItemTagChips>
 
       <LineItemTagsPanel
-        key={openCount}
+        key={`${entityType}-${openCount}`}
+        entityType={entityType}
         isOpen={isOpen}
         anchorRef={chipsRef}
         triggerRef={triggerRef}

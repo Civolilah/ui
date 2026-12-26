@@ -68,6 +68,22 @@ const handleChange = (type: 'product' | 'task', item: InvoiceItem) => {
 };
 
 describe('useHandleProductChange', () => {
+  test.each([
+    ['task', '', ''],
+    ['task', 'Consulting', 'Consulting'],
+    ['product', 'Previous', 'Stock'],
+  ] as const)('selecting a tagged product on a %s row with tags "%s" yields "%s"', async (type, tags, expected) => {
+    const { onChange, handler } = handleChange(type, lineItem({ tags }));
+    const tagged = { ...product, tags: [{ name: 'Stock' }] } as Product;
+
+    await handler(0, tagged.product_key, tagged);
+
+    expect(onChange).toHaveBeenCalledWith(
+      0,
+      expect.objectContaining({ tags: expected })
+    );
+  });
+
   test('keeps logged hours, rate, taxes and custom values on a task line', async () => {
     const { onChange, handler } = handleChange(
       'task',

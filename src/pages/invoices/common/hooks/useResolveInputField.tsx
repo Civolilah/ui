@@ -433,6 +433,7 @@ export function useResolveInputField(props: Props) {
       return (
         <LineItemTagsSelector
           key={resource?.line_items[index]._id ?? index}
+          entityType={props.type}
           layout="cell"
           value={resource?.line_items[index].tags}
           onChange={(value) => onChange('tags', value, index)}

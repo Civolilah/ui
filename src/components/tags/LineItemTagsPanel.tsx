@@ -26,6 +26,7 @@ import { useColorScheme } from '$app/common/colors';
 import { endpoint, trans } from '$app/common/helpers';
 import {
   dedupeLineItemTagOptions,
+  type LineItemTagEntityType,
   normalizeLineItemTagName,
   parseLineItemTags,
   serializeLineItemTags,
@@ -39,7 +40,7 @@ import { $refetch } from '$app/common/hooks/useRefetch';
 import { useValidateTagName } from '$app/common/hooks/useValidateTagName';
 import { GenericSingleResourceResponse } from '$app/common/interfaces/generic-api-response';
 import { GenericManyResponse } from '$app/common/interfaces/generic-many-response';
-import { TAG_ENTITY_TYPES, Tag, TagOption } from '$app/common/interfaces/tag';
+import { Tag, TagOption } from '$app/common/interfaces/tag';
 import { ValidationBag } from '$app/common/interfaces/validation-bag';
 import { useTagsQuery } from '$app/common/queries/tags';
 import { Alert } from '$app/components/Alert';
@@ -50,6 +51,7 @@ import { isActiveTag } from './TagPills';
 import { useLineItemTagsPlacement } from './useLineItemTagsPlacement';
 
 interface Props {
+  entityType: LineItemTagEntityType;
   isOpen: boolean;
   anchorRef: RefObject<HTMLDivElement>;
   triggerRef: RefObject<HTMLButtonElement>;
@@ -69,7 +71,15 @@ export function LineItemTagsPanel(props: Props) {
   const { isAdmin } = useAdmin();
   const validateTagName = useValidateTagName();
 
-  const { isOpen, anchorRef, triggerRef, value, onChange, onClose } = props;
+  const {
+    entityType,
+    isOpen,
+    anchorRef,
+    triggerRef,
+    value,
+    onChange,
+    onClose,
+  } = props;
 
   const [query, setQuery] = useState<string>('');
   const [activeIndex, setActiveIndex] = useState<number>(0);
@@ -89,7 +99,7 @@ export function LineItemTagsPanel(props: Props) {
   const placement = useLineItemTagsPlacement({ anchorRef, isOpen, value });
 
   const { data, isLoading, isError, refetch } = useTagsQuery({
-    entityType: TAG_ENTITY_TYPES.product,
+    entityType,
     enabled: isOpen,
   });
 
@@ -98,7 +108,8 @@ export function LineItemTagsPanel(props: Props) {
   const canRemoveLastTag = hasTags && !query;
 
   const options = dedupeLineItemTagOptions(
-    (data?.data ?? []).filter(isActiveTag)
+    (data?.data ?? []).filter(isActiveTag),
+    entityType
   );
 
   const optionNames = options.map((option) => option.name);
@@ -263,7 +274,7 @@ export function LineItemTagsPanel(props: Props) {
     setIsCreating(true);
 
     request('POST', endpoint('/api/v1/tags'), {
-      entity_type: TAG_ENTITY_TYPES.product,
+      entity_type: entityType,
       name: tagName,
       color: randomTagColor(),
     })
@@ -273,7 +284,7 @@ export function LineItemTagsPanel(props: Props) {
         const createdTag = response.data.data;
 
         queryClient.setQueryData<GenericManyResponse<Tag>>(
-          ['/api/v1/tags', TAG_ENTITY_TYPES.product],
+          ['/api/v1/tags', entityType],
           (current) => {
             if (!current) {
               return current;
