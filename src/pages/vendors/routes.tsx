@@ -34,6 +34,18 @@ const Create = lazy(() => import('$app/pages/vendors/create/Create'));
 const Activities = lazy(
   () => import('$app/pages/vendors/show/pages/Activities')
 );
+const Details = lazy(
+  () => import('$app/pages/vendors/common/components/Details')
+);
+const Settings = lazy(
+  () => import('$app/pages/vendors/common/components/Settings')
+);
+const EditPageDocuments = lazy(
+  () => import('$app/pages/vendors/common/components/Documents')
+);
+const Locations = lazy(
+  () => import('$app/pages/vendors/common/components/Locations')
+);
 
 export const vendorRoutes = (
   <Route path="vendors">
@@ -65,6 +77,23 @@ export const vendorRoutes = (
         />
       }
     />
+    <Route
+      path=":id"
+      element={
+        <Guard
+          guards={[
+            enabled(ModuleBitmask.Vendors),
+            or(permission('edit_vendor'), assigned('/api/v1/vendors/:id')),
+          ]}
+          component={<Edit />}
+        />
+      }
+    >
+      <Route path="edit" element={<Details />} />
+      <Route path="settings" element={<Settings />} />
+      <Route path="documents" element={<EditPageDocuments />} />
+      <Route path="locations" element={<Locations />} />
+    </Route>
     <Route
       path=":id"
       element={
@@ -122,7 +151,7 @@ export const vendorRoutes = (
         }
       />
       <Route
-        path="documents"
+        path="documents_overview"
         element={
           <Suspense fallback={<TabLoader />}>
             <Documents />
@@ -131,18 +160,6 @@ export const vendorRoutes = (
       />
     </Route>
     <Route
-      path=":id/edit"
-      element={
-        <Guard
-          guards={[
-            enabled(ModuleBitmask.Vendors),
-            or(permission('edit_vendor'), assigned('/api/v1/vendors/:id')),
-          ]}
-          component={<Edit />}
-        />
-      }
-    />
-    <Route
       path="create"
       element={
         <Guard
@@ -150,6 +167,11 @@ export const vendorRoutes = (
           component={<Create />}
         />
       }
-    />
+    >
+      <Route path="" element={<Details />} />
+      <Route path="settings" element={<Settings />} />
+      <Route path="documents" element={<EditPageDocuments />} />
+      <Route path="locations" element={<Locations />} />
+    </Route>
   </Route>
 );

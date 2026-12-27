@@ -30,7 +30,8 @@ interface Props {
   isModalOpen: boolean;
   setIsModalOpen: (isModalOpen: boolean) => void;
   blankLocation: Location;
-  clientId: string | undefined;
+  entity: 'client' | 'vendor';
+  entityId: string | undefined;
   currentEditingLocation: Location | null;
   setCurrentEditingLocation: Dispatch<SetStateAction<Location | null>>;
 }
@@ -39,7 +40,8 @@ export function LocationModal({
   isModalOpen,
   setIsModalOpen,
   blankLocation,
-  clientId,
+  entity,
+  entityId,
   currentEditingLocation,
   setCurrentEditingLocation,
 }: Props) {
@@ -67,12 +69,12 @@ export function LocationModal({
 
       request('POST', endpoint('/api/v1/locations'), {
         ...currentLocation,
-        client_id: clientId,
+        [`${entity}_id`]: entityId,
       })
         .then(() => {
           toast.success('created_location');
 
-          $refetch(['clients']);
+          $refetch([`${entity}s`]);
 
           handleOnClose();
         })
@@ -101,7 +103,7 @@ export function LocationModal({
         .then(() => {
           toast.success('updated_location');
 
-          $refetch(['clients']);
+          $refetch([`${entity}s`]);
 
           setCurrentEditingLocation(null);
         })

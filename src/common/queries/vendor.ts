@@ -25,12 +25,13 @@ interface VendorParams {
 
 export function useVendorQuery(params: VendorParams) {
   return useQuery<Vendor>({
-    queryKey: ['/api/v1/vendors', params.id],
+    queryKey: ['/api/v1/vendors', params.id, 'locations'],
 
     queryFn: () =>
-      request('GET', endpoint('/api/v1/vendors/:id', { id: params.id })).then(
-        (response) => response.data.data
-      ),
+      request(
+        'GET',
+        endpoint('/api/v1/vendors/:id?include=locations', { id: params.id })
+      ).then((response) => response.data.data),
 
     enabled: (params.enabled ?? true) && Boolean(params.id),
     staleTime: Infinity,

@@ -47,7 +47,7 @@ export function useTabs(params: Params) {
     },
     {
       name: t('documents'),
-      href: route('/vendors/:id/documents', { id }),
+      href: route('/vendors/:id/documents_overview', { id }),
       formatName: () => (
         <DocumentsTabLabel numberOfDocuments={vendor?.documents.length} />
       ),
