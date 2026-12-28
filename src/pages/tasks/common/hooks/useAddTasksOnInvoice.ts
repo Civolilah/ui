@@ -14,6 +14,7 @@ import { cloneDeep } from 'lodash';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { blankLineItem } from '$app/common/constants/blank-line-item';
+import { taskLineItemTags } from '$app/common/helpers/line-item-tags';
 import { route } from '$app/common/helpers/route';
 import { useCompanyTimeFormat } from '$app/common/hooks/useCompanyTimeFormat';
 import { useCurrentCompany } from '$app/common/hooks/useCurrentCompany';
@@ -168,6 +169,7 @@ export function useAddTasksOnInvoice(params: Params) {
           custom_value2: task.custom_value2,
           custom_value3: task.custom_value3,
           custom_value4: task.custom_value4,
+          tags: taskLineItemTags(task),
         };
 
         const projectName =

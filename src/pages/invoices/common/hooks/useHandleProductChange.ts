@@ -8,6 +8,7 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
+import { productLineItemTags } from '$app/common/helpers/line-item-tags';
 import { useClientResolver } from '$app/common/hooks/clients/useClientResolver';
 import { useCurrentCompany } from '$app/common/hooks/useCurrentCompany';
 import { useResolveCurrency } from '$app/common/hooks/useResolveCurrency';
@@ -162,6 +163,10 @@ export function useHandleProductChange(props: Props) {
       if (shouldFill(Boolean(lineItem.income_account_id))) {
         lineItem.income_account_id = product?.income_account_id || '';
       }
+    }
+
+    if (props.type === 'product') {
+      lineItem.tags = productLineItemTags(product);
     }
 
     if (props.withOptionalLines && product.is_optional) {
