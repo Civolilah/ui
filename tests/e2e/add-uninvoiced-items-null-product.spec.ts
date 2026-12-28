@@ -1,5 +1,5 @@
+import { expect, test } from './fixtures';
 import { login } from './helpers';
-import { test, expect } from './fixtures';
 
 test('Invoice line items still accept free-text products', async ({ page }) => {
   const errors: string[] = [];
@@ -18,8 +18,9 @@ test('Invoice line items still accept free-text products', async ({ page }) => {
   await input.fill('Custom labour');
   await input.press('Enter');
 
-  // defaultValue comes from invoice state, unlike the text typed into the DOM.
-  await expect(input).toHaveJSProperty('defaultValue', 'Custom labour');
+  await input.fill('Discard this draft');
+  await input.press('Escape');
+  await expect(input).toHaveValue('Custom labour');
   expect(errors).toEqual([]);
 });
 
@@ -42,12 +43,16 @@ test('Add Item accepts a product selected from search results', async ({
   await page.goto('/invoices/create');
   await page.locator('.fixed.right-10.bottom-10').click();
   const dialog = page.getByRole('dialog', { name: 'Add Item', exact: true });
-  await dialog.locator('input[data-cy="comboboxInput"]').fill('Labour');
+  const input = dialog.locator('input[data-cy="comboboxInput"]');
+  await input.click();
+  await expect(dialog.locator('[data-combobox-element-id]')).toHaveCount(1);
+  await input.fill('Labour');
   await dialog
     .locator('[data-combobox-element-id]')
     .filter({ hasText: 'Labour' })
     .click();
 
+  await expect(input).toHaveValue('');
   const selectedProducts = dialog.locator('.max-h-96');
   await expect(
     selectedProducts.getByText('Labour', { exact: true })
@@ -58,6 +63,12 @@ test('Add Item accepts a product selected from search results', async ({
   await expect(
     dialog.getByRole('button', { name: 'Save', exact: true })
   ).toBeEnabled();
+  await input.click();
+  await expect(input).toHaveAttribute('aria-busy', 'false');
+  await expect(dialog.locator('[data-combobox-element-id]')).toHaveCount(0);
+  await input.fill('Labour');
+  await expect(input).toHaveAttribute('aria-busy', 'false');
+  await expect(dialog.locator('[data-combobox-element-id]')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
@@ -86,7 +97,7 @@ for (const action of ['Enter', 'Tab', 'click away'] as const) {
       const url = new URL(response.url());
       return (
         url.pathname === '/api/v1/products' &&
-        url.searchParams.get('filter') === 'Labour '
+        url.searchParams.get('filter') === 'Labour'
       );
     });
     await input.fill('Labour ');

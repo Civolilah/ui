@@ -48,7 +48,10 @@ export async function login(
   await passwordInput.fill(resolvedPassword);
   await passwordInput.press('Enter');
 
-  await expect(page.locator('[data-cy="navigationBar"]')).toBeVisible({ timeout: 10000 });
+  // A permission redirect can briefly mount both the previous and next sidebar.
+  const navigation = page.locator('[data-cy="navigationBar"]');
+  await expect(navigation).toHaveCount(1, { timeout: 10000 });
+  await expect(navigation).toBeVisible({ timeout: 10000 });
 }
 
 /**

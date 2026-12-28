@@ -116,6 +116,8 @@ const LiStyled = styled.li`
   }
 `;
 
+const PENDING_NAVIGATION = Symbol('pending navigation');
+
 export function Combobox<T = any>({
   inputOptions,
   entries,
@@ -136,16 +138,34 @@ export function Combobox<T = any>({
   onInputValueChange,
   withShadow,
   portal,
-}: ComboboxStaticProps<T>) {
+  remoteFilter,
+  isPaused,
+  isDataLoading,
+  onOpenChange,
+  hasSearchError,
+}: ComboboxStaticProps<T> & {
+  remoteFilter?: string;
+  isPaused?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  hasSearchError?: boolean;
+}) {
   const colors = useColorScheme();
-  const reactSettings = useReactSettings();
+  const [t] = useTranslation();
 
   const [inputValue, setInputValue] = useState(
     String(inputOptions.value ?? '')
   );
-  const [isOpen, setIsOpen] = useState(initiallyVisible);
+  const [isOpen, setOpen] = useState(initiallyVisible);
   const [selectedOption, setSelectedOption] = useState<Entry | null>(null);
-  const [highlightedIndex, setHighlightedIndex] = useState(-1);
+  const [highlight, setHighlight] = useState<
+    Entry['value'] | typeof PENDING_NAVIGATION
+  >();
+
+  const setIsOpen = (open: boolean) => {
+    setOpen(open);
+    onOpenChange?.(open);
+    if (!open) setHighlight(undefined);
+  };
 
   const comboboxRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -197,30 +217,54 @@ export function Combobox<T = any>({
     };
   }, [portal, isOpen]);
 
-  let filteredOptions =
-    inputValue === ''
-      ? entries
-      : entries.filter(
-          (entry) =>
-            entry.label?.toLowerCase()?.includes(inputValue?.toLowerCase()) ||
-            entry.value
-              ?.toString()
-              ?.toLowerCase()
-              ?.includes(inputValue?.toLowerCase()) ||
-            entry.searchable.toLowerCase().includes(inputValue?.toLowerCase())
-        );
+  const remoteSearch = remoteFilter !== undefined;
+  const searchTerm = remoteSearch ? inputValue.trim() : inputValue;
+  const waitingForSearch = remoteSearch && remoteFilter !== searchTerm;
+  const searching = remoteSearch && (waitingForSearch || isDataLoading);
 
-  filteredOptions = filteredOptions.filter((entry) =>
-    exclude.length > 0 ? !exclude.includes(entry.value) : true
+  const getVisibleOptions = () => {
+    if (waitingForSearch) return [];
+    const term = inputValue.toLowerCase();
+    return entries.filter((entry) => {
+      if (exclude.includes(entry.value)) return false;
+      if (
+        includeOnly.length &&
+        !includeOnly.includes(entry[includeByLabel ? 'label' : 'value'])
+      )
+        return false;
+      return (
+        remoteSearch ||
+        term === '' ||
+        entry.label?.toLowerCase().includes(term) ||
+        entry.value?.toString().toLowerCase().includes(term) ||
+        entry.searchable.toLowerCase().includes(term)
+      );
+    });
+  };
+  const filteredOptions = getVisibleOptions();
+
+  // Product values are IDs. Always resolve the highlight against the current rows.
+  const highlightedIndex = filteredOptions.findIndex(
+    (item) => item.value === highlight
   );
 
-  filteredOptions = filteredOptions.filter((entry) =>
-    includeOnly.length > 0
-      ? includeOnly.includes(entry[includeByLabel ? 'label' : 'value'])
-      : true
-  );
+  const firstValue = filteredOptions[0]?.value;
+  useEffect(() => {
+    if (
+      highlight === PENDING_NAVIGATION &&
+      !searching &&
+      firstValue !== undefined
+    ) {
+      setHighlight(firstValue);
+    }
+  }, [highlight, searching, firstValue]);
 
   useEffect(() => {
+    // A search response can contain the old product while the user edits its key.
+    if (remoteSearch && inputValue !== String(inputOptions.value ?? '')) {
+      return;
+    }
+
     const entry = entries.findIndex(
       (entry) =>
         entry.value === inputOptions.value || entry.label === inputOptions.value
@@ -228,16 +272,17 @@ export function Combobox<T = any>({
 
     if (entry >= 0) {
       setSelectedOption(entries[entry]);
-      setHighlightedIndex(entry);
+      setHighlight((current) => current ?? entries[entry].value);
 
       return;
     }
 
     if (nullable) {
+      const value = inputOptions.value ? inputOptions.value.toString() : '';
       setSelectedOption({
         id: -1,
-        label: inputOptions.value ? inputOptions.value.toString() : '',
-        value: inputOptions.value ? inputOptions.value.toString() : '',
+        label: value,
+        value,
         resource: null,
         eventType: 'internal',
         searchable: entryOptions.searchable || entryOptions.value,
@@ -245,151 +290,159 @@ export function Combobox<T = any>({
 
       return;
     }
-  }, [entries]);
+  }, [entries, searching, remoteSearch ? inputValue : null]);
+
+  const renderSearchStatus = () => {
+    if (isPaused && !waitingForSearch)
+      return (
+        <div role="status" className="p-2">
+          {t('server_not_reachable')}
+        </div>
+      );
+    if (searching)
+      return (
+        <div role="status" className="flex gap-2 p-2">
+          <Spinner /> {t('loading')}
+        </div>
+      );
+    if (hasSearchError)
+      return (
+        <div role="alert" className="p-2">
+          {t('an_error_occurred_try_again')}
+        </div>
+      );
+    if (remoteSearch && !filteredOptions.length)
+      return (
+        <div role="status" className="p-2">
+          {t('no_records_found')}
+        </div>
+      );
+    return null;
+  };
 
   const handleInputChange = (value: string) => {
     setInputValue(value);
     setSelectedOption(null);
     setIsOpen(true);
-    setHighlightedIndex(-1);
+    setHighlight(undefined);
+  };
+
+  // Programmatic resets should not wait for the typing debounce.
+  const resetInput = (value: string) => {
+    setInputValue(value);
+    if (remoteSearch) onEmptyValues?.(value.trim());
   };
 
   const handleOptionClick = (option: Entry) => {
+    setIsOpen(false);
     if (selectedOption && selectedOption.value === option.value) {
       return;
     }
 
     setSelectedOption(option);
-    setInputValue(option.label);
     onChange(option);
 
     if (clearInputAfterSelection) {
-      setInputValue('');
+      resetInput('');
       setSelectedOption(null);
-      setHighlightedIndex(-1);
-    }
-
-    setTimeout(() => setIsOpen(false), 100);
-  };
-
-  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (
-      event.key === 'ArrowDown' &&
-      highlightedIndex < filteredOptions.length - 1
-    ) {
-      event.preventDefault();
-      setHighlightedIndex(highlightedIndex + 1);
-
-      return;
-    }
-
-    if (event.key === 'ArrowUp' && highlightedIndex > 0) {
-      event.preventDefault();
-
-      setHighlightedIndex(highlightedIndex - 1);
-
-      return;
-    }
-
-    if (event.key === 'Enter') {
-      setIsOpen(false);
-
-      if (highlightedIndex >= 0) {
-        handleOptionClick(filteredOptions[highlightedIndex]);
-
-        return;
-      }
-
-      if (highlightedIndex === -1 && nullable) {
-        handleOptionClick({
-          id: Date.now(),
-          label: inputValue,
-          value: inputValue,
-          resource: null,
-          eventType: 'internal',
-          searchable: inputValue.toLowerCase(),
-        });
-      }
-
-      return;
-    }
-
-    if (event.key === 'Escape') {
-      setIsOpen(false);
-
-      return;
-    }
-
-    if (event.key === 'Tab' && nullable) {
-      setIsOpen(false);
-
-      handleOptionClick({
-        id: Date.now(),
-        label: inputValue,
-        value: inputValue,
-        resource: null,
-        eventType: 'internal',
-        searchable: inputValue.toLowerCase(),
-      });
-
-      return;
+    } else {
+      resetInput(option.label);
     }
   };
 
-  useClickAway(comboboxRef, (event) => {
-    if (listRef.current?.contains(event.target as Node)) {
-      return;
-    }
+  const commitFreeText = () => {
+    if (!nullable) return setIsOpen(false);
 
-    setIsOpen(false);
-    onInputValueChange?.(inputValue);
-
-    if (
-      selectedOption &&
-      selectedOption.value &&
-      inputValue === selectedOption.value
-    ) {
-      return;
-    }
-
-    if (!nullable || inputValue === '') {
-      return;
-    }
-
-    const option: Entry = {
+    handleOptionClick({
       id: Date.now(),
       label: inputValue,
       value: inputValue,
       resource: null,
       eventType: 'internal',
       searchable: inputValue.toLowerCase(),
-    };
+    });
+  };
 
-    handleOptionClick(option);
-    onChange(option);
+  const dismiss = () => {
+    if (remoteSearch) resetInput(String(inputOptions.value ?? ''));
+    setIsOpen(false);
+  };
+
+  const finishEditing = () => {
+    if (remoteSearch && !isOpen) return;
+    if (remoteSearch && highlight !== undefined) return dismiss();
+    if (remoteSearch && inputValue === String(inputOptions.value ?? '')) {
+      return setIsOpen(false);
+    }
+    if (!inputValue && onInputValueChange) {
+      onInputValueChange('');
+      return setIsOpen(false);
+    }
+    commitFreeText();
+  };
+
+  const confirmSelection = () => {
+    if (highlight === undefined) return commitFreeText();
+    const option = filteredOptions[highlightedIndex];
+    if (option) return handleOptionClick(option);
+    if (highlight === PENDING_NAVIGATION && !searching && !hasSearchError)
+      dismiss();
+  };
+
+  const moveHighlight = (event: KeyboardEvent<HTMLInputElement>) => {
+    const down = event.key === 'ArrowDown';
+    if (down && remoteSearch && (!isOpen || !filteredOptions.length)) {
+      event.preventDefault();
+      setIsOpen(true);
+      setHighlight(PENDING_NAVIGATION);
+      return;
+    }
+
+    const next = filteredOptions[highlightedIndex + (down ? 1 : -1)];
+    if (!next) return;
+    event.preventDefault();
+    setHighlight(next.value);
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (remoteSearch && !isOpen && event.key !== 'ArrowDown') return;
+
+    switch (event.key) {
+      case 'ArrowDown':
+      case 'ArrowUp':
+        return moveHighlight(event);
+      case 'Enter':
+        if (remoteSearch) event.preventDefault();
+        return confirmSelection();
+      case 'Escape':
+        return dismiss();
+      case 'Tab':
+        if (nullable || remoteSearch) finishEditing();
+    }
+  };
+
+  useClickAway(comboboxRef, (event) => {
+    if (listRef.current?.contains(event.target as Node)) return;
+    finishEditing();
   });
 
   useDebounce(
     () => {
-      if (!onEmptyValues) {
+      if (!onEmptyValues || (remoteSearch && !isOpen)) {
         return;
       }
 
-      if (inputValue === '' && filteredOptions.length > 0) {
-        return onEmptyValues(inputValue);
-      }
-
-      if (filteredOptions.length <= 3) {
-        return onEmptyValues(inputValue);
+      if (remoteSearch || searchTerm === '' || filteredOptions.length <= 3) {
+        return onEmptyValues(searchTerm);
       }
     },
     600,
-    [inputValue, filteredOptions]
+    [searchTerm, remoteSearch ? isOpen : filteredOptions]
   );
 
   useEffect(() => {
-    const element = document.querySelector(
-      `[data-combobox-element-id="${highlightedIndex + 1}"]`
+    const element = listRef.current?.querySelector(
+      `[data-combobox-element-id="${highlightedIndex}"]`
     );
 
     if (element) {
@@ -432,6 +485,8 @@ export function Combobox<T = any>({
             type="text"
             onChange={(e) => handleInputChange(e.target.value)}
             onKeyDown={handleKeyDown}
+            aria-busy={searching && isOpen}
+            onClick={() => remoteSearch && setIsOpen(true)}
             onFocus={() => {
               setIsOpen(true);
 
@@ -441,9 +496,9 @@ export function Combobox<T = any>({
             }}
             placeholder={inputOptions.placeholder}
             disabled={readonly}
-            defaultValue={
-              selectedOption ? selectedOption.label : inputValue?.toString()
-            }
+            {...(remoteSearch
+              ? { value: inputValue }
+              : { defaultValue: selectedOption?.label ?? inputValue })}
             className="w-full rounded-md py-1.5 pl-3 pr-10 shadow-sm sm:text-sm sm:leading-6 focus:outline-none focus:ring-0"
             ref={inputRef}
             style={{
@@ -465,7 +520,7 @@ export function Combobox<T = any>({
 
                   setIsOpen(false);
 
-                  setInputValue('');
+                  resetInput('');
 
                   if (inputRef && inputRef.current) {
                     inputRef.current.value = '';
@@ -510,6 +565,7 @@ export function Combobox<T = any>({
             tabIndex={-1}
           >
             <div className="flex flex-col overflow-y-auto overflow-x-hidden max-h-60 p-1">
+              {renderSearchStatus()}
               {filteredOptions.map((option, index) => (
                 <LiStyled
                   theme={{
@@ -555,9 +611,7 @@ export function Combobox<T = any>({
                   data-testid="combobox-action-button"
                   type="button"
                   onClick={() => {
-                    if (portal) {
-                      setIsOpen(false);
-                    }
+                    if (portal || remoteSearch) dismiss();
 
                     action.onClick();
                   }}
@@ -957,6 +1011,8 @@ export interface ComboboxAsyncProps<T> {
   headers?: Record<string, string>;
 }
 
+const EMPTY_ENTRIES: never[] = [];
+
 export function ComboboxAsync<T = any>({
   endpoint,
   inputOptions,
@@ -983,6 +1039,7 @@ export function ComboboxAsync<T = any>({
   const [entries, setEntries] = useState<Entry<T>[]>([]);
   const [url, setUrl] = useState(endpoint);
   const [enableQuery, setEnableQuery] = useState<boolean>(false);
+  const isProduct = new URL(url).pathname.endsWith('/api/v1/products');
 
   useEffect(() => {
     if (initiallyVisible) {
@@ -1010,45 +1067,54 @@ export function ComboboxAsync<T = any>({
     return true;
   };
 
-  const { data, isLoading } = useQuery({
+  const query = useQuery({
     queryKey: [
       new URL(url).pathname,
       new URL(url).pathname + new URL(url).search,
     ],
 
-    queryFn: () =>
-      request('GET', new URL(url).href, {}, { headers: headers || {} }).then(
-        (response: AxiosResponse<GenericManyResponse<any>>) => {
-          const data: Entry<T>[] = [];
-
-          (response.data.data || []).map((entry) =>
-            data.push({
-              id: entry[entryOptions.id],
-              label: entry[entryOptions.label],
-              value: entryOptions.customValue
-                ? entryOptions.customValue(entry)
-                : entry[entryOptions.value],
-              resource: entry,
-              eventType: 'external',
-              searchable: [
-                entryOptions.customSearchableValue?.(entry),
-                entry[entryOptions.searchable || entryOptions.id],
-              ]
-                .filter(Boolean)
-                .join(','),
-            })
-          );
-
-          return data;
+    queryFn: (context) =>
+      request(
+        'GET',
+        new URL(url).href,
+        {},
+        {
+          headers: headers || {},
+          signal: isProduct ? context.signal : undefined,
         }
-      ),
+      ).then((response: AxiosResponse<GenericManyResponse<any>>) => {
+        const data: Entry<T>[] = [];
+
+        (response.data.data || []).map((entry) =>
+          data.push({
+            id: entry[entryOptions.id],
+            label: entry[entryOptions.label],
+            value: entryOptions.customValue
+              ? entryOptions.customValue(entry)
+              : entry[entryOptions.value],
+            resource: entry,
+            eventType: 'external',
+            searchable: [
+              entryOptions.customSearchableValue?.(entry),
+              entry[entryOptions.searchable || entryOptions.id],
+            ]
+              .filter(Boolean)
+              .join(','),
+          })
+        );
+
+        return data;
+      }),
 
     staleTime: staleTime ?? Infinity,
     enabled: enableQuery,
+    subscribed: !isProduct || enableQuery,
   });
 
+  const { data, isLoading } = query;
+
   useEffect(() => {
-    if (url.includes('/api/v1/products')) {
+    if (isProduct) {
       return;
     }
 
@@ -1062,6 +1128,7 @@ export function ComboboxAsync<T = any>({
   }, [inputOptions.value]);
 
   useEffect(() => {
+    if (isProduct) return;
     if (
       enableQuery &&
       inputOptions.value &&
@@ -1098,13 +1165,13 @@ export function ComboboxAsync<T = any>({
         return currentUrl.href;
       });
     }
-  }, [entries, enableQuery, inputOptions.value]);
+  }, [entries, enableQuery, inputOptions.value, isProduct]);
 
   useEffect(() => {
-    if (data) {
+    if (!isProduct && data) {
       setEntries([...data]);
     }
-  }, [data]);
+  }, [data, isProduct]);
 
   useEffect(() => {
     setUrl((c) => {
@@ -1116,7 +1183,10 @@ export function ComboboxAsync<T = any>({
 
       currentUrl.searchParams.set('status', 'active');
 
-      currentUrl.searchParams.set('filter', '');
+      currentUrl.searchParams.set(
+        'filter',
+        isProduct ? String(inputOptions.value ?? '').trim() : ''
+      );
 
       return currentUrl.href;
     });
@@ -1138,10 +1208,15 @@ export function ComboboxAsync<T = any>({
     });
   };
 
-  if (url.includes('/api/v1/products')) {
+  if (isProduct) {
+    const ready =
+      enableQuery && query.isSuccess && query.fetchStatus === 'idle';
+    const failed = query.isError && query.fetchStatus === 'idle';
+
     return (
       <Combobox
-        entries={entries}
+        remoteFilter={new URL(url).searchParams.get('filter') ?? ''}
+        entries={ready ? query.data : EMPTY_ENTRIES}
         inputOptions={inputOptions}
         readonly={readonly}
         onChange={onChange}
@@ -1155,8 +1230,10 @@ export function ComboboxAsync<T = any>({
         entryOptions={entryOptions}
         errorMessage={errorMessage}
         clearInputAfterSelection={clearInputAfterSelection}
-        isDataLoading={isLoading}
-        onFocus={() => setEnableQuery(true)}
+        isDataLoading={!ready && !failed}
+        isPaused={query.fetchStatus === 'paused'}
+        onOpenChange={setEnableQuery}
+        hasSearchError={failed}
         onInputValueChange={onInputValueChange}
         onEmptyValues={onEmptyValues}
         compareOnlyByValue={compareOnlyByValue}

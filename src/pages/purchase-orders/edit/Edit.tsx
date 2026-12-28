@@ -150,6 +150,9 @@ export default function Edit() {
               resource={purchaseOrder}
               onChange={(id) => handleChange('vendor_id', id)}
               onClearButtonClick={() => handleChange('vendor_id', '')}
+              onLocationChange={(locationId) =>
+                handleChange('location_id', locationId)
+              }
               onContactCheckboxChange={(id, checked) =>
                 purchaseOrder &&
                 handleInvitationChange(purchaseOrder, id, checked)

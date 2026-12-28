@@ -1,0 +1,37 @@
+/**
+ * Invoice Ninja (https://invoiceninja.com).
+ *
+ * @link https://github.com/invoiceninja/invoiceninja source repository
+ *
+ * @copyright Copyright (c) 2022. Invoice Ninja LLC (https://invoiceninja.com)
+ *
+ * @license https://www.elastic.co/licensing/elastic-license
+ */
+
+import { useTranslation } from 'react-i18next';
+import { Tab } from '$app/components/Tabs';
+
+export function useTabs() {
+  const [t] = useTranslation();
+
+  const tabs: Tab[] = [
+    {
+      name: t('create'),
+      href: '/vendors/create',
+    },
+    {
+      name: t('settings'),
+      href: '/vendors/create/settings',
+    },
+    {
+      name: t('documents'),
+      href: '/vendors/create/documents',
+    },
+    {
+      name: t('locations'),
+      href: '/vendors/create/locations',
+    },
+  ];
+
+  return tabs;
+}

@@ -92,7 +92,7 @@ const checkShowPage = async (page: Page, isEditable: boolean) => {
     await expect(
       page
         .locator('[data-cy="topNavbar"]')
-        .getByRole('button', { name: 'Edit Vendor', exact: true })
+        .getByRole('button', { name: 'Edit', exact: true })
     ).not.toBeVisible({ timeout: 10000 });
 
     await expect(
@@ -102,7 +102,7 @@ const checkShowPage = async (page: Page, isEditable: boolean) => {
     await expect(
       page
         .locator('[data-cy="topNavbar"]')
-        .getByRole('button', { name: 'Edit Vendor', exact: true })
+        .getByRole('button', { name: 'Edit', exact: true })
     ).toBeVisible({ timeout: 10000 });
 
     await expect(
@@ -134,10 +134,6 @@ const checkEditPage = async (page: Page) => {
 
   await expect(
     page.getByRole('heading', { name: 'Address', exact: true })
-  ).toBeVisible({ timeout: 10000 });
-
-  await expect(
-    page.getByRole('heading', { name: 'Additional Info', exact: true })
   ).toBeVisible({ timeout: 10000 });
 };
 
@@ -211,7 +207,7 @@ test('can edit vendor', async ({ page, api }) => {
 
   await page
     .locator('[data-cy="topNavbar"]')
-    .getByRole('button', { name: 'Edit Vendor', exact: true })
+    .getByRole('button', { name: 'Edit', exact: true })
     .click();
 
   await checkEditPage(page);
@@ -260,7 +256,7 @@ test('can create a vendor', async ({ page, api }) => {
 
   await page
     .locator('[data-cy="topNavbar"]')
-    .getByRole('button', { name: 'Edit Vendor', exact: true })
+    .getByRole('button', { name: 'Edit', exact: true })
     .click();
 
   await checkEditPage(page);
@@ -313,7 +309,7 @@ test('can view and edit assigned vendor with create_vendor', async ({
 
   await page
     .locator('[data-cy="topNavbar"]')
-    .getByRole('button', { name: 'Edit Vendor', exact: true })
+    .getByRole('button', { name: 'Edit', exact: true })
     .click();
 
   await checkEditPage(page);
@@ -458,7 +454,7 @@ test('vendor documents preview with view_vendor', async ({ page, api }) => {
     })
     .click();
 
-  await page.waitForURL('**/vendors/**/documents');
+  await page.waitForURL('**/vendors/**/documents_overview');
 
   await expect(page.getByText('Drop files or click to upload')).toBeVisible({ timeout: 10000 });
 });
@@ -484,7 +480,7 @@ test('vendor documents uploading with edit_vendor', async ({ page, api }) => {
     })
     .click();
 
-  await page.waitForURL('**/vendors/**/documents');
+  await page.waitForURL('**/vendors/**/documents_overview');
 
   await expect(page.getByText('Drop files or click to upload')).toBeVisible({
     timeout: 10000,

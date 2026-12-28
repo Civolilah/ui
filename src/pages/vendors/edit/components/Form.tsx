@@ -56,6 +56,7 @@ export function Form(props: Props) {
     page,
     setContacts,
     contacts,
+    modalForm,
     fundamentalConceptVisible,
   } = props;
 
@@ -605,70 +606,74 @@ export function Form(props: Props) {
               ))}
             </Card>
 
-            <Card
-              className="shadow-sm"
-              title={t('additional_info')}
-              style={{ borderColor: colors.$24 }}
-              headerStyle={{ borderColor: colors.$20 }}
-            >
-              <TabGroup
-                tabs={[
-                  t('settings'),
-                  ...(isAdmin || isOwner ? [t('custom_fields')] : []),
-                ]}
-                withHorizontalPadding
-                horizontalPaddingWidth="1.5rem"
-                fullRightPadding
+            {modalForm && (
+              <Card
+                className="shadow-sm"
+                title={t('additional_info')}
+                style={{ borderColor: colors.$24 }}
+                headerStyle={{ borderColor: colors.$20 }}
               >
-                <div className="flex flex-col space-y-4 px-6">
-                  <Element leftSide={t('currency')} noExternalPadding>
-                    <CurrencySelector
-                      value={vendor.currency_id}
-                      onChange={(value) =>
-                        handleChange('currency_id', parseInt(value))
-                      }
-                      errorMessage={errors?.errors.currency_id}
-                    />
-                  </Element>
-
-                  {languages.length > 1 && (
-                    <Element leftSide={t('language')} noExternalPadding>
-                      <LanguageSelector
-                        value={vendor.language_id}
-                        onChange={(v) => handleChange('language_id', v)}
-                        errorMessage={errors?.errors.language_id}
-                        dismissable
+                <TabGroup
+                  tabs={[
+                    t('settings'),
+                    ...(isAdmin || isOwner ? [t('custom_fields')] : []),
+                  ]}
+                  withHorizontalPadding
+                  horizontalPaddingWidth="1.5rem"
+                  fullRightPadding
+                >
+                  <div className="flex flex-col space-y-4 px-6">
+                    <Element leftSide={t('currency')} noExternalPadding>
+                      <CurrencySelector
+                        value={vendor.currency_id}
+                        onChange={(value) =>
+                          handleChange('currency_id', parseInt(value))
+                        }
+                        errorMessage={errors?.errors.currency_id}
                       />
                     </Element>
-                  )}
 
-                  <MarkdownEditor
-                    label={t('public_notes').toString()}
-                    onChange={(value) => handleChange('public_notes', value)}
-                    value={vendor.public_notes}
-                  />
+                    {languages.length > 1 && (
+                      <Element leftSide={t('language')} noExternalPadding>
+                        <LanguageSelector
+                          value={vendor.language_id}
+                          onChange={(v) => handleChange('language_id', v)}
+                          errorMessage={errors?.errors.language_id}
+                          dismissable
+                        />
+                      </Element>
+                    )}
 
-                  <div className="pt-3">
                     <MarkdownEditor
-                      label={t('private_notes').toString()}
-                      onChange={(value) => handleChange('private_notes', value)}
-                      value={vendor.private_notes}
+                      label={t('public_notes').toString()}
+                      onChange={(value) => handleChange('public_notes', value)}
+                      value={vendor.public_notes}
                     />
+
+                    <div className="pt-3">
+                      <MarkdownEditor
+                        label={t('private_notes').toString()}
+                        onChange={(value) =>
+                          handleChange('private_notes', value)
+                        }
+                        value={vendor.private_notes}
+                      />
+                    </div>
                   </div>
-                </div>
 
-                <div className="px-6 pt-1">
-                  <span className="text-sm">{t('custom_fields')} &nbsp;</span>
+                  <div className="px-6 pt-1">
+                    <span className="text-sm">{t('custom_fields')} &nbsp;</span>
 
-                  <Link
-                    to="/settings/custom_fields/vendors"
-                    className="capitalize"
-                  >
-                    {t('click_here')}.
-                  </Link>
-                </div>
-              </TabGroup>
-            </Card>
+                    <Link
+                      to="/settings/custom_fields/vendors"
+                      className="capitalize"
+                    >
+                      {t('click_here')}.
+                    </Link>
+                  </div>
+                </TabGroup>
+              </Card>
+            )}
           </div>
         </div>
       )}

@@ -10,26 +10,26 @@
 
 import dayjs from 'dayjs';
 import { useSetAtom } from 'jotai';
-import { cloneDeep } from 'lodash';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MdControlPointDuplicate } from 'react-icons/md';
 import { useNavigate } from 'react-router-dom';
 import { useColorScheme } from '$app/common/colors';
-import { useInvoiceEditorPaths } from '$app/common/hooks/useInvoiceEditor';
+import { cloneDocument } from '$app/common/helpers/invoices/clone-document';
 import { useHasPermission } from '$app/common/hooks/permissions/useHasPermission';
 import { useCompanyChanges } from '$app/common/hooks/useCompanyChanges';
+import { useInvoiceEditorPaths } from '$app/common/hooks/useInvoiceEditor';
 import { Credit } from '$app/common/interfaces/credit';
 import { PurchaseOrder } from '$app/common/interfaces/purchase-order';
 import { Quote } from '$app/common/interfaces/quote';
 import { RecurringInvoice } from '$app/common/interfaces/recurring-invoice';
 import { CloneOption } from '$app/components/CloneOption';
+import { EntityActionElement } from '$app/components/EntityActionElement';
 import {
   getLineEntries,
   withLineEntries,
   withOrderReference,
 } from '$app/components/e-invoice/line-fields/fields';
-import { EntityActionElement } from '$app/components/EntityActionElement';
 import { FileClock } from '$app/components/icons/FileClock';
 import { Files } from '$app/components/icons/Files';
 import { Invoice as InvoiceIcon } from '$app/components/icons/Invoice';
@@ -67,7 +67,7 @@ export function CloneOptionsModal({ credit, dropdown }: Props) {
 
   const cloneToCredit = () => {
     setCredit({
-      ...cloneDeep(credit),
+      ...cloneDocument(credit),
       id: '',
       number: '',
       documents: [],
@@ -99,7 +99,7 @@ export function CloneOptionsModal({ credit, dropdown }: Props) {
 
   const cloneToInvoice = () => {
     setInvoice({
-      ...cloneDeep(credit),
+      ...cloneDocument(credit),
       id: '',
       number: '',
       documents: [],
@@ -133,7 +133,7 @@ export function CloneOptionsModal({ credit, dropdown }: Props) {
 
   const cloneToQuote = () => {
     setQuote({
-      ...(cloneDeep(credit) as Quote),
+      ...(cloneDocument(credit) as Quote),
       id: '',
       number: '',
       documents: [],
@@ -167,7 +167,7 @@ export function CloneOptionsModal({ credit, dropdown }: Props) {
 
   const cloneToRecurringInvoice = () => {
     setRecurringInvoice({
-      ...(cloneDeep(credit) as unknown as RecurringInvoice),
+      ...(cloneDocument(credit) as unknown as RecurringInvoice),
       id: '',
       number: '',
       documents: [],
@@ -201,7 +201,7 @@ export function CloneOptionsModal({ credit, dropdown }: Props) {
 
   const cloneToPurchaseOrder = () => {
     setPurchaseOrder({
-      ...(cloneDeep(credit) as unknown as PurchaseOrder),
+      ...(cloneDocument(credit) as unknown as PurchaseOrder),
       id: '',
       number: '',
       documents: [],

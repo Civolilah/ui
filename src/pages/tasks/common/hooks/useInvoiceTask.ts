@@ -15,13 +15,14 @@ import { cloneDeep } from 'lodash';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { blankLineItem } from '$app/common/constants/blank-line-item';
-import { useInvoiceEditorPaths } from '$app/common/hooks/useInvoiceEditor';
+import { taskLineItemTags } from '$app/common/helpers/line-item-tags';
 import { route } from '$app/common/helpers/route';
 import { toast } from '$app/common/helpers/toast/toast';
 import { useCompanyTimeFormat } from '$app/common/hooks/useCompanyTimeFormat';
 import { useCurrentCompany } from '$app/common/hooks/useCurrentCompany';
 import { useCurrentCompanyDateFormats } from '$app/common/hooks/useCurrentCompanyDateFormats';
 import { useGetCurrencySeparators } from '$app/common/hooks/useGetCurrencySeparators';
+import { useInvoiceEditorPaths } from '$app/common/hooks/useInvoiceEditor';
 import { useNumericFormatter } from '$app/common/hooks/useNumericFormatter';
 import { useUserNumberPrecision } from '$app/common/hooks/useUserNumberPrecision';
 import { Invoice } from '$app/common/interfaces/invoice';
@@ -226,6 +227,7 @@ export function useInvoiceTask(params?: Params) {
           custom_value2: task.custom_value2,
           custom_value3: task.custom_value3,
           custom_value4: task.custom_value4,
+          tags: taskLineItemTags(task),
         };
 
         const projectName =
