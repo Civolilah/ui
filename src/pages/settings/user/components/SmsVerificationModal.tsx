@@ -8,7 +8,7 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
-import { Dispatch, SetStateAction, useState } from 'react';
+import { Dispatch, ReactNode, SetStateAction, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '$app/components/forms';
 import { Modal } from '$app/components/Modal';
@@ -19,6 +19,7 @@ interface Props {
   setVisible: Dispatch<SetStateAction<boolean>>;
   resendSmsCode: () => void;
   verifyPhoneNumber: (code: string) => void;
+  children?: ReactNode;
 }
 
 export function SmsVerificationModal(props: Props) {
@@ -47,6 +48,8 @@ export function SmsVerificationModal(props: Props) {
         <div className="flex justify-center">
           <VerificationInput value={code} onChange={setCode} />
         </div>
+
+        {props.children}
 
         <div className="flex justify-between mt-8">
           <Button
