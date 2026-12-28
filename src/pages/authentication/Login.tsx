@@ -22,6 +22,7 @@ import { toast } from '$app/common/helpers/toast/toast';
 import { version } from '$app/common/helpers/version';
 import { useAccentColor } from '$app/common/hooks/useAccentColor';
 import { useTitle } from '$app/common/hooks/useTitle';
+import { useTurnstile } from '$app/common/hooks/useTurnstile';
 import { useWebAuthnSupport } from '$app/common/hooks/useWebAuthnSupport';
 import { GenericValidationBag } from '$app/common/interfaces/validation-bag';
 import { ErrorMessage } from '$app/components/ErrorMessage';
@@ -38,6 +39,7 @@ import { HostedLinks } from './components/HostedLinks';
 import { OidcSignIn } from './components/OidcSignIn';
 import { OrDivider } from './components/OrDivider';
 import { SignInProviders } from './components/SignInProviders';
+import { TurnstileChallenge } from './components/TurnstileChallenge';
 
 type Step = 'email' | 'credentials';
 
@@ -66,6 +68,9 @@ export function Login() {
   const login = useLogin();
   const loginPrecheck = useLoginPrecheck();
   const isWebAuthnSupported = useWebAuthnSupport();
+
+  const { getToken, isTurnstileVisible, handleTurnstileToken, closeTurnstile } =
+    useTurnstile();
 
   const isEmailStep = step === 'email';
 
@@ -117,7 +122,7 @@ export function Login() {
       .finally(() => setIsFormBusy(false));
   };
 
-  const handleLogin = (form: HTMLFormElement) => {
+  const handleLogin = async (form: HTMLFormElement) => {
     const formData = new FormData(form);
 
     setMessage(undefined);
@@ -125,8 +130,14 @@ export function Login() {
     setIsFormBusy(true);
 
     const secret = formData.get('secret') as string;
+    const turnstileToken = await getToken();
 
-    request('POST', endpoint('/api/v1/login'), Object.fromEntries(formData), {
+    const payload = {
+      ...Object.fromEntries(formData),
+      'cf-turnstile': turnstileToken,
+    };
+
+    request('POST', endpoint('/api/v1/login'), payload, {
       ...(secret && {
         headers: { 'X-API-SECRET': secret },
       }),
@@ -177,9 +188,11 @@ export function Login() {
       }
 
       const assertion = await authenticatePasskey(publicKey);
+      const turnstileToken = await getToken();
 
       const response = await request('POST', endpoint('/api/v1/login'), {
         email: confirmedEmail,
+        'cf-turnstile': turnstileToken,
         passkey_challenge_token: challengeToken,
         passkey_authentication: {
           id: assertion.id,
@@ -220,6 +233,8 @@ export function Login() {
   };
 
   const handleBackToEmail = () => {
+    closeTurnstile();
+    setIsFormBusy(false);
     setMessage(undefined);
     setErrors(undefined);
     setPassword('');
@@ -382,6 +397,12 @@ export function Login() {
             )}
 
             <ErrorMessage className="mt-4">{message}</ErrorMessage>
+
+            <TurnstileChallenge
+              visible={isTurnstileVisible}
+              onToken={handleTurnstileToken}
+              errorMessage={errors?.['cf-turnstile']}
+            />
 
             {(isEmailStep || showPassword) && (
               <Button disabled={isFormBusy} className="mt-4" variant="block">

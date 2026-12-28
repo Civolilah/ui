@@ -18,11 +18,13 @@ import { endpoint, isHosted } from '$app/common/helpers';
 import { request } from '$app/common/helpers/request';
 import { toast } from '$app/common/helpers/toast/toast';
 import { useCurrentUser } from '$app/common/hooks/useCurrentUser';
+import { useTurnstile } from '$app/common/hooks/useTurnstile';
 import { ValidationBag } from '$app/common/interfaces/validation-bag';
 import { resetChanges, updateUser } from '$app/common/stores/slices/user';
 import { Button, InputField, Link } from '$app/components/forms';
 import { Modal } from '$app/components/Modal';
 import { QRCode } from '$app/components/QRCode';
+import { TurnstileChallenge } from '$app/pages/authentication/components/TurnstileChallenge';
 import { SmsVerificationModal } from '../../components/SmsVerificationModal';
 
 interface Props {
@@ -37,6 +39,8 @@ export function TwoFactorAuthenticationModals(props: Props) {
 
   const user = useCurrentUser();
   const dispatch = useDispatch();
+
+  const { getToken, isTurnstileVisible, handleTurnstileToken } = useTurnstile();
 
   const {
     checkVerification,
@@ -111,14 +115,26 @@ export function TwoFactorAuthenticationModals(props: Props) {
     );
   };
 
-  const resetSmsCode = () => {
+  const resetSmsCode = async () => {
+    setErrors(undefined);
+
+    const turnstileToken = await getToken();
+
     toast.processing();
 
     request('POST', endpoint('/api/v1/sms_reset'), {
       email: user!.email,
-    }).then(() => {
-      toast.success('code_was_sent');
-    });
+      'cf-turnstile': turnstileToken,
+    })
+      .then(() => {
+        toast.success('code_was_sent');
+      })
+      .catch((error: AxiosError<ValidationBag>) => {
+        if (error.response?.status === 422) {
+          setErrors(error.response.data);
+          toast.dismiss();
+        }
+      });
   };
 
   const verifyPhoneNumber = (code: string) => {
@@ -181,7 +197,13 @@ export function TwoFactorAuthenticationModals(props: Props) {
         setVisible={setIsSmsModalOpen}
         resendSmsCode={resetSmsCode}
         verifyPhoneNumber={verifyPhoneNumber}
-      />
+      >
+        <TurnstileChallenge
+          visible={isTurnstileVisible}
+          onToken={handleTurnstileToken}
+          errorMessage={errors?.errors['cf-turnstile']}
+        />
+      </SmsVerificationModal>
 
       <Modal
         title={t('enable_two_factor')}
