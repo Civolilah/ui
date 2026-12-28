@@ -11,10 +11,8 @@
 import { Country } from '$app/common/interfaces/country';
 import { useStaticsQuery } from '$app/common/queries/statics';
 
-const defaultValue: Country[] = [];
-
 export function useCountries(): Country[] {
   const { data: statics } = useStaticsQuery();
 
-  return statics?.countries ?? defaultValue;
+  return statics?.countries ?? [];
 }

@@ -11,7 +11,15 @@
 import { detectOverflow } from '@popperjs/core';
 import Tippy, { TippyProps } from '@tippyjs/react/headless';
 import classNames from 'classnames';
-import { Children, cloneElement, ReactNode, useRef, useState } from 'react';
+import {
+  Children,
+  cloneElement,
+  isValidElement,
+  ReactElement,
+  ReactNode,
+  useRef,
+  useState,
+} from 'react';
 import { ChevronDown } from 'react-feather';
 import { useClickAway } from 'react-use';
 import { styled } from 'styled-components';
@@ -114,7 +122,7 @@ export function Dropdown(props: Props) {
   const isSecondary = props.variant === 'secondary';
 
   const getPropsWithChildType = (
-    childType: string | typeof DropdownElement,
+    childType: ReactElement['type'],
     index: number
   ) => {
     if (childType === 'div') {
@@ -198,14 +206,14 @@ export function Dropdown(props: Props) {
               }}
               data-cy={props.cypressRef}
             >
-              {Children.toArray(props.children).map(
-                (child: any, index: number) =>
-                  child.type == DropdownElement || child.type == 'div'
-                    ? cloneElement(
-                        child,
-                        getPropsWithChildType(child.type, index)
-                      )
-                    : child
+              {Children.toArray(props.children).map((child, index) =>
+                isValidElement(child) &&
+                (child.type === DropdownElement || child.type === 'div')
+                  ? cloneElement(
+                      child,
+                      getPropsWithChildType(child.type, index)
+                    )
+                  : child
               )}
             </DropdownElements>
           )}

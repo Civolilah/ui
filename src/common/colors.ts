@@ -8,9 +8,8 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
-import { atom } from 'jotai';
+import { atom, useAtomValue } from 'jotai';
 import { atomWithLazy } from 'jotai/utils';
-import { useAtomSnapshot } from './hooks/useAtomSnapshot';
 import { reactSettingsAtom } from './hooks/useReactSettings';
 
 // export const $1 = {
@@ -110,15 +109,11 @@ export const themeAtom = atom((get) => {
   return settings.dark_mode ? 'dark' : 'light';
 });
 
-const colorSchemeAtom = atom((get) => {
-  const theme = get(themeAtom);
-  const systemPrefersDark = get(systemPrefersDarkAtom);
+export function useColorScheme() {
+  const theme = useAtomValue(themeAtom);
+  const systemPrefersDark = useAtomValue(systemPrefersDarkAtom);
 
   return theme === 'dark' || (theme === 'device' && systemPrefersDark)
     ? darkColorScheme
     : lightColorScheme;
-});
-
-export function useColorScheme() {
-  return useAtomSnapshot(colorSchemeAtom);
 }

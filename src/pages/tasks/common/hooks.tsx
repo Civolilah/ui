@@ -10,7 +10,7 @@
 
 import classNames from 'classnames';
 import { useSetAtom } from 'jotai';
-import { Dispatch, SetStateAction, useCallback } from 'react';
+import { Dispatch, SetStateAction } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   MdArchive,
@@ -161,7 +161,7 @@ export function useTaskColumns() {
   const taskColumns = useAllTaskColumns();
   type TaskColumns = (typeof taskColumns)[number];
 
-  const formatUserName = useCallback((user: User) => {
+  const formatUserName = (user: User) => {
     const firstName = user?.first_name ?? '';
     const lastName = user?.last_name ?? '';
 
@@ -169,7 +169,7 @@ export function useTaskColumns() {
       return user?.email ?? 'Unknown User';
 
     return `${firstName} ${lastName}`;
-  }, []);
+  };
 
   const [firstCustom, secondCustom, thirdCustom, fourthCustom] =
     useEntityCustomFields({
@@ -423,24 +423,7 @@ export function useTaskColumns() {
   const selectedColumns: string[] =
     reactSettings?.react_table_columns?.task || defaultColumns;
 
-  return useSelectedColumns(columns, selectedColumns, [
-    t,
-    colors,
-    accentColor,
-    dateFormat,
-    company,
-    disableNavigation,
-    formatCustomFieldValue,
-    formatMoney,
-    formatUserName,
-    hasPermission,
-    invoicePaths,
-    navigate,
-    firstCustom,
-    secondCustom,
-    thirdCustom,
-    fourthCustom,
-  ]);
+  return useSelectedColumns(columns, selectedColumns);
 }
 
 export function useSave() {

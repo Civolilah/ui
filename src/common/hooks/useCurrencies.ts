@@ -11,10 +11,8 @@
 import { Currency } from '$app/common/interfaces/currency';
 import { useStaticsQuery } from '$app/common/queries/statics';
 
-const defaultValue: Currency[] = [];
-
 export function useCurrencies(): Currency[] {
   const { data: statics } = useStaticsQuery();
 
-  return statics?.currencies ?? defaultValue;
+  return statics?.currencies ?? [];
 }

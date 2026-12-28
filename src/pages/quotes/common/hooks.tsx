@@ -1226,26 +1226,7 @@ export function useQuoteColumns() {
   const selectedColumns: string[] =
     reactSettings?.react_table_columns?.quote || defaultColumns;
 
-  return useSelectedColumns(columns, selectedColumns, [
-    t,
-    colors,
-    accentColor,
-    dateFormat,
-    disableNavigation,
-    formatCustomFieldValue,
-    formatMoney,
-    formatNumber,
-    hasPermission,
-    invoicePaths,
-    navigate,
-    quoteViewedAt,
-    resolveCountry,
-    resolveUserName,
-    firstCustom,
-    secondCustom,
-    thirdCustom,
-    fourthCustom,
-  ]);
+  return useSelectedColumns(columns, selectedColumns);
 }
 
 export function useQuoteFilters() {

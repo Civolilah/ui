@@ -8,7 +8,6 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
-import { useCallback } from 'react';
 import { useInvoiceEditorPaths } from '$app/common/hooks/useInvoiceEditor';
 import { date } from '$app/common/helpers';
 import { route } from '$app/common/helpers/route';
@@ -109,24 +108,21 @@ export function usePaymentColumns() {
   const paymentTypeLabel = usePaymentTypeLabel();
   const formatCustomFieldValue = useFormatCustomFieldValue();
 
-  const calculateConvertedAmount = useCallback(
-    (payment: Payment) => {
-      if (payment.exchange_rate) {
-        return payment.amount * payment.exchange_rate;
+  const calculateConvertedAmount = (payment: Payment) => {
+    if (payment.exchange_rate) {
+      return payment.amount * payment.exchange_rate;
+    }
+
+    if (payment.client && payment.client.settings.currency_id?.length > 1) {
+      const currency = resolveCurrency(payment.currency_id);
+
+      if (currency) {
+        return payment.amount * currency.exchange_rate;
       }
+    }
 
-      if (payment.client && payment.client.settings.currency_id?.length > 1) {
-        const currency = resolveCurrency(payment.currency_id);
-
-        if (currency) {
-          return payment.amount * currency.exchange_rate;
-        }
-      }
-
-      return payment.amount;
-    },
-    [resolveCurrency]
-  );
+    return payment.amount;
+  };
 
   const [firstCustom, secondCustom, thirdCustom, fourthCustom] =
     useEntityCustomFields({
@@ -393,21 +389,5 @@ export function usePaymentColumns() {
   const selectedColumns: string[] =
     reactSettings?.react_table_columns?.payment || defaultColumns;
 
-  return useSelectedColumns(columns, selectedColumns, [
-    t,
-    colors,
-    dateFormat,
-    calculateConvertedAmount,
-    disableNavigation,
-    formatCustomFieldValue,
-    formatMoney,
-    formatNumber,
-    invoicePaths,
-    paymentTypeLabel,
-    resolveUserName,
-    firstCustom,
-    secondCustom,
-    thirdCustom,
-    fourthCustom,
-  ]);
+  return useSelectedColumns(columns, selectedColumns);
 }

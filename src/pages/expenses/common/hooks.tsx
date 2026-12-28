@@ -669,26 +669,7 @@ export function useExpenseColumns() {
   const selectedColumns: string[] =
     reactSettings?.react_table_columns?.expense || defaultColumns;
 
-  return useSelectedColumns(columns, selectedColumns, [
-    t,
-    colors,
-    dateFormat,
-    calculateExpenseAmount,
-    calculateExpenseExclusiveAmount,
-    disableNavigation,
-    formatCustomFieldValue,
-    formatMoney,
-    formatNumber,
-    hasPermission,
-    invoicePaths,
-    navigate,
-    paymentTypeLabel,
-    resolveUserName,
-    firstCustom,
-    secondCustom,
-    thirdCustom,
-    fourthCustom,
-  ]);
+  return useSelectedColumns(columns, selectedColumns);
 }
 
 interface HandleChangeExpenseParams {

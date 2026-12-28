@@ -1171,19 +1171,5 @@ export function useCreditColumns() {
   const selectedColumns: string[] =
     reactSettings?.react_table_columns?.credit || defaultColumns;
 
-  return useSelectedColumns(columns, selectedColumns, [
-    t,
-    colors,
-    dateFormat,
-    disableNavigation,
-    formatCustomFieldValue,
-    formatMoney,
-    formatNumber,
-    resolveCountry,
-    resolveUserName,
-    firstCustom,
-    secondCustom,
-    thirdCustom,
-    fourthCustom,
-  ]);
+  return useSelectedColumns(columns, selectedColumns);
 }

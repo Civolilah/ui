@@ -8,16 +8,12 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
-import { useCallback } from 'react';
 import { useCountries } from './useCountries';
 
 export function useResolveCountry() {
   const countries = useCountries();
 
-  return useCallback(
-    (id: number | string) => {
-      return countries.find((country) => country.id == id);
-    },
-    [countries]
-  );
+  return (id: number | string) => {
+    return countries.find((country) => country.id == id);
+  };
 }

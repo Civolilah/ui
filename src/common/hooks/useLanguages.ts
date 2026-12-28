@@ -11,10 +11,8 @@
 import { Language } from '$app/common/interfaces/language';
 import { useStaticsQuery } from '$app/common/queries/statics';
 
-const defaultValue: Language[] = [];
-
 export function useLanguages(): Language[] {
   const { data: statics } = useStaticsQuery();
 
-  return statics?.languages ?? defaultValue;
+  return statics?.languages ?? [];
 }

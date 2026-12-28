@@ -228,15 +228,5 @@ export function useTransactionColumns() {
   const selectedColumns: string[] =
     reactSettings?.react_table_columns?.transaction || defaultColumns;
 
-  return useSelectedColumns(columns, selectedColumns, [
-    t,
-    colors,
-    dateFormat,
-    cleanDescriptionText,
-    company,
-    disableNavigation,
-    formatMoney,
-    invoicePaths,
-    resolveUserName,
-  ]);
+  return useSelectedColumns(columns, selectedColumns);
 }

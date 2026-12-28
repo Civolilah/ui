@@ -322,19 +322,5 @@ export function useVendorColumns() {
   const selectedColumns: string[] =
     reactSettings?.react_table_columns?.vendor || defaultColumns;
 
-  return useSelectedColumns(columns, selectedColumns, [
-    t,
-    colors,
-    dateFormat,
-    disableNavigation,
-    formatCustomFieldValue,
-    getContactsColumns,
-    resolveCountry,
-    resolveCurrency,
-    resolveUserName,
-    firstCustom,
-    secondCustom,
-    thirdCustom,
-    fourthCustom,
-  ]);
+  return useSelectedColumns(columns, selectedColumns);
 }

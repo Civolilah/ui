@@ -8,7 +8,6 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
-import { useCallback } from 'react';
 import { Number as NumberHelper } from '$app/common/helpers/number';
 import { useCurrentCompany } from '../useCurrentCompany';
 import { useResolveCountry } from '../useResolveCountry';
@@ -19,41 +18,38 @@ export function useFormatMoney() {
   const resolveCurrency = useResolveCurrency();
   const company = useCurrentCompany();
 
-  return useCallback(
-    (
-      value: string | number,
-      countryId: string | undefined,
-      currencyId: string | undefined,
-      fractionDigits?: number,
-      showCurrencyCode?: boolean
-    ) => {
-      const currentCountryId = countryId || company?.settings.country_id;
-      const currentCurrencyId =
-        currencyId && currencyId !== '999'
-          ? currencyId
-          : company?.settings.currency_id;
+  return (
+    value: string | number,
+    countryId: string | undefined,
+    currencyId: string | undefined,
+    fractionDigits?: number,
+    showCurrencyCode?: boolean
+  ) => {
+    const currentCountryId = countryId || company?.settings.country_id;
+    const currentCurrencyId =
+      currencyId && currencyId !== '999'
+        ? currencyId
+        : company?.settings.currency_id;
 
-      const country = resolveCountry(currentCountryId);
-      const currency = resolveCurrency(currentCurrencyId);
+    const country = resolveCountry(currentCountryId);
+    const currency = resolveCurrency(currentCurrencyId);
 
-      if (country && currency) {
-        return NumberHelper.formatMoney(
-          isNaN(Number(value)) ? 0 : value,
-          currency,
-          country,
-          {
-            showCurrencyCode:
-              showCurrencyCode ?? company.settings.show_currency_code,
-          }
-        );
-      }
+    if (country && currency) {
+      return NumberHelper.formatMoney(
+        isNaN(Number(value)) ? 0 : value,
+        currency,
+        country,
+        {
+          showCurrencyCode:
+            showCurrencyCode ?? company.settings.show_currency_code,
+        }
+      );
+    }
 
-      if (fractionDigits) {
-        return Number(value).toFixed(fractionDigits);
-      }
+    if (fractionDigits) {
+      return Number(value).toFixed(fractionDigits);
+    }
 
-      return value;
-    },
-    [company, resolveCountry, resolveCurrency]
-  );
+    return value;
+  };
 }

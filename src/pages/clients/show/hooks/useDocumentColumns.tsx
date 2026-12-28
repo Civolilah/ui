@@ -128,9 +128,5 @@ export function useDocumentColumns() {
   const selectedColumns: string[] =
     reactSettings?.react_table_columns?.clientDocument || defaultColumns;
 
-  return useSelectedColumns(columns, selectedColumns, [
-    t,
-    dateFormat,
-    disableNavigation,
-  ]);
+  return useSelectedColumns(columns, selectedColumns);
 }

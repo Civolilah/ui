@@ -8,7 +8,6 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
-import { useCallback } from 'react';
 import {
   PermissionResource,
   useHasPermission,
@@ -33,13 +32,10 @@ export type Entity =
 export function useDisableNavigation() {
   const hasPermission = useHasPermission();
 
-  return useCallback(
-    (entity: Entity, resource: PermissionResource | undefined | null) => {
-      return (
-        !hasPermission(`view_${entity}`, resource) &&
-        !hasPermission(`edit_${entity}`, resource)
-      );
-    },
-    [hasPermission]
-  );
+  return (entity: Entity, resource: PermissionResource | undefined | null) => {
+    return (
+      !hasPermission(`view_${entity}`, resource) &&
+      !hasPermission(`edit_${entity}`, resource)
+    );
+  };
 }

@@ -328,19 +328,7 @@ export function useProjectColumns() {
   const selectedColumns: string[] =
     reactSettings?.react_table_columns?.project || defaultColumns;
 
-  return useSelectedColumns(columns, selectedColumns, [
-    t,
-    colors,
-    dateFormat,
-    disableNavigation,
-    formatCustomFieldValue,
-    formatMoney,
-    formatNumber,
-    firstCustom,
-    secondCustom,
-    thirdCustom,
-    fourthCustom,
-  ]);
+  return useSelectedColumns(columns, selectedColumns);
 }
 
 interface ActionsParams {

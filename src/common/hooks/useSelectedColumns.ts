@@ -8,21 +8,52 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
+import { map, sortBy } from 'lodash';
 import { useMemo } from 'react';
+import { useColorScheme } from '$app/common/colors';
 import { normalizeColumnName } from '$app/common/helpers/data-table';
+import { useHasPermission } from '$app/common/hooks/permissions/useHasPermission';
+import { useAccentColor } from '$app/common/hooks/useAccentColor';
+import { useCurrentCompany } from '$app/common/hooks/useCurrentCompany';
+import { useInvoiceEditorPaths } from '$app/common/hooks/useInvoiceEditor';
+import { useStaticsQuery } from '$app/common/queries/statics';
 
-export function useSelectedColumns<T extends { column: string }>(
+interface Column {
+  column: string;
+  label: string;
+}
+
+export function useSelectedColumns<T extends Column>(
   columns: T[],
   selectedColumns: string[],
-  dependencies: unknown[]
+  additionalDependency?: unknown
 ) {
+  const colors = useColorScheme();
+  const company = useCurrentCompany();
+  const accentColor = useAccentColor();
+  const hasPermission = useHasPermission();
+  const invoicePaths = useInvoiceEditorPaths();
+  const { data: statics } = useStaticsQuery();
+
+  const labels = map(columns, 'label').join();
+
   return useMemo(() => {
-    const resolvePosition = ({ column }: T) => {
+    const getPosition = ({ column }: T) => {
       return selectedColumns.indexOf(normalizeColumnName(column));
     };
 
-    return columns
-      .filter((column) => resolvePosition(column) !== -1)
-      .sort((a, b) => resolvePosition(a) - resolvePosition(b));
-  }, [selectedColumns.join(), ...dependencies]);
+    return sortBy(columns, getPosition).filter((column) => {
+      return getPosition(column) !== -1;
+    });
+  }, [
+    labels,
+    selectedColumns.join(),
+    colors,
+    company,
+    statics,
+    accentColor,
+    invoicePaths,
+    hasPermission,
+    additionalDependency,
+  ]);
 }

@@ -482,23 +482,7 @@ export function useRecurringExpenseColumns() {
   const selectedColumns: string[] =
     reactSettings?.react_table_columns?.recurringExpense || defaultColumns;
 
-  return useSelectedColumns(columns, selectedColumns, [
-    t,
-    colors,
-    dateFormat,
-    calculateExpenseAmount,
-    calculateExpenseExclusiveAmount,
-    disableNavigation,
-    formatCustomFieldValue,
-    formatMoney,
-    formatNumber,
-    paymentTypeLabel,
-    resolveUserName,
-    firstCustom,
-    secondCustom,
-    thirdCustom,
-    fourthCustom,
-  ]);
+  return useSelectedColumns(columns, selectedColumns);
 }
 
 export function useToggleStartStop() {

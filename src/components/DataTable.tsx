@@ -9,6 +9,7 @@
  */
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { AxiosResponse } from 'axios';
 import { atom, useAtom, useSetAtom } from 'jotai';
 import { cloneDeep, get, isEqual } from 'lodash';
 import React, {
@@ -43,7 +44,6 @@ import {
 import {
   buildDateRangeQueryParameter,
   normalizeColumnName,
-  reuseUnchangedRows,
 } from '$app/common/helpers/data-table';
 import { request } from '$app/common/helpers/request';
 import { toast } from '$app/common/helpers/toast/toast';
@@ -54,10 +54,14 @@ import { useReactSettings } from '$app/common/hooks/useReactSettings';
 import { refetchByUrl } from '$app/common/hooks/useRefetch';
 import CommonProps from '$app/common/interfaces/common-props.interface';
 import { GenericSingleResourceResponse } from '$app/common/interfaces/generic-api-response';
+import { GenericManyResponse } from '$app/common/interfaces/generic-many-response';
 import { Divider } from './cards/Divider';
 import { Actions, SelectOption } from './datatables/Actions';
 import { DataTableRow } from './datatables/DataTableRow';
-import { DataTableRowActionsContext } from './datatables/DataTableRowActions';
+import {
+  DataTableRowActionsContext,
+  DataTableRowActionsContextValue,
+} from './datatables/DataTableRowActions';
 import { DateRangePicker } from './datatables/DateRangePicker';
 import { Dropdown } from './dropdown/Dropdown';
 import { DropdownElement } from './dropdown/DropdownElement';
@@ -65,6 +69,7 @@ import { FilterColumn } from './FilterColumn';
 import { Button, Checkbox } from './forms';
 import { Icon } from './icons/Icon';
 import { Resource } from './PreviousNextNavigation';
+import { Action } from './ResourceActions';
 import { Spinner } from './Spinner';
 import {
   ColumnSortPayload,
@@ -91,11 +96,17 @@ export interface DateRangeEntry {
   current: boolean;
 }
 
+export interface DataTableResource {
+  id: string;
+  archived_at?: number | string | null;
+  is_deleted?: boolean | number;
+}
+
 export type DataTableColumns<T = any> = {
   column?: string;
   id: string;
   label: string;
-  format?: (field: string | number, resource: T) => unknown;
+  format?: (field: string | number, resource: T) => ReactNode;
   sortKey?: string;
 }[];
 
@@ -159,7 +170,7 @@ interface Props<T> extends CommonProps {
   linkToEdit?: string;
   withResourcefulActions?: ReactNode[] | boolean;
   bulkRoute?: string;
-  customActions?: any;
+  customActions?: Action<T>[];
   bottomActionsKeys?: string[];
   customBulkActions?: CustomBulkAction<T>[];
   customFilters?: SelectOption[];
@@ -235,9 +246,7 @@ export type PerPage = '10' | '50' | '100';
 export const dateRangeAtom = atom<DateRangeEntry[]>([]);
 export const filterColumnsValuesAtom = atom<Record<string, string[]>>({});
 
-const EMPTY_ROWS: never[] = [];
-
-export function DataTable<T extends object>(props: Props<T>) {
+export function DataTable<T extends DataTableResource>(props: Props<T>) {
   const [t] = useTranslation();
 
   const queryClient = useQueryClient();
@@ -246,12 +255,13 @@ export function DataTable<T extends object>(props: Props<T>) {
   const options = useDataTableOptions();
   const reactSettings = useReactSettings();
 
-  const defaultEndpoint = new URL(
-    props.useDocuNinjaApi
-      ? docuNinjaEndpoint(props.endpoint)
-      : endpoint(props.endpoint)
+  const [apiEndpoint, setApiEndpoint] = useState(
+    new URL(
+      props.useDocuNinjaApi
+        ? docuNinjaEndpoint(props.endpoint)
+        : endpoint(props.endpoint)
+    )
   );
-  const [apiEndpoint] = useState<URL>(() => new URL(defaultEndpoint));
 
   const setInvalidationQueryAtom = useSetAtom(invalidationQueryAtom);
   const setFullTableLatestDataAtom = useSetAtom(fullTableLatestDataAtom);
@@ -317,8 +327,8 @@ export function DataTable<T extends object>(props: Props<T>) {
     apiEndpoint.searchParams.get('status')?.split(',') || ['active']
   );
   const [dateRangeEntries, setDateRangeEntries] = useAtom(dateRangeAtom);
-  const dateRangeQueryParameter =
-    buildDateRangeQueryParameter(dateRangeEntries);
+  const [dateRangeQueryParameter, setDateRangeQueryParameter] =
+    useState<string>('');
   const [selected, setSelected] = useState<string[]>([]);
 
   const [isInitialConfiguration, setIsInitialConfiguration] =
@@ -352,7 +362,7 @@ export function DataTable<T extends object>(props: Props<T>) {
   }, []);
 
   const { handleUpdateTableFilters } = useDataTablePreferences({
-    apiEndpoint: defaultEndpoint,
+    apiEndpoint,
     isInitialConfiguration,
     customFilter,
     setCurrentPage,
@@ -393,113 +403,142 @@ export function DataTable<T extends object>(props: Props<T>) {
     return value.replace(/(\d),(\d)/g, '$1.$2');
   };
 
-  apiEndpoint.pathname = defaultEndpoint.pathname;
+  useEffect(() => {
+    const queryParam = buildDateRangeQueryParameter(dateRangeEntries);
 
-  defaultEndpoint.searchParams.forEach((value, key) => {
-    apiEndpoint.searchParams.set(key, value);
-  });
-
-  apiEndpoint.searchParams.set('per_page', perPage);
-  apiEndpoint.searchParams.set('page', currentPage.toString());
-  apiEndpoint.searchParams.set(
-    filterParameterKey,
-    filter.length ? normalizeNumericCommas(filter) : filter
-  );
-
-  handleChangingCustomFilters();
-
-  if (
-    !withoutSortQueryParameter ||
-    (withoutSortQueryParameter && sort !== 'id|asc')
-  ) {
-    apiEndpoint.searchParams.set('sort', sort);
-  }
-
-  const customStatusValues = (customFilters || [])
-    .filter(
-      (currentFilter) =>
-        currentFilter.queryKey === 'status' &&
-        customFilter?.includes(currentFilter.value)
-    )
-    .map((currentFilter) => currentFilter.value);
-
-  const mergedStatusValues = Array.from(
-    new Set([...(status as string[]), ...customStatusValues])
-  );
-
-  apiEndpoint.searchParams.set('status', mergedStatusValues.join(','));
-
-  dateRangeColumns.forEach((dateRangeColumn) => {
-    apiEndpoint.searchParams.delete(dateRangeColumn.queryParameterKey);
-  });
-
-  if (dateRangeColumns.length) {
-    dateRangeEntries
-      .filter((entry) => entry.startDate.length > 0 && entry.endDate.length > 0)
-      .forEach((entry) => {
-        const currentDateRangeColumn = dateRangeColumns.find(
-          (column) => column.column === entry.column
-        );
-
-        if (currentDateRangeColumn) {
-          if (currentDateRangeColumn.includeColumnNameInQuery) {
-            apiEndpoint.searchParams.set(
-              currentDateRangeColumn.queryParameterKey,
-              `${entry.column},${entry.startDate},${entry.endDate}`
-            );
-          } else {
-            apiEndpoint.searchParams.set(
-              currentDateRangeColumn.queryParameterKey,
-              `${entry.startDate},${entry.endDate}`
-            );
-          }
-        }
-      });
-  }
-
-  if (Object.keys(filterColumnsValues).length) {
-    (filterColumns || []).forEach((filterColumn) => {
-      if (filterColumnsValues[filterColumn.column_id]) {
-        apiEndpoint.searchParams.set(
-          filterColumn.query_identifier,
-          filterColumnsValues[filterColumn.column_id].join(',')
-        );
+    setDateRangeQueryParameter((prev) => {
+      if (prev !== queryParam) {
+        return queryParam;
       }
+
+      return prev;
     });
-  }
-
-  const requestUrl = apiEndpoint.href;
-
-  const latestUpdateTableFilters = useLatest(handleUpdateTableFilters);
+  }, [dateRangeEntries]);
 
   useEffect(() => {
-    if (isInitialConfiguration) {
-      setIsInitialConfiguration(false);
-      return;
+    const propsUrl = new URL(
+      props.useDocuNinjaApi
+        ? docuNinjaEndpoint(props.endpoint)
+        : endpoint(props.endpoint)
+    );
+
+    propsUrl.searchParams.forEach((value, key) => {
+      if (
+        !['per_page', 'page', filterParameterKey, 'sort', 'status'].includes(
+          key
+        )
+      ) {
+        apiEndpoint.searchParams.set(key, value);
+      }
+    });
+
+    if (!isInitialConfiguration) {
+      clearTimeout(companyUpdateTimeOut.current);
+
+      const currentTimeout = setTimeout(
+        () =>
+          handleUpdateTableFilters(
+            filter,
+            sortedBy,
+            sort,
+            currentPage,
+            status,
+            perPage
+          ),
+        1500
+      );
+
+      companyUpdateTimeOut.current = currentTimeout;
     }
 
-    clearTimeout(companyUpdateTimeOut.current);
-
-    companyUpdateTimeOut.current = setTimeout(
-      () =>
-        latestUpdateTableFilters.current(
-          filter,
-          sortedBy,
-          sort,
-          currentPage,
-          status,
-          perPage
-        ),
-      1500
+    apiEndpoint.searchParams.set('per_page', perPage);
+    apiEndpoint.searchParams.set('page', currentPage.toString());
+    apiEndpoint.searchParams.set(
+      filterParameterKey,
+      filter.length ? normalizeNumericCommas(filter) : filter
     );
+
+    handleChangingCustomFilters();
+
+    if (
+      !withoutSortQueryParameter ||
+      (withoutSortQueryParameter && sort !== 'id|asc')
+    ) {
+      apiEndpoint.searchParams.set('sort', sort);
+    }
+
+    const customStatusValues = (customFilters || [])
+      .filter(
+        (currentFilter) =>
+          currentFilter.queryKey === 'status' &&
+          customFilter?.includes(currentFilter.value)
+      )
+      .map((currentFilter) => currentFilter.value);
+
+    const mergedStatusValues = Array.from(
+      new Set([...(status as string[]), ...customStatusValues])
+    );
+
+    apiEndpoint.searchParams.set('status', mergedStatusValues.join(','));
+
+    dateRangeColumns.forEach((dateRangeColumn) => {
+      apiEndpoint.searchParams.delete(dateRangeColumn.queryParameterKey);
+    });
+
+    if (dateRangeColumns.length) {
+      dateRangeEntries
+        .filter(
+          (entry) => entry.startDate.length > 0 && entry.endDate.length > 0
+        )
+        .forEach((entry) => {
+          const currentDateRangeColumn = dateRangeColumns.find(
+            (column) => column.column === entry.column
+          );
+
+          if (currentDateRangeColumn) {
+            if (currentDateRangeColumn.includeColumnNameInQuery) {
+              apiEndpoint.searchParams.set(
+                currentDateRangeColumn.queryParameterKey,
+                `${entry.column},${entry.startDate},${entry.endDate}`
+              );
+            } else {
+              apiEndpoint.searchParams.set(
+                currentDateRangeColumn.queryParameterKey,
+                `${entry.startDate},${entry.endDate}`
+              );
+            }
+          }
+        });
+    }
+
+    if (Object.keys(filterColumnsValues).length) {
+      (filterColumns || []).forEach((filterColumn) => {
+        if (filterColumnsValues[filterColumn.column_id]) {
+          apiEndpoint.searchParams.set(
+            filterColumn.query_identifier,
+            filterColumnsValues[filterColumn.column_id].join(',')
+          );
+        }
+      });
+    }
+
+    setApiEndpoint(apiEndpoint);
+
+    isInitialConfiguration && setIsInitialConfiguration(false);
+
+    return () => {
+      isProduction() && setInvalidationQueryAtom(undefined);
+    };
   }, [
     perPage,
     currentPage,
     filter,
     sort,
-    sortedBy,
     status,
     customFilter,
+    dateRangeQueryParameter,
+    filterColumns,
+    filterColumnsValues,
     props.endpoint,
   ]);
 
@@ -507,14 +546,16 @@ export function DataTable<T extends object>(props: Props<T>) {
     return () => {
       setSelected([]);
       setDateRangeEntries([]);
+      setDateRangeQueryParameter('');
     };
   }, []);
 
   const {
     data: response,
+    isLoading,
     isFetching,
     isError,
-  } = useQuery({
+  } = useQuery<AxiosResponse<GenericManyResponse<T>>>({
     queryKey: [
       ...(queryIdentificator ? [queryIdentificator] : []),
       apiEndpoint.pathname,
@@ -530,20 +571,25 @@ export function DataTable<T extends object>(props: Props<T>) {
     ],
 
     queryFn: () =>
-      request(methodType, requestUrl, {}, { headers: props.endpointHeaders }),
+      request(
+        methodType,
+        apiEndpoint.href,
+        {},
+        { headers: props.endpointHeaders }
+      ),
 
-    structuralSharing: reuseUnchangedRows,
     staleTime: props.staleTime ?? Infinity,
     enabled: !disableQuery && arePreferencesApplied,
   });
 
   const data = arePreferencesApplied ? response : undefined;
-  const currentData: T[] = data?.data?.data ?? EMPTY_ROWS;
   const isRefreshing = Boolean(data) && isFetching;
+
+  const currentData = useMemo(() => data?.data.data ?? [], [data]);
 
   useEffect(() => {
     if (!selected?.length) {
-      setSelectedResources((current) => (current.length ? [] : current));
+      setSelectedResources([]);
       return;
     }
 
@@ -720,7 +766,7 @@ export function DataTable<T extends object>(props: Props<T>) {
   }, []);
 
   const handleAllCheckboxClick = useCallback(() => {
-    if (currentData.length === 0) {
+    if (currentData.length === 0 || isRefreshing) {
       setSelected([]);
     } else if (
       selected.length === currentData.length &&
@@ -728,30 +774,13 @@ export function DataTable<T extends object>(props: Props<T>) {
     ) {
       setSelected([]);
     } else {
-      setSelected(currentData.map((resource: any) => resource.id) || []);
+      setSelected(currentData.map((resource) => resource.id));
     }
-  }, [selected, currentData]);
+  }, [selected, currentData, isRefreshing]);
 
   useEffect(() => {
     setInvalidationQueryAtom(apiEndpoint.pathname);
   }, [apiEndpoint.pathname]);
-
-  useEffect(() => {
-    return () => {
-      isProduction() && setInvalidationQueryAtom(undefined);
-    };
-  }, [
-    perPage,
-    currentPage,
-    filter,
-    sort,
-    status,
-    customFilter,
-    dateRangeQueryParameter,
-    filterColumns,
-    filterColumnsValues,
-    props.endpoint,
-  ]);
 
   useEffect(() => {
     if (currentData.length && enableSavingLatestDataForNavigation) {
@@ -763,25 +792,26 @@ export function DataTable<T extends object>(props: Props<T>) {
   }, [currentData]);
 
   useEffect(() => {
-    if (arePreferencesApplied && !isFetching && !currentData.length) {
+    if (data && !isFetching && !currentData.length) {
       setCurrentPage(1);
     }
-  }, [arePreferencesApplied, isFetching, currentData]);
+  }, [data, isFetching]);
 
   useEffect(() => {
-    if (data && Number(perPage) <= selected.length) {
+    if (
+      Number(perPage) < selected.length ||
+      Number(perPage) === selected.length
+    ) {
       setSelected(
         currentData
-          .map((resource: any) => resource.id)
-          .filter((resourceId: string) => selected.includes(resourceId)) || []
+          .map((resource) => resource.id)
+          .filter((resourceId) => selected.includes(resourceId))
       );
     }
   }, [currentData, perPage]);
 
   useEffect(() => {
-    const handleBulkCompleted = () => {
-      setSelected([]);
-    };
+    const handleBulkCompleted = () => setSelected([]);
 
     emitter.on('bulk.completed', handleBulkCompleted);
 
@@ -812,7 +842,7 @@ export function DataTable<T extends object>(props: Props<T>) {
     onSelectedResourcesChange?.(selectedResources);
   }, [selectedResources]);
 
-  const visibleColumns = useMemo(() => {
+  const rowColumns = useMemo(() => {
     return props.columns
       .map((column, index) => ({ ...column, isClickable: index < 3 }))
       .filter((column) => !excludeColumns.includes(column.id));
@@ -820,7 +850,7 @@ export function DataTable<T extends object>(props: Props<T>) {
 
   const latestOnTableRowClick = useLatest(props.onTableRowClick);
 
-  const handleRowClick = useCallback((resource: any) => {
+  const handleRowClick = useCallback((resource: T) => {
     if (latestOnTableRowClick.current) {
       latestOnTableRowClick.current(resource);
     } else {
@@ -828,9 +858,16 @@ export function DataTable<T extends object>(props: Props<T>) {
     }
   }, []);
 
-  const withCheckboxes = !props.withoutActions && !hideEditableOptions;
-  const withResourcefulActions =
-    Boolean(props.withResourcefulActions) && !hideEditableOptions;
+  const rowActions = {
+    linkToEdit: props.linkToEdit,
+    customActions: props.customActions,
+    bottomActionsKeys,
+    showEdit: props.showEdit,
+    showArchive: props.showArchive,
+    showRestore: props.showRestore,
+    showDelete: props.showDelete,
+    onBulkAction: bulk,
+  } as DataTableRowActionsContextValue;
 
   return (
     <div data-cy="dataTable">
@@ -879,8 +916,7 @@ export function DataTable<T extends object>(props: Props<T>) {
               !props.withoutAllBulkActions
           ) && (
             <Dropdown
-              label={t('actions')}
-              variant="secondary"
+              label={t('actions')} variant="secondary"
               disabled={!selected.length}
               cypressRef="bulkActionsDropdown"
               triggerCypressRef="bulkActionsTrigger"
@@ -956,7 +992,7 @@ export function DataTable<T extends object>(props: Props<T>) {
         </Actions>
       )}
 
-      {data && !isError && !currentData.length && emptyState ? (
+      {currentData.length === 0 && !isLoading && !isFetching && emptyState ? (
         emptyState
       ) : (
         <Table
@@ -966,7 +1002,7 @@ export function DataTable<T extends object>(props: Props<T>) {
           withoutTopBorder={styleOptions?.withoutTopBorder}
           withoutLeftBorder={styleOptions?.withoutLeftBorder}
           withoutRightBorder={styleOptions?.withoutRightBorder}
-          isDataLoading={!data && isFetching}
+          isDataLoading={isLoading}
           style={props.style}
           resizable={apiEndpoint.pathname}
           withoutBottomRounding={withoutBottomRounding}
@@ -1080,7 +1116,7 @@ export function DataTable<T extends object>(props: Props<T>) {
               </Tr>
             )}
 
-            {isError && (
+            {isError && !isLoading && (
               <Tr className="border-b" style={{ borderColor: colors.$20 }}>
                 <Td className="text-center" colSpan={100}>
                   {t('error_refresh_page')}
@@ -1088,7 +1124,7 @@ export function DataTable<T extends object>(props: Props<T>) {
               </Tr>
             )}
 
-            {data && !isError && !currentData.length && (
+            {data && !currentData.length && (
               <Tr className="border-b" style={{ borderColor: colors.$20 }}>
                 <Td className={styleOptions?.tdClassName} colSpan={100}>
                   <div className="flex items-center justify-center py-10">
@@ -1100,29 +1136,21 @@ export function DataTable<T extends object>(props: Props<T>) {
               </Tr>
             )}
 
-            <DataTableRowActionsContext.Provider
-              value={{
-                linkToEdit: props.linkToEdit,
-                customActions: props.customActions,
-                bottomActionsKeys,
-                showEdit: props.showEdit,
-                showArchive: props.showArchive,
-                showRestore: props.showRestore,
-                showDelete: props.showDelete,
-                onBulkAction: bulk,
-              }}
-            >
-              {currentData.map((resource: any) => (
+            <DataTableRowActionsContext.Provider value={rowActions}>
+              {currentData.map((resource) => (
                 <DataTableRow
                   key={resource.id}
                   resource={resource}
-                  columns={visibleColumns}
+                  columns={rowColumns}
                   resizable={apiEndpoint.pathname}
                   tdClassName={styleOptions?.tdClassName}
                   withoutTdPadding={styleOptions?.withoutTdPadding}
                   withVerticalPadding={hideEditableOptions}
-                  withResourcefulActions={withResourcefulActions}
-                  withCheckbox={withCheckboxes}
+                  withResourcefulActions={
+                    Boolean(props.withResourcefulActions) &&
+                    !hideEditableOptions
+                  }
+                  withCheckbox={!props.withoutActions && !hideEditableOptions}
                   isSelected={selected.includes(resource.id)}
                   onSelect={handleCheckboxClick}
                   onClick={handleRowClick}

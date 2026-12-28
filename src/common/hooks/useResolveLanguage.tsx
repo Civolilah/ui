@@ -8,18 +8,14 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
-import { useCallback } from 'react';
 import { useLanguages } from './useLanguages';
 
 export function useResolveLanguage() {
   const langauges = useLanguages();
 
-  return useCallback(
-    (id: string | number) => {
-      return langauges.find(
-        (language) => language.id.toString() === id.toString()
-      );
-    },
-    [langauges]
-  );
+  return (id: string | number) => {
+    return langauges.find(
+      (language) => language.id.toString() === id.toString()
+    );
+  };
 }

@@ -505,22 +505,7 @@ export function usePurchaseOrderColumns() {
   const selectedColumns: string[] =
     reactSettings?.react_table_columns?.purchaseOrder || defaultColumns;
 
-  return useSelectedColumns(columns, selectedColumns, [
-    t,
-    accentColor,
-    dateFormat,
-    disableNavigation,
-    formatCustomFieldValue,
-    formatMoney,
-    formatNumber,
-    hasPermission,
-    navigate,
-    resolveUserName,
-    firstCustom,
-    secondCustom,
-    thirdCustom,
-    fourthCustom,
-  ]);
+  return useSelectedColumns(columns, selectedColumns);
 }
 
 export function usePurchaseOrderFilters() {

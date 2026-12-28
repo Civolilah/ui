@@ -8,10 +8,8 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
-import { useCallback } from 'react';
-
 export function useCleanDescriptionText() {
-  return useCallback((descriptionText: string) => {
+  return (descriptionText: string) => {
     if (descriptionText.includes('\\n ')) {
       return descriptionText.replace('\\n', '');
     }
@@ -21,5 +19,5 @@ export function useCleanDescriptionText() {
     }
 
     return descriptionText;
-  }, []);
+  };
 }

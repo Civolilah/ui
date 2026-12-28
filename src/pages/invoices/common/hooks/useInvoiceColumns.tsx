@@ -8,6 +8,7 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
+import { ReactNode } from 'react';
 import { date } from '$app/common/helpers';
 import { useInvoiceEditorPaths } from '$app/common/hooks/useInvoiceEditor';
 import { route } from '$app/common/helpers/route';
@@ -53,7 +54,7 @@ export type DataTableColumnsExtended<TResource = any, TColumn = string> = {
   column: TColumn;
   id: keyof TResource;
   label: string;
-  format?: (field: string | number, resource: TResource) => unknown;
+  format?: (field: string | number, resource: TResource) => ReactNode;
   sortKey?: string;
 }[];
 
@@ -637,26 +638,5 @@ export function useInvoiceColumns(): DataTableColumns<Invoice> {
   const selectedColumns: string[] =
     reactSettings?.react_table_columns?.invoice || defaultColumns;
 
-  return useSelectedColumns(columns, selectedColumns, [
-    t,
-    colors,
-    accentColor,
-    dateFormat,
-    dateTime,
-    disableNavigation,
-    formatCustomFieldValue,
-    formatMoney,
-    formatNumber,
-    getSetting,
-    getTimezone,
-    hasPermission,
-    invoicePaths,
-    navigate,
-    resolveCountry,
-    resolveUserName,
-    firstCustom,
-    secondCustom,
-    thirdCustom,
-    fourthCustom,
-  ]);
+  return useSelectedColumns(columns, selectedColumns, getSetting);
 }

@@ -471,24 +471,5 @@ export function useClientColumns() {
   const selectedColumns: string[] =
     reactSettings?.react_table_columns?.client || defaultColumns;
 
-  return useSelectedColumns(columns, selectedColumns, [
-    t,
-    colors,
-    dateFormat,
-    company,
-    disableNavigation,
-    formatCustomFieldValue,
-    formatMoney,
-    getContactsColumns,
-    isAdmin,
-    isOwner,
-    resolveCountry,
-    resolveCurrency,
-    resolveLanguage,
-    resolveUserName,
-    firstCustom,
-    secondCustom,
-    thirdCustom,
-    fourthCustom,
-  ]);
+  return useSelectedColumns(columns, selectedColumns);
 }

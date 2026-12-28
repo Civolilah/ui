@@ -966,23 +966,7 @@ export function useRecurringInvoiceColumns() {
   const selectedColumns: string[] =
     reactSettings?.react_table_columns?.recurringInvoice || defaultColumns;
 
-  return useSelectedColumns(columns, selectedColumns, [
-    t,
-    colors,
-    dateFormat,
-    dateTime,
-    disableNavigation,
-    formatCustomFieldValue,
-    formatMoney,
-    formatNumber,
-    getSetting,
-    getTimezone,
-    resolveUserName,
-    firstCustom,
-    secondCustom,
-    thirdCustom,
-    fourthCustom,
-  ]);
+  return useSelectedColumns(columns, selectedColumns, getSetting);
 }
 
 export function useRecurringInvoiceFilters() {

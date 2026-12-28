@@ -9,31 +9,32 @@
  */
 
 import classNames from 'classnames';
+import { isEqual } from 'lodash';
 import { memo, MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useColorScheme } from '$app/common/colors';
-import { DataTableColumns } from '../DataTable';
+import { DataTableColumns, DataTableResource } from '../DataTable';
 import { Dropdown } from '../dropdown/Dropdown';
 import { Checkbox } from '../forms';
 import { Td, Tr } from '../tables';
 import { DataTableRowActions } from './DataTableRowActions';
 
-export type DataTableRowColumn = DataTableColumns[number] & {
+type RowColumn<T> = DataTableColumns<T>[number] & {
   isClickable: boolean;
 };
 
-interface CellsProps {
-  resource: any;
-  columns: DataTableRowColumn[];
+interface CellsProps<T> {
+  resource: T;
+  columns: RowColumn<T>[];
   resizable: string;
   tdClassName?: string;
   withoutTdPadding?: boolean;
   withVerticalPadding: boolean;
   withResourcefulActions: boolean;
-  onClick: (resource: any) => void;
+  onClick: (resource: T) => void;
 }
 
-function Cells(props: CellsProps) {
+function Cells<T extends DataTableResource>(props: CellsProps<T>) {
   const [t] = useTranslation();
 
   const {
@@ -57,6 +58,16 @@ function Cells(props: CellsProps) {
     }
   };
 
+  const getContent = (column: RowColumn<T>) => {
+    const value = resource[column.id as keyof T] as string | number;
+
+    if (column.format) {
+      return column.format(value, resource);
+    }
+
+    return value;
+  };
+
   return (
     <>
       {columns.map((column, index) => (
@@ -73,9 +84,7 @@ function Cells(props: CellsProps) {
           withoutPadding={withoutTdPadding}
           resizable={`${resizable}.${column.id}`}
         >
-          {column.format
-            ? column.format(resource[column.id], resource)
-            : resource[column.id]}
+          {getContent(column)}
         </Td>
       ))}
 
@@ -92,15 +101,15 @@ function Cells(props: CellsProps) {
   );
 }
 
-const MemoizedCells = memo(Cells);
+const MemoizedCells = memo(Cells, isEqual) as typeof Cells;
 
-interface Props extends CellsProps {
+interface RowProps<T> extends CellsProps<T> {
   isSelected: boolean;
   withCheckbox: boolean;
   onSelect: (id: string) => void;
 }
 
-function Row(props: Props) {
+function Row<T extends DataTableResource>(props: RowProps<T>) {
   const { isSelected, withCheckbox, onSelect, ...cellsProps } = props;
 
   const colors = useColorScheme();
@@ -133,4 +142,4 @@ function Row(props: Props) {
   );
 }
 
-export const DataTableRow = memo(Row);
+export const DataTableRow = memo(Row, isEqual) as typeof Row;

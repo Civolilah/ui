@@ -8,23 +8,24 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
-import { createContext, isValidElement, ReactElement, useContext } from 'react';
+import { createContext, isValidElement, ReactNode, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MdArchive, MdDelete, MdEdit, MdRestore } from 'react-icons/md';
 import { route } from '$app/common/helpers/route';
 import { Divider } from '../cards/Divider';
-import { ResourceAction } from '../DataTable';
+import { DataTableResource } from '../DataTable';
 import { DropdownElement } from '../dropdown/DropdownElement';
 import { Icon } from '../icons/Icon';
+import { Action } from '../ResourceActions';
 
-interface DataTableRowActionsContextValue {
+export interface DataTableRowActionsContextValue {
   linkToEdit?: string;
-  customActions?: ResourceAction<any>[];
+  customActions?: Action<DataTableResource>[];
   bottomActionsKeys: string[];
-  showEdit?: (resource: any) => boolean;
-  showArchive?: (resource: any) => boolean;
-  showRestore?: (resource: any) => boolean;
-  showDelete?: (resource: any) => boolean;
+  showEdit?: (resource: DataTableResource) => boolean;
+  showArchive?: (resource: DataTableResource) => boolean;
+  showRestore?: (resource: DataTableResource) => boolean;
+  showDelete?: (resource: DataTableResource) => boolean;
   onBulkAction: (action: 'archive' | 'restore' | 'delete', id: string) => void;
 }
 
@@ -32,7 +33,7 @@ export const DataTableRowActionsContext =
   createContext<DataTableRowActionsContextValue | null>(null);
 
 interface Props {
-  resource: any;
+  resource: DataTableResource;
 }
 
 export function DataTableRowActions({ resource }: Props) {
@@ -64,8 +65,10 @@ export function DataTableRowActions({ resource }: Props) {
     return action(resource);
   });
 
-  const isBottomAction = (action: ReactElement) => {
-    return bottomActionsKeys.includes(action?.key?.toString() || '');
+  const isBottomAction = (action: ReactNode) => {
+    return (
+      isValidElement(action) && bottomActionsKeys.includes(action.key || '')
+    );
   };
 
   return (
@@ -99,7 +102,7 @@ export function DataTableRowActions({ resource }: Props) {
         </DropdownElement>
       )}
 
-      {resource.archived_at > 0 && isRestoreAllowed && (
+      {Number(resource.archived_at) > 0 && isRestoreAllowed && (
         <DropdownElement
           onClick={() => onBulkAction('restore', resource.id)}
           icon={<Icon element={MdRestore} />}
