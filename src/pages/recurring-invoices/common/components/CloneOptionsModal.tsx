@@ -10,15 +10,15 @@
 
 import dayjs from 'dayjs';
 import { useSetAtom } from 'jotai';
-import { cloneDeep } from 'lodash';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MdControlPointDuplicate } from 'react-icons/md';
 import { useNavigate } from 'react-router-dom';
 import { useColorScheme } from '$app/common/colors';
-import { useInvoiceEditorPaths } from '$app/common/hooks/useInvoiceEditor';
+import { cloneDocument } from '$app/common/helpers/invoices/clone-document';
 import { useHasPermission } from '$app/common/hooks/permissions/useHasPermission';
 import { useCompanyChanges } from '$app/common/hooks/useCompanyChanges';
+import { useInvoiceEditorPaths } from '$app/common/hooks/useInvoiceEditor';
 import { Credit } from '$app/common/interfaces/credit';
 import { Invoice } from '$app/common/interfaces/invoice';
 import { PurchaseOrder } from '$app/common/interfaces/purchase-order';
@@ -62,7 +62,7 @@ export function CloneOptionsModal({ recurringInvoice, dropdown }: Props) {
 
   const cloneToRecurringInvoice = () => {
     setRecurringInvoice({
-      ...cloneDeep(recurringInvoice),
+      ...cloneDocument(recurringInvoice),
       id: '',
       documents: [],
       number: '',
@@ -74,7 +74,7 @@ export function CloneOptionsModal({ recurringInvoice, dropdown }: Props) {
 
   const cloneToInvoice = () => {
     setInvoice({
-      ...(cloneDeep(recurringInvoice) as unknown as Invoice),
+      ...(cloneDocument(recurringInvoice) as unknown as Invoice),
       id: '',
       documents: [],
       number: '',
@@ -97,7 +97,7 @@ export function CloneOptionsModal({ recurringInvoice, dropdown }: Props) {
 
   const cloneToQuote = () => {
     setQuote({
-      ...(cloneDeep(recurringInvoice) as unknown as Quote),
+      ...(cloneDocument(recurringInvoice) as unknown as Quote),
       id: '',
       number: '',
       documents: [],
@@ -118,7 +118,7 @@ export function CloneOptionsModal({ recurringInvoice, dropdown }: Props) {
 
   const cloneToCredit = () => {
     setCredit({
-      ...(cloneDeep(recurringInvoice) as unknown as Credit),
+      ...(cloneDocument(recurringInvoice) as unknown as Credit),
       id: '',
       number: '',
       documents: [],
@@ -141,7 +141,7 @@ export function CloneOptionsModal({ recurringInvoice, dropdown }: Props) {
 
   const cloneToPurchaseOrder = () => {
     setPurchaseOrder({
-      ...(cloneDeep(recurringInvoice) as unknown as PurchaseOrder),
+      ...(cloneDocument(recurringInvoice) as unknown as PurchaseOrder),
       id: '',
       number: '',
       documents: [],

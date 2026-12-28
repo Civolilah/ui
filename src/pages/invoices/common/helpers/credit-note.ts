@@ -9,7 +9,7 @@
  */
 
 import dayjs from 'dayjs';
-import { cloneDeep } from 'lodash';
+import { cloneDocument } from '$app/common/helpers/invoices/clone-document';
 import { Credit } from '$app/common/interfaces/credit';
 import { Invoice } from '$app/common/interfaces/invoice';
 import {
@@ -23,7 +23,7 @@ export function buildPeppolCreditNote(
   date = dayjs().format('YYYY-MM-DD')
 ) {
   return {
-    ...(cloneDeep(invoice) as unknown as Credit),
+    ...(cloneDocument(invoice) as unknown as Credit),
     id: '',
     number: '',
     documents: [],
@@ -67,7 +67,7 @@ export function buildClonedCredit(
   date = dayjs().format('YYYY-MM-DD')
 ) {
   return {
-    ...(cloneDeep(invoice) as unknown as Credit),
+    ...(cloneDocument(invoice) as unknown as Credit),
     id: '',
     number: '',
     documents: [],

@@ -38,6 +38,7 @@ import { NumberInputField } from '$app/components/forms/NumberInputField';
 import { Inline } from '$app/components/Inline';
 import { Icon } from '$app/components/icons/Icon';
 import { ProductSelector } from '$app/components/products/ProductSelector';
+import { LineItemTagsSelector } from '$app/components/tags/LineItemTagsSelector';
 import {
   TaxCategorySelector,
   useTaxCategories,
@@ -82,6 +83,7 @@ interface Props {
   ) => unknown;
   createItem: () => unknown;
   deleteLineItem: (index: number) => unknown;
+  withTags: boolean;
   withOptionalLines?: boolean;
 }
 
@@ -396,6 +398,26 @@ export function useResolveInputField(props: Props) {
     );
   };
 
+  const showProductSelector = (index: number) => {
+    return (
+      <ProductSelector
+        key={`product_key${resource?.line_items[index].product_key}`}
+        onChange={(value) =>
+          onProductChange(index, value.label, value.resource)
+        }
+        className="w-auto"
+        defaultValue={resource?.line_items[index].product_key}
+        onProductCreated={(product) =>
+          product && onProductChange(index, product.product_key, product)
+        }
+        clearButton
+        onInputValueChange={(value) => onChange('product_key', value, index)}
+        onClearButtonClick={() => handleProductChange(index, '', null)}
+        displayStockQuantity={location.pathname.startsWith('/invoices')}
+      />
+    );
+  };
+
   return (key: string, index: number) => {
     const property = resolveProperty(key);
 
@@ -403,23 +425,21 @@ export function useResolveInputField(props: Props) {
       return null;
     }
 
+    if (property === 'product_key' && !props.withTags) {
+      return showProductSelector(index);
+    }
+
     if (property === 'product_key') {
       return (
-        <ProductSelector
-          key={`${property}${resource?.line_items[index][property]}`}
-          onChange={(value) =>
-            onProductChange(index, value.label, value.resource)
-          }
-          className="w-auto"
-          defaultValue={resource?.line_items[index][property]}
-          onProductCreated={(product) =>
-            product && onProductChange(index, product.product_key, product)
-          }
-          clearButton
-          onInputValueChange={(value) => onChange('product_key', value, index)}
-          onClearButtonClick={() => handleProductChange(index, '', null)}
-          displayStockQuantity={location.pathname.startsWith('/invoices')}
-        />
+        <LineItemTagsSelector
+          key={resource?.line_items[index]._id ?? index}
+          entityType={props.type}
+          layout="cell"
+          value={resource?.line_items[index].tags}
+          onChange={(value) => onChange('tags', value, index)}
+        >
+          {showProductSelector(index)}
+        </LineItemTagsSelector>
       );
     }
 

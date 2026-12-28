@@ -63,6 +63,10 @@ export function ProductsTable(props: Props) {
 
   const { resource, items, columns, relationType } = props;
 
+  const tagsColumn = props.type === 'task' ? '$task.tags' : '$product.tags';
+  const withTags = columns.includes(tagsColumn);
+  const tableColumns = columns.filter((column) => column !== tagsColumn);
+
   const setIsDeleteActionTriggered = useSetAtom(isDeleteActionTriggeredAtom);
 
   const resolveTranslation = useResolveTranslation({ type: props.type });
@@ -75,6 +79,7 @@ export function ProductsTable(props: Props) {
     relationType,
     createItem: props.onCreateItemClick,
     deleteLineItem: props.onDeleteRowClick,
+    withTags,
     withOptionalLines: props.withOptionalLines,
   });
 
@@ -116,7 +121,7 @@ export function ProductsTable(props: Props) {
   return (
     <Table>
       <Thead backgroundColor={themeColors.$5}>
-        {columns.map((column, index, { length }) => (
+        {tableColumns.map((column, index, { length }) => (
           <Fragment key={index}>
             {isOptionalColumnVisible && length - 1 === index && (
               <Th textColor={themeColors.$6}>{t('optional')}</Th>
@@ -144,7 +149,7 @@ export function ProductsTable(props: Props) {
                       tabIndex={index + 1}
                       {...provided.draggableProps}
                     >
-                      {columns.map((column, columnIndex, { length }) => (
+                      {tableColumns.map((column, columnIndex, { length }) => (
                         <Fragment key={columnIndex}>
                           {isOptionalColumnVisible &&
                             length - 1 === columnIndex && (

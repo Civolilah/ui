@@ -8,44 +8,49 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
-import { blankLineItem } from '$app/common/constants/blank-line-item';
-import { useFormatMoney } from '$app/common/hooks/money/useFormatMoney';
-import { useReactSettings } from '$app/common/hooks/useReactSettings';
-import { useAccentColor } from '$app/common/hooks/useAccentColor';
-import { useColorScheme } from '$app/common/colors';
-import { endpoint } from '$app/common/helpers';
-import { request } from '$app/common/helpers/request';
-import { toast } from '$app/common/helpers/toast/toast';
-import { useCurrentCompany } from '$app/common/hooks/useCurrentCompany';
-import { updateRecord } from '$app/common/stores/slices/company-users';
-import { InvoiceItem } from '$app/common/interfaces/invoice-item';
-import { TaxRate } from '$app/common/interfaces/tax-rate';
-import { Product } from '$app/common/interfaces/product';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch } from 'react-redux';
+import { useColorScheme } from '$app/common/colors';
+import { blankLineItem } from '$app/common/constants/blank-line-item';
+import { endpoint } from '$app/common/helpers';
+import { request } from '$app/common/helpers/request';
+import { toast } from '$app/common/helpers/toast/toast';
+import { useFormatMoney } from '$app/common/hooks/money/useFormatMoney';
+import { useAccentColor } from '$app/common/hooks/useAccentColor';
+import { useCurrentCompany } from '$app/common/hooks/useCurrentCompany';
+import { useReactSettings } from '$app/common/hooks/useReactSettings';
+import {
+  InvoiceItem,
+  InvoiceItemType,
+} from '$app/common/interfaces/invoice-item';
+import { Product } from '$app/common/interfaces/product';
+import { TAG_ENTITY_TYPES } from '$app/common/interfaces/tag';
+import { TaxRate } from '$app/common/interfaces/tax-rate';
+import { updateRecord } from '$app/common/stores/slices/company-users';
 import { Button, InputLabel } from '$app/components/forms';
 import { NumberInputField } from '$app/components/forms/NumberInputField';
 import { HiddenResourceTaxesAlert } from '$app/components/HiddenResourceTaxesAlert';
-import { ClientContactModal } from './ClientContactModal';
-import { StepFooter } from './StepFooter';
-import { StepTransition } from './StepTransition';
-import { Wizard } from '../hooks/useWizard';
+import { LineItemTagsSelector } from '$app/components/tags/LineItemTagsSelector';
+import { contactEmail, emailableContact } from '../helpers/client-contact';
 import { TAX_FIELDS, TaxSlot, visibleTaxSlots } from '../helpers/tax-slots';
 import { toNumber } from '../helpers/to-number';
-import { contactEmail, emailableContact } from '../helpers/client-contact';
+import {
+  loadWorkRows,
+  productFields,
+  WorkRow,
+  WorkSource,
+} from '../helpers/work-rows';
+import { Wizard } from '../hooks/useWizard';
+import { ClientContactModal } from './ClientContactModal';
+import { ItemDescriptionField } from './ItemDescriptionField';
 import { MoneyRow } from './MoneyRow';
 import { RemoveItemButton } from './RemoveItemButton';
+import { StepFooter } from './StepFooter';
+import { StepTransition } from './StepTransition';
 import { TaxChip } from './TaxChip';
 import { AppliedTax, TaxSetup } from './TaxSetup';
 import { WorkPicker } from './WorkPicker';
-import { ItemDescriptionField } from './ItemDescriptionField';
-import {
-  WorkRow,
-  WorkSource,
-  loadWorkRows,
-  productFields,
-} from '../helpers/work-rows';
 
 interface Props {
   wizard: Wizard;
@@ -55,6 +60,12 @@ interface Props {
 type TaxTarget =
   | { scope: 'invoice' }
   | { scope: 'item'; index: number; slot: TaxSlot };
+
+const ITEM_CONTENT_FIELDS = ['notes', 'product_key', 'cost', 'tags'] as const;
+
+const isBlankItem = (item: InvoiceItem) => {
+  return ITEM_CONTENT_FIELDS.every((field) => !item[field]);
+};
 
 export function StepItems({ wizard, embedded }: Props) {
   const reactSettings = useReactSettings();
@@ -85,6 +96,11 @@ export function StepItems({ wizard, embedded }: Props) {
   const taxSlotCount = Math.max(1, enabledTaxSlots);
   const taxesConfigured =
     enabledTaxSlots > 0 || (company?.enabled_tax_rates ?? 0) > 0;
+
+  const pdfVariables = company?.settings.pdf_variables;
+  const hasProductTagsColumn =
+    pdfVariables?.product_columns?.includes('$product.tags');
+  const hasTaskTagsColumn = pdfVariables?.task_columns?.includes('$task.tags');
 
   useEffect(() => {
     request(
@@ -141,13 +157,17 @@ export function StepItems({ wizard, embedded }: Props) {
       ensureTaxSlot();
     }
 
-    wizard.setLineItems(
-      items.map((existing, position) =>
-        position === index
-          ? { ...existing, ...productFields(product) }
-          : existing
-      )
-    );
+    const item = items[index];
+    update(index, {
+      ...productFields(product),
+      // Selecting a service must keep the task's identity, tags and billing.
+      ...(item.type_id === InvoiceItemType.Task && {
+        type_id: item.type_id,
+        tags: item.tags,
+        cost: item.cost,
+        quantity: item.quantity,
+      }),
+    });
   };
 
   const applyTax = (tax: AppliedTax) => {
@@ -281,6 +301,8 @@ export function StepItems({ wizard, embedded }: Props) {
       <div className="space-y-5">
         {items.map((item, index) => {
           const key = item._id ?? String(index);
+          const isTask = item.type_id === InvoiceItemType.Task;
+          const withTags = isTask ? hasTaskTagsColumn : hasProductTagsColumn;
 
           return (
             <div
@@ -305,6 +327,19 @@ export function StepItems({ wizard, embedded }: Props) {
                   wizard.errors?.errors[`line_items.${index}.notes`]
                 }
               />
+
+              {withTags ? (
+                <div className="mt-3">
+                  <LineItemTagsSelector
+                    entityType={
+                      isTask ? TAG_ENTITY_TYPES.task : TAG_ENTITY_TYPES.product
+                    }
+                    layout="row"
+                    value={item.tags}
+                    onChange={(value) => update(index, { tags: value })}
+                  />
+                </div>
+              ) : null}
 
               <div className="mt-3 flex items-end gap-3">
                 <div className="flex-1 min-w-0">
@@ -532,10 +567,7 @@ export function StepItems({ wizard, embedded }: Props) {
         exclude={usedWork}
         onClose={() => setPicker(null)}
         onPick={(item) => {
-          const blankIndex = items.findIndex(
-            (existing) =>
-              !existing.notes && !existing.product_key && !existing.cost
-          );
+          const blankIndex = items.findIndex(isBlankItem);
 
           if (item.tax_name1 || item.tax_name2 || item.tax_name3) {
             ensureTaxSlot();
