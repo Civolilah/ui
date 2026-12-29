@@ -53,6 +53,7 @@ import { useEntityPageIdentifier } from '$app/common/hooks/useEntityPageIdentifi
 import { useFormatCustomFieldValue } from '$app/common/hooks/useFormatCustomFieldValue';
 import { useReactSettings } from '$app/common/hooks/useReactSettings';
 import { $refetch } from '$app/common/hooks/useRefetch';
+import { useSelectedColumns } from '$app/common/hooks/useSelectedColumns';
 import { Task } from '$app/common/interfaces/task';
 import { User } from '$app/common/interfaces/user';
 import { useDocumentsBulk } from '$app/common/queries/documents';
@@ -419,16 +420,10 @@ export function useTaskColumns() {
     },
   ];
 
-  const list: string[] =
+  const selectedColumns: string[] =
     reactSettings?.react_table_columns?.task || defaultColumns;
 
-  return columns
-    .filter((column) => list.includes(normalizeColumnName(column.column)))
-    .sort(
-      (a, b) =>
-        list.indexOf(normalizeColumnName(a.column)) -
-        list.indexOf(normalizeColumnName(b.column)),
-    );
+  return useSelectedColumns(columns, selectedColumns);
 }
 
 export function useSave() {

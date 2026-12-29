@@ -8,6 +8,7 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
+import { useCallback } from 'react';
 import { Client } from '../interfaces/client';
 import { Settings } from '../interfaces/company.interface';
 import { GroupSettings } from '../interfaces/group-settings';
@@ -73,15 +74,18 @@ export function useGetSetting({
 
   const { data: groupSettings } = useGroupSettingsQuery({ perPage: 1000 });
 
-  return (client: Client | undefined, propertyKey: keyof Settings) => {
-    return resolveSetting(
-      client,
-      propertyKey,
-      groupSettings,
-      company,
-      withoutCompanySettingsFallback
-    ).value;
-  };
+  return useCallback(
+    (client: Client | undefined, propertyKey: keyof Settings) => {
+      return resolveSetting(
+        client,
+        propertyKey,
+        groupSettings,
+        company,
+        withoutCompanySettingsFallback
+      ).value;
+    },
+    [company, groupSettings, withoutCompanySettingsFallback]
+  );
 }
 
 export function useGetSettingWithLevel() {
