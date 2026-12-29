@@ -13,6 +13,11 @@ import { defaultHeaders } from '$app/common/queries/common/headers';
 import { checkJsonObject } from '../helpers';
 import { $refetch } from '../hooks/useRefetch';
 import { ValidationBag } from '../interfaces/validation-bag';
+import {
+  clearTabCompany,
+  currentToken,
+  hasTabCompany,
+} from './company-session';
 import { isEmbedded, postToHost } from './embed';
 import { clearLocalStorage } from './local-storage';
 import { toast } from './toast/toast';
@@ -22,123 +27,195 @@ const client = axios.create();
 // Create a client without interceptors
 const noInterceptClient = axios.create();
 
-client.interceptors.response.use(
-  (response) => {
-    const payload = checkJsonObject(response.config.data);
-    const requestMethod = response.config.method;
+const SESSION_EXPIRED_403_MESSAGES = new Set([
+  'invalid token',
+  'user inactive',
+]);
 
-    if (response.config?.headers?.['X-Api-Password'] !== undefined) {
-      window.dispatchEvent(new CustomEvent('reset.password.required'));
-    }
+function getResponseErrorMessage(
+  error: AxiosError<ValidationBag>
+): string | null {
+  const message = error.response?.data?.message;
 
-    if (
-      requestMethod === 'put' ||
-      (requestMethod === 'post' && payload?.action === 'delete') ||
-      requestMethod === 'delete'
-    ) {
-      $refetch(['activities']);
-    }
+  if (typeof message !== 'string') {
+    return null;
+  }
 
-    return response;
-  },
-  (error: AxiosError<ValidationBag>) => {
-    const url = error.response?.config.url;
+  const trimmed = message.trim();
 
-    if (error.code === 'ERR_NETWORK') {
-      toast.error('server_not_reachable');
-      return Promise.reject(error);
-    }
+  return trimmed.length > 0 ? trimmed : null;
+}
 
-    if (url?.endsWith('/api/v1/login') && error.response?.status === 401) {
-      return Promise.reject(error);
-    }
+function getRequestToken(error: AxiosError<ValidationBag>): string | null {
+  const headers = error.config?.headers ?? error.response?.config?.headers;
 
-    if (
-      url?.includes('einvoice/peppol/setup') &&
-      error.response?.status === 401
-    ) {
-      return Promise.reject(error);
-    }
+  if (!headers) {
+    return null;
+  }
 
-    if (
-      url?.includes('einvoice') &&
-      (error.response?.status === 401 ||
-        error.response?.status === 403 ||
-        error.response?.status === 404)
-    ) {
-      console.error(error);
-      return;
-    }
+  let raw: unknown;
 
-    if (
-      url?.endsWith('/api/v1/einvoice/token/update') &&
-      error.response?.status === 500
-    ) {
-      return Promise.reject(error);
-    }
+  if (typeof headers.get === 'function') {
+    raw = headers.get('X-Api-Token');
+  } else {
+    const key = Object.keys(headers).find(
+      (name) => name.toLowerCase() === 'x-api-token'
+    );
+    raw = key ? (headers as Record<string, unknown>)[key] : undefined;
+  }
 
-    if (error.response?.status === 403) {
-      toast.error('unauthorized_action');
+  return typeof raw === 'string' && raw.length > 0 ? raw : null;
+}
 
-      return Promise.reject(error);
-    }
+export function handleResponseError(error: AxiosError<ValidationBag>) {
+  const url = error.response?.config.url;
 
-    if (error.response?.status === 429 || error.response?.status === 401) {
-      // Embedded, a reload would boot with the same token and fail the same
-      // way, forever. A 401 is a sign-in the host app must answer; a 429 is
-      // only a moment's rate limit, so the page carries on.
+  if (error.code === 'ERR_NETWORK') {
+    toast.error('server_not_reachable');
+    return Promise.reject(error);
+  }
+
+  if (url?.endsWith('/api/v1/login') && error.response?.status === 401) {
+    return Promise.reject(error);
+  }
+
+  if (
+    url?.includes('einvoice/peppol/setup') &&
+    error.response?.status === 401
+  ) {
+    return Promise.reject(error);
+  }
+
+  if (
+    url?.includes('einvoice') &&
+    (error.response?.status === 401 ||
+      error.response?.status === 403 ||
+      error.response?.status === 404)
+  ) {
+    console.error(error);
+    return;
+  }
+
+  if (
+    url?.endsWith('/api/v1/einvoice/token/update') &&
+    error.response?.status === 500
+  ) {
+    return Promise.reject(error);
+  }
+
+  if (error.response?.status === 403) {
+    const responseMessage = getResponseErrorMessage(error);
+    const isSessionEnded =
+      responseMessage !== null &&
+      SESSION_EXPIRED_403_MESSAGES.has(responseMessage.toLowerCase());
+
+    if (isSessionEnded) {
       if (isEmbedded()) {
-        if (error.response.status === 401) {
-          postToHost('error', { status: 401 });
-        } else {
-          toast.error('error_title');
-        }
+        postToHost('error', { status: 401 });
 
         return Promise.reject(error);
       }
 
-      window.location.reload();
-      clearLocalStorage();
+      const activeToken = currentToken();
+
+      if (activeToken) {
+        const requestToken = getRequestToken(error);
+
+        if (requestToken && requestToken !== activeToken) {
+          return Promise.reject(error);
+        }
+
+        if (hasTabCompany()) {
+          clearTabCompany();
+        } else {
+          clearLocalStorage();
+        }
+
+        window.location.reload();
+
+        return Promise.reject(error);
+      }
     }
 
-    if (error.response?.status === 404) {
-      toast.error('record_not_found');
-      return Promise.reject(error);
-    }
-
-    if (
-      error.response?.status &&
-      error.response.status !== 412 &&
-      error.response.status !== 422 &&
-      error.response.status > 399 &&
-      error.response.status < 500
-    ) {
-      toast.error(error.response?.data.message || 'error_title');
-    }
-
-    if (error.response?.status && error.response.status >= 500) {
-      toast.error('error_title');
-    }
-
-    if (error.response?.status === 409) {
-      toast.processing();
-    }
-
-    if (error.response?.status === 422) {
-      window.dispatchEvent(
-        new CustomEvent('display.error.toaster', {
-          detail: {
-            error,
-          },
-        })
-      );
-    }
-
-    console.error(error);
+    toast.error(responseMessage || 'unauthorized_action');
 
     return Promise.reject(error);
   }
-);
+
+  if (error.response?.status === 429 || error.response?.status === 401) {
+    // Embedded, a reload would boot with the same token and fail the same
+    // way, forever. A 401 is a sign-in the host app must answer; a 429 is
+    // only a moment's rate limit, so the page carries on.
+    if (isEmbedded()) {
+      if (error.response.status === 401) {
+        postToHost('error', { status: 401 });
+      } else {
+        toast.error('error_title');
+      }
+
+      return Promise.reject(error);
+    }
+
+    window.location.reload();
+    clearLocalStorage();
+  }
+
+  if (error.response?.status === 404) {
+    toast.error('record_not_found');
+    return Promise.reject(error);
+  }
+
+  if (
+    error.response?.status &&
+    error.response.status !== 412 &&
+    error.response.status !== 422 &&
+    error.response.status > 399 &&
+    error.response.status < 500
+  ) {
+    toast.error(error.response?.data.message || 'error_title');
+  }
+
+  if (error.response?.status && error.response.status >= 500) {
+    toast.error('error_title');
+  }
+
+  if (error.response?.status === 409) {
+    toast.processing();
+  }
+
+  if (error.response?.status === 422) {
+    window.dispatchEvent(
+      new CustomEvent('display.error.toaster', {
+        detail: {
+          error,
+        },
+      })
+    );
+  }
+
+  console.error(error);
+
+  return Promise.reject(error);
+}
+
+client.interceptors.response.use((response) => {
+  const payload = checkJsonObject(response.config.data);
+  const requestMethod = response.config.method;
+
+  if (response.config?.headers?.['X-Api-Password'] !== undefined) {
+    window.dispatchEvent(new CustomEvent('reset.password.required'));
+  }
+
+  if (
+    requestMethod === 'put' ||
+    (requestMethod === 'post' && payload?.action === 'delete') ||
+    requestMethod === 'delete'
+  ) {
+    $refetch(['activities']);
+  }
+
+  return response;
+}, handleResponseError);
 
 export function request(
   method: Method,
