@@ -59,7 +59,7 @@ export function ProjectTasks({ project }: Props) {
       resource="task"
       columns={columns}
       customActions={actions}
-      endpoint={`/api/v1/tasks?include=status,client,project,user,assigned_user,tags&sort=id|desc&project_tasks=${project.id}&without_deleted_clients=true`}
+      endpoint={`/api/v1/tasks?include=status,client,client.group_settings,project,user,assigned_user,tags&sort=id|desc&project_tasks=${project.id}&without_deleted_clients=true`}
       bulkRoute="/api/v1/tasks/bulk"
       linkToCreate={`/tasks/create?project=${project.id}&rate=${project.task_rate}`}
       linkToEdit="/tasks/:id/edit"

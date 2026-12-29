@@ -32,6 +32,7 @@ import { useResolveDateAndTimeClientFormat } from '$app/pages/clients/common/hoo
 import { invoiceAtom } from '$app/pages/invoices/common/atoms';
 import { calculateTaskHours } from '$app/pages/projects/common/hooks/useInvoiceProject';
 import { parseTimeLog } from '../helpers/calculate-time';
+import { useResolveTaskBillingRate } from './useResolveTaskRate';
 
 interface Params {
   tasks: Task[];
@@ -55,6 +56,7 @@ export function useAddTasksOnInvoice(params: Params) {
   const { dateFormat } = useCurrentCompanyDateFormats();
 
   const setInvoiceAtom = useSetAtom(invoiceAtom);
+  const resolveTaskBillingRates = useResolveTaskBillingRate();
 
   return async (invoice: Invoice) => {
     const updatedInvoice = cloneDeep(invoice);
@@ -70,6 +72,8 @@ export function useAddTasksOnInvoice(params: Params) {
 
       const { dateFormat: clientDateFormat, timeFormat: clientTimeFormat } =
         await resolveDateAndTimeClientFormat(tasks[0]?.client_id, client);
+
+      const taskRates = await resolveTaskBillingRates(tasks);
 
       tasks.forEach((task: Task) => {
         const logs = parseTimeLog(task.time_log);
@@ -154,14 +158,15 @@ export function useAddTasksOnInvoice(params: Params) {
           task.time_log,
           userNumberPrecision
         );
+        const taskRate = taskRates.get(task.id) ?? task.rate ?? 0;
 
         const item: InvoiceItem = {
           ...blankLineItem(),
           type_id: InvoiceItemType.Task,
-          cost: task.rate,
+          cost: taskRate,
           quantity: taskQuantity,
           line_total: Number(
-            (task.rate * taskQuantity).toFixed(userNumberPrecision)
+            (taskRate * taskQuantity).toFixed(userNumberPrecision)
           ),
           task_id: task.id,
           tax_id: '',

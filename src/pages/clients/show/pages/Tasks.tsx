@@ -21,6 +21,7 @@ import {
   useTaskColumns,
   useTaskFilters,
 } from '$app/pages/tasks/common/hooks';
+import { useResolveTaskRate } from '$app/pages/tasks/common/hooks/useResolveTaskRate';
 import { useShowEditOption } from '$app/pages/tasks/common/hooks/useShowEditOption';
 
 export default function Tasks() {
@@ -40,11 +41,13 @@ export default function Tasks() {
 
   const showEditOption = useShowEditOption();
 
+  const resolveTaskRate = useResolveTaskRate();
+
   return (
     <DataTable
       resource="task"
       endpoint={route(
-        '/api/v1/tasks?include=status,client,user,assigned_user&client_id=:id&sort=id|desc',
+        '/api/v1/tasks?include=status,client,client.group_settings,project,user,assigned_user,tags&client_id=:id&sort=id|desc',
         {
           id,
         }
@@ -58,7 +61,7 @@ export default function Tasks() {
       bulkRoute="/api/v1/tasks/bulk"
       linkToCreate={route('/tasks/create?client=:id&rate=:rate', {
         id: id,
-        rate: client?.settings?.default_task_rate || '',
+        rate: client ? resolveTaskRate(client) : '',
       })}
       linkToEdit="/tasks/:id/edit"
       excludeColumns={['client_id']}
