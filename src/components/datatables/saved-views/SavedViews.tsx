@@ -112,6 +112,15 @@ export function SavedViews(props: Props) {
     );
   };
 
+  const handleToggleDefault = (view: SavedView) => {
+    const updatedViews = savedViews.map((savedView) => ({
+      ...savedView,
+      is_default: savedView.id === view.id && !view.is_default,
+    }));
+
+    saveViews(updatedViews, 'view_updated');
+  };
+
   const handleDelete = () => {
     const remainingViews = savedViews.filter(
       (view) => view.id !== selectedView?.id
@@ -148,6 +157,7 @@ export function SavedViews(props: Props) {
             onUpdate={handleUpdate}
             onUndo={handleUndo}
             onEdit={(view) => handleChangeStep('form', view)}
+            onToggleDefault={handleToggleDefault}
             onDelete={(view) => handleChangeStep('delete', view)}
             onCreate={() => handleChangeStep('form')}
           />

@@ -93,6 +93,7 @@ export default function Documents() {
         withoutDefaultBulkActions
         withoutStatusFilter
         hideEditableOptions={!hasPermission('edit_expense')}
+        savedViewsTable="clientDocument"
       />
     </>
   );

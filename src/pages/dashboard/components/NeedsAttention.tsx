@@ -317,7 +317,7 @@ export function NeedsAttention() {
 
     storeSessionTableFilters('', 1);
 
-    navigate('/invoices');
+    navigate('/invoices', { state: { withoutDefaultView: true } });
   };
 
   return (

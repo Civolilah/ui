@@ -12,15 +12,18 @@ import { useParams } from 'react-router-dom';
 import { permission } from '$app/common/guards/guards/permission';
 import { route } from '$app/common/helpers/route';
 import { useHasPermission } from '$app/common/hooks/permissions/useHasPermission';
-import { useShouldIncludeLocation } from '$app/common/hooks/useShouldIncludeLocation';
+import { useTableColumns } from '$app/common/hooks/useTableColumns';
 import { DataTable } from '$app/components/DataTable';
 import {
+  defaultColumns,
   useActions,
+  useAllQuoteColumns,
   useQuoteColumns,
   useQuoteFilters,
 } from '$app/pages/quotes/common/hooks';
 import { useCustomBulkActions } from '$app/pages/quotes/common/hooks/useCustomBulkActions';
 import { useFooterColumns } from '$app/pages/quotes/common/hooks/useFooterColumns';
+import { ClientColumnsPicker } from '../components/ClientColumnsPicker';
 
 export default function Quotes() {
   const { id } = useParams();
@@ -28,17 +31,20 @@ export default function Quotes() {
   const hasPermission = useHasPermission();
 
   const actions = useActions();
-  const columns = useQuoteColumns();
+  const columns = useQuoteColumns('clientQuote');
+  const quoteColumns = useAllQuoteColumns();
   const filters = useQuoteFilters();
   const { footerColumns } = useFooterColumns();
   const customBulkActions = useCustomBulkActions();
-  const shouldIncludeLocation = useShouldIncludeLocation('quote');
+  const selectedColumns = useTableColumns('clientQuote', defaultColumns);
+  const shouldIncludeTags = selectedColumns.includes('tags');
+  const shouldIncludeLocation = selectedColumns.includes('location');
 
   return (
     <DataTable
       resource="quote"
       endpoint={route(
-        `/api/v1/quotes?include=client${
+        `/api/v1/quotes?include=client${shouldIncludeTags ? ',tags' : ''}${
           shouldIncludeLocation ? ',location' : ''
         }&client_id=:id&sort=id|desc`,
         { id }
@@ -57,8 +63,16 @@ export default function Quotes() {
       linkToCreateGuards={[permission('create_quote')]}
       hideEditableOptions={!hasPermission('edit_quote')}
       withoutPageAsPreference
+      rightSide={
+        <ClientColumnsPicker
+          table="clientQuote"
+          columns={quoteColumns}
+          defaultColumns={defaultColumns}
+        />
+      }
       withRecordScopedFilters
       recordScopeId={id}
+      savedViewsTable="clientQuote"
     />
   );
 }

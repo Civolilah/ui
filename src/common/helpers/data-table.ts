@@ -1,4 +1,19 @@
+import { without } from 'lodash';
 import { DateRangeEntry } from '$app/components/DataTable';
+
+const CLIENT_COLUMNS = [
+  'client',
+  'client_city',
+  'client_country',
+  'client_postal_code',
+  'client_state',
+  'contact_email',
+  'contact_name',
+];
+
+export const omitClientColumns = (columns: readonly string[]) => {
+  return without(columns, ...CLIENT_COLUMNS);
+};
 
 export const normalizeColumnName = (columnName: string): string => {
   if (!columnName) return '';

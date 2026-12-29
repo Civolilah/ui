@@ -45,7 +45,8 @@ import { useSetAtom } from 'jotai';
 import { useBulk } from '$app/common/queries/expenses';
 import { Divider } from '$app/components/cards/Divider';
 import { EntityState } from '$app/common/enums/entity-state';
-import { useReactSettings } from '$app/common/hooks/useReactSettings';
+import { ReactTableColumns } from '$app/common/hooks/useReactSettings';
+import { useTableColumns } from '$app/common/hooks/useTableColumns';
 import { useInvoiceExpense } from './useInvoiceExpense';
 import { useEntityPageIdentifier } from '$app/common/hooks/useEntityPageIdentifier';
 import { AddToInvoiceAction } from './components/AddToInvoiceAction';
@@ -302,7 +303,7 @@ export function useAllExpenseColumns() {
   return expenseColumns.map((column) => normalizeColumnName(column));
 }
 
-export function useExpenseColumns() {
+export function useExpenseColumns(table: ReactTableColumns = 'expense') {
   const colors = useColorScheme();
   const invoicePaths = useInvoiceEditorPaths();
   const { t } = useTranslation();
@@ -314,7 +315,7 @@ export function useExpenseColumns() {
 
   const navigate = useNavigate();
   const formatMoney = useFormatMoney();
-  const reactSettings = useReactSettings();
+  const list = useTableColumns(table, defaultColumns);
   const resolveUserName = useResolveUserName();
   const paymentTypeLabel = usePaymentTypeLabel();
   const formatCustomFieldValue = useFormatCustomFieldValue();
@@ -664,9 +665,6 @@ export function useExpenseColumns() {
       format: (value, expense) => <TagPills tags={expense.tags} />,
     },
   ];
-
-  const list: string[] =
-    reactSettings?.react_table_columns?.expense || defaultColumns;
 
   return columns
     .filter((column) => list.includes(normalizeColumnName(column.column)))

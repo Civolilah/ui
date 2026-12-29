@@ -134,6 +134,15 @@ export type ReactTableColumns =
   | 'expense'
   | 'recurringExpense'
   | 'clientDocument'
+  | 'clientInvoice'
+  | 'clientQuote'
+  | 'clientPayment'
+  | 'clientRecurringInvoice'
+  | 'clientCredit'
+  | 'clientProject'
+  | 'clientTask'
+  | 'clientExpense'
+  | 'clientRecurringExpense'
   | 'transaction';
 
 export const preferencesDefaults: Preferences = {

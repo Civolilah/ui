@@ -28,6 +28,7 @@ import {
   useSaveReactSettings,
   useUpdateReactSettings,
 } from '$app/common/hooks/useReactSettings';
+import { useTableColumns } from '$app/common/hooks/useTableColumns';
 import { Button, InputLabel, SelectField } from './forms';
 import { Inline } from './Inline';
 import { CircleXMark } from './icons/CircleXMark';
@@ -53,9 +54,7 @@ export function DataTableColumnsPicker(props: Props) {
   const colors = useColorScheme();
   const reactSettings = useReactSettings();
 
-  const initialColumns =
-    reactSettings?.react_table_columns?.[table as ReactTableColumns] ||
-    defaultColumns;
+  const initialColumns = useTableColumns(table, defaultColumns);
 
   const getAvailableColumns = useCallback(
     (selectedColumns: string[]) =>

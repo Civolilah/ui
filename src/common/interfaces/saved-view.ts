@@ -25,5 +25,6 @@ export interface SavedView {
   id: string;
   name: string;
   icon?: string;
+  is_default?: boolean;
   snapshot: SavedViewSnapshot;
 }

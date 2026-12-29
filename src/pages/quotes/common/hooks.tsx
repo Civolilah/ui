@@ -58,7 +58,8 @@ import { useEntityPageIdentifier } from '$app/common/hooks/useEntityPageIdentifi
 import { useResolveUserName } from '$app/common/hooks/useEntityUserFilters';
 import { useFormatCustomFieldValue } from '$app/common/hooks/useFormatCustomFieldValue';
 import { useFormatNumber } from '$app/common/hooks/useFormatNumber';
-import { useReactSettings } from '$app/common/hooks/useReactSettings';
+import { ReactTableColumns } from '$app/common/hooks/useReactSettings';
+import { useTableColumns } from '$app/common/hooks/useTableColumns';
 import { $refetch } from '$app/common/hooks/useRefetch';
 import { useRefreshCompanyUsers } from '$app/common/hooks/useRefreshCompanyUsers';
 import { useResolveCountry } from '$app/common/hooks/useResolveCountry';
@@ -821,7 +822,7 @@ export function useAllQuoteColumns() {
   return quoteColumns.map((column) => normalizeColumnName(column));
 }
 
-export function useQuoteColumns() {
+export function useQuoteColumns(table: ReactTableColumns = 'quote') {
   const colors = useColorScheme();
   const invoicePaths = useInvoiceEditorPaths();
   const { t } = useTranslation();
@@ -838,7 +839,7 @@ export function useQuoteColumns() {
   const disableNavigation = useDisableNavigation();
 
   const formatMoney = useFormatMoney();
-  const reactSettings = useReactSettings();
+  const list = useTableColumns(table, defaultColumns);
   const resolveCountry = useResolveCountry();
   const resolveUserName = useResolveUserName();
   const formatCustomFieldValue = useFormatCustomFieldValue();
@@ -1221,9 +1222,6 @@ export function useQuoteColumns() {
       format: (value, quote) => quote.location?.name,
     },
   ];
-
-  const list: string[] =
-    reactSettings?.react_table_columns?.quote || defaultColumns;
 
   return columns
     .filter((column) => list.includes(normalizeColumnName(column.column)))

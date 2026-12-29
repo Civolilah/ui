@@ -76,7 +76,9 @@ export function PreventNavigationModal() {
         : nonPreventedLocations[numberOfNonPreventedLocations - 2];
 
     if (isBrowserBackAction && lastNonPreventedLocation) {
-      navigate(lastNonPreventedLocation);
+      navigate(lastNonPreventedLocation, {
+        state: { withoutDefaultView: true },
+      });
     }
 
     if (blockedNavigationAction) {

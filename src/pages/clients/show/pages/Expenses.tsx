@@ -12,29 +12,41 @@ import { useParams } from 'react-router-dom';
 import { permission } from '$app/common/guards/guards/permission';
 import { route } from '$app/common/helpers/route';
 import { useHasPermission } from '$app/common/hooks/permissions/useHasPermission';
+import { useTableColumns } from '$app/common/hooks/useTableColumns';
 import { DataTable } from '$app/components/DataTable';
 import {
+  defaultColumns,
   useActions,
+  useAllExpenseColumns,
   useExpenseColumns,
   useExpenseFilters,
 } from '$app/pages/expenses/common/hooks';
+import { ClientColumnsPicker } from '../components/ClientColumnsPicker';
 
 export default function Expenses() {
   const { id } = useParams();
 
   const hasPermission = useHasPermission();
 
-  const columns = useExpenseColumns();
+  const columns = useExpenseColumns('clientExpense');
+
+  const expenseColumns = useAllExpenseColumns();
+
+  const selectedColumns = useTableColumns('clientExpense', defaultColumns);
 
   const filters = useExpenseFilters();
 
   const actions = useActions();
 
+  const shouldIncludeTags = selectedColumns.includes('tags');
+
   return (
     <DataTable
       resource="expense"
       endpoint={route(
-        '/api/v1/expenses?include=client,vendor,category,project&client_id=:id&sort=id|desc',
+        `/api/v1/expenses?include=client,vendor,category,project${
+          shouldIncludeTags ? ',tags' : ''
+        }&client_id=:id&sort=id|desc`,
         {
           id,
         }
@@ -51,8 +63,16 @@ export default function Expenses() {
       linkToCreateGuards={[permission('create_expense')]}
       hideEditableOptions={!hasPermission('edit_expense')}
       withoutPageAsPreference
+      rightSide={
+        <ClientColumnsPicker
+          table="clientExpense"
+          columns={expenseColumns}
+          defaultColumns={defaultColumns}
+        />
+      }
       withRecordScopedFilters
       recordScopeId={id}
+      savedViewsTable="clientExpense"
     />
   );
 }

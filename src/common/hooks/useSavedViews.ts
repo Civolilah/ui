@@ -18,14 +18,14 @@ import {
   useUpdateReactSettings,
 } from './useReactSettings';
 
-export function useSavedViews(table: ReactTableColumns) {
+export function useSavedViews(table: ReactTableColumns | undefined) {
   const reactSettings = useReactSettings();
   const saveSettings = useSaveReactSettings();
   const updateSettings = useUpdateReactSettings();
 
   const [isSaving, setIsSaving] = useState<boolean>(false);
 
-  const savedViews = reactSettings.saved_views?.[table] ?? [];
+  const savedViews = (table && reactSettings.saved_views?.[table]) ?? [];
 
   const saveViews = (
     updatedViews: SavedView[],

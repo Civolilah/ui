@@ -48,7 +48,8 @@ import { Tooltip } from '$app/components/Tooltip';
 import { useEntityCustomFields } from '$app/common/hooks/useEntityCustomFields';
 import { useResolveUserName } from '$app/common/hooks/useEntityUserFilters';
 import { useAtomValue, useSetAtom } from 'jotai';
-import { useReactSettings } from '$app/common/hooks/useReactSettings';
+import { ReactTableColumns } from '$app/common/hooks/useReactSettings';
+import { useTableColumns } from '$app/common/hooks/useTableColumns';
 import { EntityState } from '$app/common/enums/entity-state';
 import { useBulk } from '$app/common/queries/recurring-expense';
 import { useEntityPageIdentifier } from '$app/common/hooks/useEntityPageIdentifier';
@@ -138,7 +139,9 @@ export function useAllRecurringExpenseColumns() {
   return recurringExpenseColumns.map((column) => normalizeColumnName(column));
 }
 
-export function useRecurringExpenseColumns() {
+export function useRecurringExpenseColumns(
+  table: ReactTableColumns = 'recurringExpense'
+) {
   const colors = useColorScheme();
   const [t] = useTranslation();
 
@@ -149,7 +152,7 @@ export function useRecurringExpenseColumns() {
 
   const formatMoney = useFormatMoney();
   const formatNumber = useFormatNumber();
-  const reactSettings = useReactSettings();
+  const list = useTableColumns(table, defaultColumns);
   const formatCustomFieldValue = useFormatCustomFieldValue();
   const resolveUserName = useResolveUserName();
   const calculateExpenseAmount = useCalculateExpenseAmount();
@@ -477,9 +480,6 @@ export function useRecurringExpenseColumns() {
       ),
     },
   ];
-
-  const list: string[] =
-    reactSettings?.react_table_columns?.recurringExpense || defaultColumns;
 
   return columns
     .filter((column) => list.includes(normalizeColumnName(column.column)))

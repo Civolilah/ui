@@ -23,6 +23,7 @@ interface Props {
   onUpdate: (view: SavedView) => void;
   onUndo: (view: SavedView) => void;
   onEdit: (view: SavedView) => void;
+  onToggleDefault: (view: SavedView) => void;
   onDelete: (view: SavedView) => void;
   onCreate: () => void;
 }
@@ -40,6 +41,7 @@ export function SavedViewsList(props: Props) {
     onUpdate,
     onUndo,
     onEdit,
+    onToggleDefault,
     onDelete,
     onCreate,
   } = props;
@@ -64,6 +66,7 @@ export function SavedViewsList(props: Props) {
             onUpdate={() => onUpdate(view)}
             onUndo={() => onUndo(view)}
             onEdit={() => onEdit(view)}
+            onToggleDefault={() => onToggleDefault(view)}
             onDelete={() => onDelete(view)}
           />
         ))}

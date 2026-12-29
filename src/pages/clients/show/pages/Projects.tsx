@@ -14,6 +14,7 @@ import { useParams } from 'react-router-dom';
 import {
   defaultColumns,
   useActions,
+  useAllProjectColumns,
   useCustomBulkActions,
   useProjectColumns,
 } from '$app/pages/projects/common/hooks';
@@ -21,20 +22,22 @@ import { useEntityTagFilterColumns } from '$app/common/hooks/useEntityTagFilters
 import { TAG_ENTITY_TYPES } from '$app/common/interfaces/tag';
 import { permission } from '$app/common/guards/guards/permission';
 import { useHasPermission } from '$app/common/hooks/permissions/useHasPermission';
-import { useReactSettings } from '$app/common/hooks/useReactSettings';
+import { useTableColumns } from '$app/common/hooks/useTableColumns';
 import { useMemo } from 'react';
+import { ClientColumnsPicker } from '../components/ClientColumnsPicker';
 
 export default function Projects() {
   const { id } = useParams();
 
   const hasPermission = useHasPermission();
-  const reactSettings = useReactSettings();
 
-  const selectedColumns =
-    reactSettings?.react_table_columns?.project || defaultColumns;
+  const selectedColumns = useTableColumns('clientProject', defaultColumns);
   const shouldShowTagFilter = selectedColumns.includes('tags');
+  const shouldIncludeUser = selectedColumns.includes('user');
+  const shouldIncludeAssignedUser = selectedColumns.includes('assigned_to');
 
-  const columns = useProjectColumns();
+  const columns = useProjectColumns('clientProject');
+  const projectColumns = useAllProjectColumns();
   const filterColumns = useEntityTagFilterColumns(
     TAG_ENTITY_TYPES.project,
     'project_tag_ids',
@@ -45,10 +48,23 @@ export default function Projects() {
 
   const customBulkActions = useCustomBulkActions();
 
-  const include = useMemo(
-    () => (shouldShowTagFilter ? 'client,tags' : 'client'),
-    [shouldShowTagFilter]
-  );
+  const include = useMemo(() => {
+    let value = 'client';
+
+    if (shouldIncludeUser) {
+      value += ',user';
+    }
+
+    if (shouldIncludeAssignedUser) {
+      value += ',assigned_user';
+    }
+
+    if (shouldShowTagFilter) {
+      value += ',tags';
+    }
+
+    return value;
+  }, [shouldIncludeUser, shouldIncludeAssignedUser, shouldShowTagFilter]);
 
   return (
     <DataTable
@@ -69,8 +85,16 @@ export default function Projects() {
       linkToCreateGuards={[permission('create_project')]}
       hideEditableOptions={!hasPermission('edit_project')}
       withoutPageAsPreference
+      rightSide={
+        <ClientColumnsPicker
+          table="clientProject"
+          columns={projectColumns}
+          defaultColumns={defaultColumns}
+        />
+      }
       withRecordScopedFilters
       recordScopeId={id}
+      savedViewsTable="clientProject"
     />
   );
 }

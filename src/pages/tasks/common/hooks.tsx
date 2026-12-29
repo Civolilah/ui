@@ -51,7 +51,8 @@ import { useDisplayRunTemplateActions } from '$app/common/hooks/useDisplayRunTem
 import { useEntityCustomFields } from '$app/common/hooks/useEntityCustomFields';
 import { useEntityPageIdentifier } from '$app/common/hooks/useEntityPageIdentifier';
 import { useFormatCustomFieldValue } from '$app/common/hooks/useFormatCustomFieldValue';
-import { useReactSettings } from '$app/common/hooks/useReactSettings';
+import { ReactTableColumns } from '$app/common/hooks/useReactSettings';
+import { useTableColumns } from '$app/common/hooks/useTableColumns';
 import { $refetch } from '$app/common/hooks/useRefetch';
 import { Task } from '$app/common/interfaces/task';
 import { User } from '$app/common/interfaces/user';
@@ -140,7 +141,7 @@ export function useAllTaskColumns() {
   return taskColumns.map((column) => normalizeColumnName(column));
 }
 
-export function useTaskColumns() {
+export function useTaskColumns(table: ReactTableColumns = 'task') {
   const colors = useColorScheme();
   const invoicePaths = useInvoiceEditorPaths();
   const { t } = useTranslation();
@@ -152,7 +153,7 @@ export function useTaskColumns() {
   const formatCustomFieldValue = useFormatCustomFieldValue();
 
   const company = useCurrentCompany();
-  const reactSettings = useReactSettings();
+  const list = useTableColumns(table, defaultColumns);
 
   const navigate = useNavigate();
   const formatMoney = useFormatMoney();
@@ -418,9 +419,6 @@ export function useTaskColumns() {
       format: (value, task) => <TagPills tags={task.tags} />,
     },
   ];
-
-  const list: string[] =
-    reactSettings?.react_table_columns?.task || defaultColumns;
 
   return columns
     .filter((column) => list.includes(normalizeColumnName(column.column)))

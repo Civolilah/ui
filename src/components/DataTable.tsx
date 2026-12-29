@@ -51,6 +51,7 @@ import { toast } from '$app/common/helpers/toast/toast';
 import { useDataTableOptions } from '$app/common/hooks/useDataTableOptions';
 import { useDataTablePreferences } from '$app/common/hooks/useDataTablePreferences';
 import { useDataTableUtilities } from '$app/common/hooks/useDataTableUtilities';
+import { useDefaultSavedView } from '$app/common/hooks/useDefaultSavedView';
 import {
   ReactTableColumns,
   useReactSettings,
@@ -360,8 +361,8 @@ export function DataTable<T extends object>(props: Props<T>) {
     apiEndpoint.searchParams.get('status')?.split(',') || ['active']
   );
   const [dateRangeEntries, setDateRangeEntries] = useAtom(dateRangeAtom);
-  const [dateRangeQueryParameter, setDateRangeQueryParameter] =
-    useState<string>('');
+  const dateRangeQueryParameter =
+    buildDateRangeQueryParameter(dateRangeEntries);
   const [selected, setSelected] = useState<string[]>([]);
   const setGlobalSelected = useSetAtom(dataTableSelectedAtom);
 
@@ -398,6 +399,49 @@ export function DataTable<T extends object>(props: Props<T>) {
     });
   }, []);
 
+  const filterColumnIds = (filterColumns ?? []).map(
+    (filterColumn) => filterColumn.column_id
+  );
+
+  const currentSnapshot: SavedViewSnapshot = {
+    filter,
+    customFilter: customFilter ?? [],
+    status,
+    sort,
+    sortedBy,
+    dateRanges: dateRangeEntries.filter(
+      (entry) => entry.startDate.length > 0 && entry.endDate.length > 0
+    ),
+    filterColumnsValues: pick(filterColumnsValues, filterColumnIds),
+    columns: props.columns
+      .filter(({ id }) => !excludeColumns.includes(id))
+      .map(({ column }) => normalizeColumnName(column as string)),
+  };
+
+  const handleApplySnapshot = (snapshot: SavedViewSnapshot, page = 1) => {
+    setFilter(snapshot.filter || '');
+    setCustomFilterIfChanged(snapshot.customFilter);
+    setStatusIfChanged(snapshot.status);
+    setSort(snapshot.sort);
+    setSortedBy(snapshot.sortedBy || undefined);
+    setCurrentPage(page);
+    setSelected([]);
+    setDateRangeEntries(snapshot.dateRanges);
+    setFilterColumnsValues((current) => ({
+      ...omit(current, filterColumnIds),
+      ...snapshot.filterColumnsValues,
+    }));
+    setAppliedViewsCount((current) => current + 1);
+  };
+
+  const { applyDefaultView } = useDefaultSavedView({
+    table: savedViewsTable,
+    currentSnapshot,
+    currentPage,
+    arePreferencesApplied,
+    onApply: handleApplySnapshot,
+  });
+
   const { handleUpdateTableFilters } = useDataTablePreferences({
     apiEndpoint,
     isInitialConfiguration,
@@ -419,6 +463,7 @@ export function DataTable<T extends object>(props: Props<T>) {
     withRecordScopedFilters,
     recordScopeId,
     enableSavingFilterPreference,
+    applyDefaultView,
   });
 
   const {
@@ -441,18 +486,6 @@ export function DataTable<T extends object>(props: Props<T>) {
   const normalizeNumericCommas = (value: string): string => {
     return value.replace(/(\d),(\d)/g, '$1.$2');
   };
-
-  useEffect(() => {
-    const queryParam = buildDateRangeQueryParameter(dateRangeEntries);
-
-    setDateRangeQueryParameter((prev) => {
-      if (prev !== queryParam) {
-        return queryParam;
-      }
-
-      return prev;
-    });
-  }, [dateRangeEntries]);
 
   useEffect(() => {
     const propsUrl = new URL(
@@ -610,7 +643,6 @@ export function DataTable<T extends object>(props: Props<T>) {
     return () => {
       setSelected([]);
       setDateRangeEntries([]);
-      setDateRangeQueryParameter('');
       setGlobalSelected((current) => ({
         ...current,
         [props.resource]: [],
@@ -806,43 +838,6 @@ export function DataTable<T extends object>(props: Props<T>) {
     },
     [dateRangeEntries]
   );
-
-  const filterColumnIds = (filterColumns ?? []).map(
-    (filterColumn) => filterColumn.column_id
-  );
-
-  const currentSnapshot: SavedViewSnapshot = {
-    filter,
-    customFilter: customFilter ?? [],
-    status,
-    sort,
-    sortedBy,
-    dateRanges: dateRangeEntries.filter(
-      (entry) => entry.startDate.length > 0 && entry.endDate.length > 0
-    ),
-    filterColumnsValues: pick(filterColumnsValues, filterColumnIds),
-    columns: props.columns.map(({ column }) =>
-      normalizeColumnName(column as string)
-    ),
-  };
-
-  const handleApplySnapshot = (snapshot: SavedViewSnapshot) => {
-    setFilter(snapshot.filter || '');
-    setCustomFilterIfChanged(snapshot.customFilter);
-    setStatusIfChanged(snapshot.status);
-    setSort(snapshot.sort);
-    setSortedBy(snapshot.sortedBy || undefined);
-    setCurrentPage(1);
-    setDateRangeEntries(snapshot.dateRanges);
-    setDateRangeQueryParameter(
-      buildDateRangeQueryParameter(snapshot.dateRanges)
-    );
-    setFilterColumnsValues((current) => ({
-      ...omit(current, filterColumnIds),
-      ...snapshot.filterColumnsValues,
-    }));
-    setAppliedViewsCount((current) => current + 1);
-  };
 
   const getFooterColumn = (columnKey: string | undefined) => {
     if (!columnKey) {

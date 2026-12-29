@@ -17,15 +17,20 @@ import { permission } from '$app/common/guards/guards/permission';
 import { route } from '$app/common/helpers/route';
 import { useHasPermission } from '$app/common/hooks/permissions/useHasPermission';
 import { useCompanyVerifactu } from '$app/common/hooks/useCompanyVerifactu';
-import { useShouldIncludeLocation } from '$app/common/hooks/useShouldIncludeLocation';
+import { useTableColumns } from '$app/common/hooks/useTableColumns';
 import { DataTable } from '$app/components/DataTable';
 import { DeleteInvoicesConfirmationModal } from '$app/pages/invoices/common/components/DeleteInvoicesConfirmationModal';
 import { useCustomBulkActions } from '$app/pages/invoices/common/hooks/useCustomBulkActions';
 import { useFooterColumns } from '$app/pages/invoices/common/hooks/useFooterColumns';
-import { useInvoiceColumns } from '$app/pages/invoices/common/hooks/useInvoiceColumns';
+import {
+  defaultColumns,
+  useAllInvoiceColumns,
+  useInvoiceColumns,
+} from '$app/pages/invoices/common/hooks/useInvoiceColumns';
 import { useInvoiceFilters } from '$app/pages/invoices/common/hooks/useInvoiceFilters';
 import { useActions } from '$app/pages/invoices/edit/components/Actions';
 import { confirmActionModalAtom } from '$app/pages/recurring-invoices/common/components/ConfirmActionModal';
+import { ClientColumnsPicker } from '../components/ClientColumnsPicker';
 
 export default function Invoices() {
   const invoicePaths = useInvoiceEditorPaths();
@@ -34,7 +39,8 @@ export default function Invoices() {
   const hasPermission = useHasPermission();
 
   const { actions } = useActions();
-  const columns = useInvoiceColumns();
+  const columns = useInvoiceColumns('clientInvoice');
+  const invoiceColumns = useAllInvoiceColumns();
   const filters = useInvoiceFilters();
   const { footerColumns } = useFooterColumns();
   const customBulkActions = useCustomBulkActions();
@@ -43,7 +49,9 @@ export default function Invoices() {
   const [selectedInvoiceIds, setSelectedInvoiceIds] = useState<string[]>([]);
 
   const verifactuEnabled = useCompanyVerifactu();
-  const shouldIncludeLocation = useShouldIncludeLocation('invoice');
+  const selectedColumns = useTableColumns('clientInvoice', defaultColumns);
+  const shouldIncludeTags = selectedColumns.includes('tags');
+  const shouldIncludeLocation = selectedColumns.includes('location');
 
   return (
     <>
@@ -51,6 +59,8 @@ export default function Invoices() {
         resource="invoice"
         endpoint={route(
           `/api/v1/invoices?include=client.group_settings,project${
+            shouldIncludeTags ? ',tags' : ''
+          }${
             shouldIncludeLocation ? ',location' : ''
           }&client_id=:id&sort=id|desc`,
           { id }
@@ -82,8 +92,16 @@ export default function Invoices() {
           Boolean(!verifactuEnabled) ||
           (verifactuEnabled && invoice.status_id === InvoiceStatus.Draft)
         }
+        rightSide={
+          <ClientColumnsPicker
+            table="clientInvoice"
+            columns={invoiceColumns}
+            defaultColumns={defaultColumns}
+          />
+        }
         withRecordScopedFilters
         recordScopeId={id}
+        savedViewsTable="clientInvoice"
       />
 
       <DeleteInvoicesConfirmationModal

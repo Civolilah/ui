@@ -14,29 +14,43 @@ import { permission } from '$app/common/guards/guards/permission';
 import { getEntityState } from '$app/common/helpers';
 import { route } from '$app/common/helpers/route';
 import { useHasPermission } from '$app/common/hooks/permissions/useHasPermission';
+import { useTableColumns } from '$app/common/hooks/useTableColumns';
 import { Payment } from '$app/common/interfaces/payment';
 import { DataTable } from '$app/components/DataTable';
 import { showDeletePaymentAction } from '$app/pages/payments/common/helpers/show-delete-payment-action';
 import { useActions } from '$app/pages/payments/common/hooks/useActions';
-import { usePaymentColumns } from '$app/pages/payments/common/hooks/usePaymentColumns';
+import {
+  defaultColumns,
+  useAllPaymentColumns,
+  usePaymentColumns,
+} from '$app/pages/payments/common/hooks/usePaymentColumns';
 import { usePaymentFilters } from '$app/pages/payments/common/hooks/usePaymentFilters';
+import { ClientColumnsPicker } from '../components/ClientColumnsPicker';
 
 export default function Payments() {
   const { id } = useParams();
 
   const hasPermission = useHasPermission();
 
-  const columns = usePaymentColumns();
+  const columns = usePaymentColumns('clientPayment');
+
+  const paymentColumns = useAllPaymentColumns();
+
+  const selectedColumns = useTableColumns('clientPayment', defaultColumns);
 
   const filters = usePaymentFilters();
 
   const actions = useActions();
 
+  const shouldIncludeTags = selectedColumns.includes('tags');
+
   return (
     <DataTable
       resource="payment"
       endpoint={route(
-        '/api/v1/payments?include=client,invoices&client_id=:id&sort=id|desc',
+        `/api/v1/payments?include=client,invoices${
+          shouldIncludeTags ? ',tags' : ''
+        }&client_id=:id&sort=id|desc`,
         { id }
       )}
       columns={columns}
@@ -58,8 +72,16 @@ export default function Payments() {
         )
       }
       withoutPageAsPreference
+      rightSide={
+        <ClientColumnsPicker
+          table="clientPayment"
+          columns={paymentColumns}
+          defaultColumns={defaultColumns}
+        />
+      }
       withRecordScopedFilters
       recordScopeId={id}
+      savedViewsTable="clientPayment"
     />
   );
 }

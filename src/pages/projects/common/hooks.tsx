@@ -39,7 +39,8 @@ import { useEntityCustomFields } from '$app/common/hooks/useEntityCustomFields';
 import { useInvoiceProject } from '$app/pages/projects/common/hooks/useInvoiceProject';
 import { toast } from '$app/common/helpers/toast/toast';
 import { useSetAtom } from 'jotai';
-import { useReactSettings } from '$app/common/hooks/useReactSettings';
+import { ReactTableColumns } from '$app/common/hooks/useReactSettings';
+import { useTableColumns } from '$app/common/hooks/useTableColumns';
 import { CustomBulkAction } from '$app/components/DataTable';
 import { useEntityPageIdentifier } from '$app/common/hooks/useEntityPageIdentifier';
 import { useDocumentsBulk } from '$app/common/queries/documents';
@@ -106,7 +107,7 @@ export function useAllProjectColumns() {
   return projectColumns.map((column) => normalizeColumnName(column));
 }
 
-export function useProjectColumns() {
+export function useProjectColumns(table: ReactTableColumns = 'project') {
   const colors = useColorScheme();
   const { t } = useTranslation();
   const { dateFormat } = useCurrentCompanyDateFormats();
@@ -117,7 +118,7 @@ export function useProjectColumns() {
 
   const formatMoney = useFormatMoney();
 
-  const reactSettings = useReactSettings();
+  const list = useTableColumns(table, defaultColumns);
 
   const projectColumns = useAllProjectColumns();
   type ProjectColumns = (typeof projectColumns)[number];
@@ -323,9 +324,6 @@ export function useProjectColumns() {
       format: (value, project) => <TagPills tags={project.tags} />,
     },
   ];
-
-  const list: string[] =
-    reactSettings?.react_table_columns?.project || defaultColumns;
 
   return columns
     .filter((column) => list.includes(normalizeColumnName(column.column)))

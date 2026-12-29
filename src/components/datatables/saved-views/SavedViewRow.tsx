@@ -8,12 +8,19 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
-import classNames from 'classnames';
 import { useTranslation } from 'react-i18next';
-import { MdCheck, MdDelete, MdEdit, MdRefresh } from 'react-icons/md';
+import {
+  MdCheck,
+  MdDelete,
+  MdEdit,
+  MdRefresh,
+  MdStar,
+  MdStarOutline,
+} from 'react-icons/md';
 import styled from 'styled-components';
 import { useColorScheme } from '$app/common/colors';
 import { SavedView } from '$app/common/interfaces/saved-view';
+import { Badge } from '$app/components/Badge';
 import { Dropdown } from '$app/components/dropdown/Dropdown';
 import { DropdownElement } from '$app/components/dropdown/DropdownElement';
 import { Icon } from '$app/components/icons/Icon';
@@ -35,6 +42,7 @@ interface Props {
   onUpdate: () => void;
   onUndo: () => void;
   onEdit: () => void;
+  onToggleDefault: () => void;
   onDelete: () => void;
 }
 
@@ -51,27 +59,21 @@ export function SavedViewRow(props: Props) {
     onUpdate,
     onUndo,
     onEdit,
+    onToggleDefault,
     onDelete,
   } = props;
 
-  const handleClick = () => {
-    if (!isSaving) {
-      onEdit();
-    }
-  };
-
   return (
     <Row
-      className={classNames(
-        'flex items-center gap-x-3 border-b px-3 py-2 first:rounded-t-md last:rounded-b-md last:border-b-0',
-        { 'cursor-pointer': !isSaving }
-      )}
+      className="flex cursor-pointer items-center gap-x-3 border-b px-3 py-2 first:rounded-t-md last:rounded-b-md last:border-b-0"
       style={{ borderColor: colors.$24 }}
       theme={{ hoverColor: colors.$20 }}
-      onClick={handleClick}
+      onClick={onApply}
     >
-      <div className="min-w-0 flex-1">
+      <div className="flex min-w-0 flex-1 items-center gap-x-2">
         <SavedViewLabel name={view.name} icon={view.icon} />
+
+        {view.is_default && <Badge variant="primary">{t('default')}</Badge>}
       </div>
 
       <RowActions
@@ -103,6 +105,13 @@ export function SavedViewRow(props: Props) {
             icon={<Icon element={MdRefresh} />}
           >
             {t('update_view')}
+          </DropdownElement>
+
+          <DropdownElement
+            onClick={onToggleDefault}
+            icon={<Icon element={view.is_default ? MdStarOutline : MdStar} />}
+          >
+            {view.is_default ? t('clear_default') : t('save_as_default')}
           </DropdownElement>
 
           <DropdownElement

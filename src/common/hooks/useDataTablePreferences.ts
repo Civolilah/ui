@@ -48,6 +48,7 @@ interface Params {
   withoutStoringPreferences?: boolean;
   withRecordScopedFilters?: boolean;
   recordScopeId?: string;
+  applyDefaultView?: () => void;
 }
 
 export function useDataTablePreferences(params: Params) {
@@ -77,6 +78,7 @@ export function useDataTablePreferences(params: Params) {
     withoutStoringPreferences,
     withRecordScopedFilters,
     recordScopeId,
+    applyDefaultView,
   } = params;
 
   const getPreference = useDataTablePreference({ tableKey });
@@ -249,6 +251,7 @@ export function useDataTablePreferences(params: Params) {
     if (!isHydrated || appliedRef.current) return;
 
     const markAsApplied = () => {
+      applyDefaultView?.();
       setArePreferencesApplied(true);
       appliedRef.current = true;
     };

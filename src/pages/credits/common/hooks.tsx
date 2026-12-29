@@ -71,7 +71,8 @@ import { usePrintPdf } from '$app/pages/invoices/common/hooks/usePrintPdf';
 import { EntityState } from '$app/common/enums/entity-state';
 import { isDeleteActionTriggeredAtom } from '$app/pages/invoices/common/components/ProductsTable';
 import { InvoiceSumInclusive } from '$app/common/helpers/invoices/invoice-sum-inclusive';
-import { useReactSettings } from '$app/common/hooks/useReactSettings';
+import { ReactTableColumns } from '$app/common/hooks/useReactSettings';
+import { useTableColumns } from '$app/common/hooks/useTableColumns';
 import { useHandleCompanySave } from '$app/pages/settings/common/hooks/useHandleCompanySave';
 import { useMarkPaid } from './hooks/useMarkPaid';
 import { useEntityPageIdentifier } from '$app/common/hooks/useEntityPageIdentifier';
@@ -811,7 +812,7 @@ export function useAllCreditColumns() {
   return creditColumns.map((column) => normalizeColumnName(column));
 }
 
-export function useCreditColumns() {
+export function useCreditColumns(table: ReactTableColumns = 'credit') {
   const colors = useColorScheme();
   const { t } = useTranslation();
   const { dateFormat } = useCurrentCompanyDateFormats();
@@ -823,7 +824,7 @@ export function useCreditColumns() {
   type CreditColumns = (typeof creditColumns)[number];
 
   const formatMoney = useFormatMoney();
-  const reactSettings = useReactSettings();
+  const list = useTableColumns(table, defaultColumns);
   const resolveCountry = useResolveCountry();
   const resolveUserName = useResolveUserName();
   const formatCustomFieldValue = useFormatCustomFieldValue();
@@ -1166,9 +1167,6 @@ export function useCreditColumns() {
       format: (value, credit) => credit.location?.name,
     },
   ];
-
-  const list: string[] =
-    reactSettings?.react_table_columns?.credit || defaultColumns;
 
   return columns
     .filter((column) => list.includes(normalizeColumnName(column.column)))

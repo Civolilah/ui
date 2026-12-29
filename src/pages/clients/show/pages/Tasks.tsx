@@ -16,12 +16,15 @@ import { Task } from '$app/common/interfaces/task';
 import { useClientQuery } from '$app/common/queries/clients';
 import { DataTable } from '$app/components/DataTable';
 import {
+  defaultColumns,
   useActions,
+  useAllTaskColumns,
   useCustomBulkActions,
   useTaskColumns,
   useTaskFilters,
 } from '$app/pages/tasks/common/hooks';
 import { useShowEditOption } from '$app/pages/tasks/common/hooks/useShowEditOption';
+import { ClientColumnsPicker } from '../components/ClientColumnsPicker';
 
 export default function Tasks() {
   const { id } = useParams();
@@ -30,7 +33,9 @@ export default function Tasks() {
 
   const { data: client } = useClientQuery({ id, enabled: true });
 
-  const columns = useTaskColumns();
+  const columns = useTaskColumns('clientTask');
+
+  const taskColumns = useAllTaskColumns();
 
   const filters = useTaskFilters();
 
@@ -44,7 +49,7 @@ export default function Tasks() {
     <DataTable
       resource="task"
       endpoint={route(
-        '/api/v1/tasks?include=status,client,user,assigned_user&client_id=:id&sort=id|desc',
+        '/api/v1/tasks?include=status,client,project,user,assigned_user,tags&client_id=:id&sort=id|desc',
         {
           id,
         }
@@ -66,8 +71,16 @@ export default function Tasks() {
       linkToCreateGuards={[permission('create_task')]}
       hideEditableOptions={!hasPermission('edit_task')}
       withoutPageAsPreference
+      rightSide={
+        <ClientColumnsPicker
+          table="clientTask"
+          columns={taskColumns}
+          defaultColumns={defaultColumns}
+        />
+      }
       withRecordScopedFilters
       recordScopeId={id}
+      savedViewsTable="clientTask"
     />
   );
 }
