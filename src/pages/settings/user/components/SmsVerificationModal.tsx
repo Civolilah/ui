@@ -8,7 +8,7 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
-import { Dispatch, ReactNode, SetStateAction, useState } from 'react';
+import { ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '$app/components/forms';
 import { Modal } from '$app/components/Modal';
@@ -16,7 +16,7 @@ import { VerificationInput } from '$app/components/VerificationInput';
 
 interface Props {
   visible: boolean;
-  setVisible: Dispatch<SetStateAction<boolean>>;
+  onClose: () => void;
   resendSmsCode: () => void;
   verifyPhoneNumber: (code: string) => void;
   children?: ReactNode;
@@ -25,7 +25,7 @@ interface Props {
 export function SmsVerificationModal(props: Props) {
   const [t] = useTranslation();
 
-  const { resendSmsCode, verifyPhoneNumber, setVisible } = props;
+  const { resendSmsCode, verifyPhoneNumber, onClose } = props;
 
   const [code, setCode] = useState<string>('');
 
@@ -34,7 +34,7 @@ export function SmsVerificationModal(props: Props) {
       title={t('sms_code')}
       visible={props.visible}
       onClose={() => {
-        setVisible(false);
+        onClose();
         setCode('');
       }}
     >

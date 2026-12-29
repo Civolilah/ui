@@ -8,7 +8,7 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
-import { AxiosError, AxiosResponse } from 'axios';
+import { AxiosError } from 'axios';
 import { useFormik } from 'formik';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -63,30 +63,36 @@ export function RecoverPassword() {
       setErrors(undefined);
       setMessage(undefined);
 
-      const turnstileToken = await getToken();
+      try {
+        const turnstileToken = await getToken();
 
-      const payload = { ...values, 'cf-turnstile': turnstileToken };
+        const payload = { ...values, 'cf-turnstile': turnstileToken };
 
-      request('POST', endpoint('/api/v1/reset_password'), payload, {
-        skipIntercept: true,
-      })
-        .then((response: AxiosResponse) => {
-          setMessage(response.data);
+        const response = await request(
+          'POST',
+          endpoint('/api/v1/reset_password'),
+          payload,
+          { skipIntercept: true }
+        );
+
+        setMessage(response.data);
+        setIsDisabled(true);
+        setTimeout(() => setIsDisabled(false), 30000);
+      } catch (error) {
+        const axiosError = error as AxiosError<ForgotPasswordValidation>;
+
+        if (axiosError.response?.status === 422) {
+          setErrors(axiosError.response.data);
+        } else if (axiosError.response?.status === 429) {
+          setMessage({ message: 'Too many requests.', status: false });
           setIsDisabled(true);
           setTimeout(() => setIsDisabled(false), 30000);
-        })
-        .catch((error: AxiosError<ForgotPasswordValidation>) => {
-          if (error.response?.status === 422) {
-            setErrors(error.response?.data as ForgotPasswordValidation);
-          } else if (error.response?.status === 429) {
-            setMessage({ message: 'Too many requests.', status: false });
-            setIsDisabled(true);
-            setTimeout(() => setIsDisabled(false), 30000);
-          } else {
-            setMessage(error.response?.data as Response);
-          }
-        })
-        .finally(() => setIsFormBusy(false));
+        } else {
+          setMessage(axiosError.response?.data as Response);
+        }
+      } finally {
+        setIsFormBusy(false);
+      }
     },
   });
 

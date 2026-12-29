@@ -9,7 +9,7 @@
  */
 
 import classNames from 'classnames';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ErrorMessage } from '$app/components/ErrorMessage';
 import { TurnstileWidget } from './TurnstileWidget';
 
@@ -24,10 +24,11 @@ export function TurnstileChallenge(props: Props) {
 
   const [isInteractive, setIsInteractive] = useState<boolean>(false);
 
-  const handleToken = (token?: string) => {
-    setIsInteractive(false);
-    onToken(token);
-  };
+  useEffect(() => {
+    if (!visible) {
+      setIsInteractive(false);
+    }
+  }, [visible]);
 
   if (!visible) {
     return <ErrorMessage className="mt-4">{errorMessage}</ErrorMessage>;
@@ -41,8 +42,8 @@ export function TurnstileChallenge(props: Props) {
       })}
     >
       <TurnstileWidget
-        onVerified={handleToken}
-        onError={() => handleToken()}
+        onVerified={onToken}
+        onError={() => onToken()}
         onInteractive={() => setIsInteractive(true)}
       />
     </div>

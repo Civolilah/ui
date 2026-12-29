@@ -9,12 +9,23 @@
  */
 
 import { useRef, useState } from 'react';
+import { useUnmount } from 'react-use';
 import { isHosted } from '../helpers';
 
-type ResolveToken = (token?: string) => void;
+interface PendingToken {
+  resolve: (token?: string) => void;
+  reject: (error: Error) => void;
+}
+
+export class TurnstileClosedError extends Error {
+  constructor() {
+    super('Turnstile was closed before it returned a token');
+    this.name = 'TurnstileClosedError';
+  }
+}
 
 export function useTurnstile() {
-  const resolveTokenRef = useRef<ResolveToken>();
+  const pendingTokenRef = useRef<PendingToken>();
 
   const [isTurnstileVisible, setIsTurnstileVisible] = useState<boolean>(false);
 
@@ -26,21 +37,27 @@ export function useTurnstile() {
       return undefined;
     }
 
+    closeTurnstile();
     setIsTurnstileVisible(true);
 
-    return new Promise<string | undefined>((resolve) => {
-      resolveTokenRef.current = resolve;
+    return new Promise<string | undefined>((resolve, reject) => {
+      pendingTokenRef.current = { resolve, reject };
     });
   };
 
   const handleTurnstileToken = (token?: string) => {
     setIsTurnstileVisible(false);
-    resolveTokenRef.current?.(token);
+    pendingTokenRef.current?.resolve(token);
+    pendingTokenRef.current = undefined;
   };
 
   const closeTurnstile = () => {
     setIsTurnstileVisible(false);
+    pendingTokenRef.current?.reject(new TurnstileClosedError());
+    pendingTokenRef.current = undefined;
   };
+
+  useUnmount(closeTurnstile);
 
   return {
     getToken,

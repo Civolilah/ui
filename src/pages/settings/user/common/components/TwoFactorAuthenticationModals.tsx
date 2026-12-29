@@ -40,7 +40,8 @@ export function TwoFactorAuthenticationModals(props: Props) {
   const user = useCurrentUser();
   const dispatch = useDispatch();
 
-  const { getToken, isTurnstileVisible, handleTurnstileToken } = useTurnstile();
+  const { getToken, isTurnstileVisible, handleTurnstileToken, closeTurnstile } =
+    useTurnstile();
 
   const {
     checkVerification,
@@ -118,23 +119,30 @@ export function TwoFactorAuthenticationModals(props: Props) {
   const resetSmsCode = async () => {
     setErrors(undefined);
 
-    const turnstileToken = await getToken();
+    try {
+      const turnstileToken = await getToken();
 
-    toast.processing();
+      toast.processing();
 
-    request('POST', endpoint('/api/v1/sms_reset'), {
-      email: user!.email,
-      'cf-turnstile': turnstileToken,
-    })
-      .then(() => {
-        toast.success('code_was_sent');
-      })
-      .catch((error: AxiosError<ValidationBag>) => {
-        if (error.response?.status === 422) {
-          setErrors(error.response.data);
-          toast.dismiss();
-        }
+      await request('POST', endpoint('/api/v1/sms_reset'), {
+        email: user!.email,
+        'cf-turnstile': turnstileToken,
       });
+
+      toast.success('code_was_sent');
+    } catch (error) {
+      const axiosError = error as AxiosError<ValidationBag>;
+
+      if (axiosError.response?.status === 422) {
+        setErrors(axiosError.response.data);
+        toast.dismiss();
+      }
+    }
+  };
+
+  const handleCloseSmsModal = () => {
+    closeTurnstile();
+    setIsSmsModalOpen(false);
   };
 
   const verifyPhoneNumber = (code: string) => {
@@ -149,7 +157,7 @@ export function TwoFactorAuthenticationModals(props: Props) {
       dispatch(updateUser(merge({}, user, { verified_phone_number: true })));
       dispatch(resetChanges());
 
-      setIsSmsModalOpen(false);
+      handleCloseSmsModal();
 
       if (!checkOnlyPhoneNumberVerification) {
         requestQrCode();
@@ -194,7 +202,7 @@ export function TwoFactorAuthenticationModals(props: Props) {
     <>
       <SmsVerificationModal
         visible={isSmsModalOpen}
-        setVisible={setIsSmsModalOpen}
+        onClose={handleCloseSmsModal}
         resendSmsCode={resetSmsCode}
         verifyPhoneNumber={verifyPhoneNumber}
       >

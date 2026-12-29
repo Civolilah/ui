@@ -22,7 +22,10 @@ import { toast } from '$app/common/helpers/toast/toast';
 import { version } from '$app/common/helpers/version';
 import { useAccentColor } from '$app/common/hooks/useAccentColor';
 import { useTitle } from '$app/common/hooks/useTitle';
-import { useTurnstile } from '$app/common/hooks/useTurnstile';
+import {
+  TurnstileClosedError,
+  useTurnstile,
+} from '$app/common/hooks/useTurnstile';
 import { useWebAuthnSupport } from '$app/common/hooks/useWebAuthnSupport';
 import { GenericValidationBag } from '$app/common/interfaces/validation-bag';
 import { ErrorMessage } from '$app/components/ErrorMessage';
@@ -130,35 +133,53 @@ export function Login() {
     setIsFormBusy(true);
 
     const secret = formData.get('secret') as string;
-    const turnstileToken = await getToken();
 
-    const payload = {
-      ...Object.fromEntries(formData),
-      'cf-turnstile': turnstileToken,
-    };
+    try {
+      const turnstileToken = await getToken();
 
-    request('POST', endpoint('/api/v1/login'), payload, {
-      ...(secret && {
-        headers: { 'X-API-SECRET': secret },
-      }),
-    })
-      .then((response) => login(response))
-      .catch((error: AxiosError<GenericValidationBag<LoginValidation>>) => {
-        if (error.response?.status === 422) {
-          setErrors(error.response.data.errors);
+      const payload = {
+        ...Object.fromEntries(formData),
+        'cf-turnstile': turnstileToken,
+      };
 
-          if (error.response.data.message) {
-            setMessage(error.response.data.message);
-          }
-        } else if (error.response?.status === 503) {
-          toast.error('app_maintenance');
-        } else {
-          setMessage(
-            error.response?.data.message ?? (t('error_refresh_page') as string)
-          );
+      const response = await request(
+        'POST',
+        endpoint('/api/v1/login'),
+        payload,
+        {
+          ...(secret && {
+            headers: { 'X-API-SECRET': secret },
+          }),
         }
-      })
-      .finally(() => setIsFormBusy(false));
+      );
+
+      login(response);
+    } catch (error) {
+      if (error instanceof TurnstileClosedError) {
+        return;
+      }
+
+      const axiosError = error as AxiosError<
+        GenericValidationBag<LoginValidation>
+      >;
+
+      if (axiosError.response?.status === 422) {
+        setErrors(axiosError.response.data.errors);
+
+        if (axiosError.response.data.message) {
+          setMessage(axiosError.response.data.message);
+        }
+      } else if (axiosError.response?.status === 503) {
+        toast.error('app_maintenance');
+      } else {
+        setMessage(
+          axiosError.response?.data.message ??
+            (t('error_refresh_page') as string)
+        );
+      }
+    } finally {
+      setIsFormBusy(false);
+    }
   };
 
   const handlePasskeyLogin = async () => {
@@ -204,6 +225,10 @@ export function Login() {
 
       login(response);
     } catch (error) {
+      if (error instanceof TurnstileClosedError) {
+        return;
+      }
+
       const axiosError = error as AxiosError<
         GenericValidationBag<LoginValidation>
       >;
@@ -234,7 +259,6 @@ export function Login() {
 
   const handleBackToEmail = () => {
     closeTurnstile();
-    setIsFormBusy(false);
     setMessage(undefined);
     setErrors(undefined);
     setPassword('');

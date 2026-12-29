@@ -49,32 +49,34 @@ export function Disable2faModal(props: Props) {
     setErrors(undefined);
     setIsSendCodeBusy(true);
 
-    const turnstileToken = await getToken();
+    try {
+      const turnstileToken = await getToken();
 
-    toast.processing();
+      toast.processing();
 
-    request('POST', endpoint('/api/v1/sms_reset'), {
-      email,
-      'cf-turnstile': turnstileToken,
-    })
-      .then((response) => {
-        toast.success(response.data.message);
+      const response = await request('POST', endpoint('/api/v1/sms_reset'), {
+        email,
+        'cf-turnstile': turnstileToken,
+      });
 
-        setVisible(false);
-        setIsCodeVerificationModalOpen(true);
-      })
-      .catch((error: AxiosError<ValidationBag>) => {
-        if (error.response?.status === 422) {
-          setErrors(error.response.data);
-          toast.dismiss();
-        }
-      })
-      .finally(() => setIsSendCodeBusy(false));
+      toast.success(response.data.message);
+
+      setVisible(false);
+      setIsCodeVerificationModalOpen(true);
+    } catch (error) {
+      const axiosError = error as AxiosError<ValidationBag>;
+
+      if (axiosError.response?.status === 422) {
+        setErrors(axiosError.response.data);
+        toast.dismiss();
+      }
+    } finally {
+      setIsSendCodeBusy(false);
+    }
   };
 
   const handleCancelSendCode = () => {
     closeTurnstile();
-    setIsSendCodeBusy(false);
     setErrors(undefined);
   };
 
