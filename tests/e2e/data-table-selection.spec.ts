@@ -1,14 +1,15 @@
 import type { Page } from '@playwright/test';
 import { type ApiFixture, expect, test, uniqueName } from './fixtures';
+import { resetUserReactSettings } from './api-helpers';
 import { login } from './helpers';
 
-async function openProducts(page: Page, api: ApiFixture, groups = false) {
+async function openProducts(
+  page: Page,
+  api: ApiFixture,
+  suffixes = ['first', 'second']
+) {
   const prefix = uniqueName('table');
-  const keys = groups
-    ? ['a1', 'a2', 'a3', 'b1', 'b2', 'b3'].map(
-        (suffix) => prefix + '-' + suffix
-      )
-    : [prefix + '-first', prefix + '-second'];
+  const keys = suffixes.map((suffix) => prefix + '-' + suffix);
   const ids: string[] = [];
   for (const key of keys) {
     const product = await api.createEntity('products', {
@@ -39,9 +40,9 @@ async function openProducts(page: Page, api: ApiFixture, groups = false) {
   });
   await filter.fill(prefix);
   await filtered;
-  await expect(checks).toHaveCount(keys.length);
-  for (const key of keys) {
-    await expect(rows.filter({ hasText: key })).toHaveCount(1);
+  await expect(checks).toHaveCount(Math.min(keys.length, 10));
+  for (const key of keys.slice(-10)) {
+    await expect(rows.getByText(key, { exact: true })).toHaveCount(1);
   }
   return { table, prefix, keys, ids, filter, rows, header, bulk, checks };
 }
@@ -89,7 +90,7 @@ test('selecting three products does not select an equally sized result set', asy
   const { prefix, filter, header, checks, rows, bulk } = await openProducts(
     page,
     api,
-    true
+    ['a1', 'a2', 'a3', 'b1', 'b2', 'b3']
   );
   await filter.fill(prefix + '-a');
   await expect(checks).toHaveCount(3);
@@ -237,15 +238,16 @@ test('row actions follow the correct product when switching menus', async ({
   await expect(checks.last()).not.toBeChecked();
 });
 
-test('sorting keeps the checkbox on the selected product', async ({
+test('sorting clears selected products in both directions', async ({
   page,
   api,
 }) => {
-  const { table, rows, keys, header } = await openProducts(page, api);
+  const { table, rows, keys, header, bulk } = await openProducts(page, api);
   const selected = rows.filter({ hasText: keys[0] }).getByRole('checkbox');
-  await selected.click();
   const column = table.locator('thead').getByText('Product', { exact: true });
   for (const direction of ['asc', 'desc']) {
+    await selected.click();
+    await expect(bulk).toBeEnabled();
     const sorted = page.waitForResponse((response) => {
       const url = new URL(response.url());
       return (
@@ -257,7 +259,8 @@ test('sorting keeps the checkbox on the selected product', async ({
     await column.click();
     await sorted;
     await expect(rows.first()).toContainText(keys[direction === 'asc' ? 0 : 1]);
-    await expect(selected).toBeChecked();
+    await expect(selected).not.toBeChecked();
+    await expect(bulk).toBeHidden();
     await expect(
       rows.filter({ hasText: keys[1] }).getByRole('checkbox')
     ).not.toBeChecked();
@@ -298,4 +301,80 @@ test('changing lifecycle to Archived clears active product selections', async ({
     table.getByText('No records found', { exact: true })
   ).toBeVisible();
   await expect(bulk).toBeHidden();
+});
+
+test('changing pages clears selection, including returning to a cached page', async ({
+  page,
+  api,
+}) => {
+  await resetUserReactSettings(api.context);
+  const { table, rows, checks, header, bulk } = await openProducts(
+    page,
+    api,
+    Array.from({ length: 11 }, (_, i) => String(i))
+  );
+  for (const [button, count] of [
+    ['paginationNextPage', 1],
+    ['paginationPreviousPage', 10],
+  ] as const) {
+    await checks.first().click();
+    await expect(bulk).toBeEnabled();
+    await table.locator(`[data-cy="${button}"]`).click();
+    await expect(checks).toHaveCount(count);
+    await expect(rows.locator('input:checked')).toHaveCount(0);
+    await expect(header).not.toBeChecked();
+    await expect(bulk).toBeHidden();
+  }
+});
+
+test('changing rows per page clears selection even when all rows still fit', async ({
+  page,
+  api,
+}) => {
+  await resetUserReactSettings(api.context);
+  const { table, checks, header, bulk } = await openProducts(page, api);
+  await header.click();
+  await expect(bulk).toBeEnabled();
+  const size = table.getByText(/^rows:$/i).locator('..');
+  await size.getByText('10', { exact: true }).click();
+  await page.getByRole('option', { name: '50', exact: true }).click();
+  await expect(size.getByText('50', { exact: true })).toBeVisible();
+  await expect(checks).toHaveCount(2);
+  await expect(checks.first()).not.toBeChecked();
+  await expect(header).not.toBeChecked();
+  await expect(bulk).toBeHidden();
+  await resetUserReactSettings(api.context);
+});
+
+test('bulk actions disappear while a filtered page is loading', async ({
+  page,
+  api,
+}) => {
+  const { filter, keys, checks, bulk } = await openProducts(page, api);
+  await checks.first().click();
+  await expect(bulk).toBeEnabled();
+  const pending = page.waitForRequest((request) => {
+    const url = new URL(request.url());
+    return (
+      url.pathname === '/api/v1/products' &&
+      url.searchParams.get('filter') === keys[0]
+    );
+  });
+  let resume!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    resume = resolve;
+  });
+  await page.route('**/api/v1/products?**', async (route) => {
+    await gate;
+    await route.continue();
+  });
+  try {
+    await filter.fill(keys[0]);
+    await pending;
+    await expect(bulk).toBeHidden();
+  } finally {
+    resume();
+  }
+  await expect(checks).toHaveCount(1);
+  await expect(checks).not.toBeChecked();
 });

@@ -20,6 +20,7 @@ import React, {
   SetStateAction,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -338,7 +339,7 @@ export function DataTable<T extends DataTableResource>(props: Props<T>) {
   const [filterColumnsValues, setFilterColumnsValues] = useAtom(
     filterColumnsValuesAtom
   );
-  const [selectedResources, setSelectedResources] = useState<T[]>([]);
+  const { withoutAllBulkActions } = props;
 
   const setStatusIfChanged = useCallback<Dispatch<SetStateAction<string[]>>>(
     (value) => {
@@ -587,28 +588,41 @@ export function DataTable<T extends DataTableResource>(props: Props<T>) {
 
   const currentData = useMemo(() => data?.data.data ?? [], [data]);
 
-  useEffect(() => {
-    if (!selected?.length) {
-      setSelectedResources([]);
-      return;
+  // Clear bulk selection before a new page (including cached results) paints.
+  // Payment allocation tables retain their checked invoices and credits.
+  useLayoutEffect(() => {
+    if (!withoutAllBulkActions) {
+      setSelected((ids) => (ids.length ? [] : ids));
     }
+  }, [
+    withoutAllBulkActions,
+    props.endpoint,
+    queryIdentificator,
+    perPage,
+    currentPage,
+    filter,
+    sort,
+    status,
+    customFilter,
+    dateRangeQueryParameter,
+    filterColumnsValues,
+  ]);
 
-    setSelectedResources((prevSelected) => {
-      const fromCurrent = currentData.filter((resource: T) =>
-        selected?.includes(resource?.['id' as keyof T] as string)
-      );
+  const selectedIds = useMemo(() => new Set(selected), [selected]);
+  const selectedResources = useMemo(
+    () => currentData.filter(({ id }) => selectedIds.has(id)),
+    [currentData, selectedIds]
+  );
+  const allVisibleSelected =
+    currentData.length > 0 && selectedResources.length === currentData.length;
 
-      const fromPrevious = prevSelected.filter((resource: T) => {
-        const id = resource?.['id' as keyof T] as string;
-        return (
-          selected.includes(id) &&
-          !currentData.some((r: T) => r?.['id' as keyof T] === id)
-        );
-      });
-
-      return [...fromPrevious, ...fromCurrent];
-    });
-  }, [currentData, selected]);
+  // A background refresh may remove rows without changing any filters.
+  useLayoutEffect(() => {
+    if (!withoutAllBulkActions && selectedResources.length < selected.length) {
+      const visible = new Set(selectedResources.map(({ id }) => id));
+      setSelected((ids) => ids.filter((id) => visible.has(id)));
+    }
+  }, [withoutAllBulkActions, selectedResources, selected.length]);
 
   const showRestoreBulkAction = () => {
     return selectedResources.every(
@@ -766,17 +780,12 @@ export function DataTable<T extends DataTableResource>(props: Props<T>) {
   }, []);
 
   const handleAllCheckboxClick = useCallback(() => {
-    if (currentData.length === 0 || isRefreshing) {
-      setSelected([]);
-    } else if (
-      selected.length === currentData.length &&
-      currentData.length > 0
-    ) {
+    if (isRefreshing || allVisibleSelected) {
       setSelected([]);
     } else {
       setSelected(currentData.map((resource) => resource.id));
     }
-  }, [selected, currentData, isRefreshing]);
+  }, [allVisibleSelected, currentData, isRefreshing]);
 
   useEffect(() => {
     setInvalidationQueryAtom(apiEndpoint.pathname);
@@ -796,19 +805,6 @@ export function DataTable<T extends DataTableResource>(props: Props<T>) {
       setCurrentPage(1);
     }
   }, [data, isFetching]);
-
-  useEffect(() => {
-    if (
-      Number(perPage) < selected.length ||
-      Number(perPage) === selected.length
-    ) {
-      setSelected(
-        currentData
-          .map((resource) => resource.id)
-          .filter((resourceId) => selected.includes(resourceId))
-      );
-    }
-  }, [currentData, perPage]);
 
   useEffect(() => {
     const handleBulkCompleted = () => setSelected([]);
@@ -838,9 +834,20 @@ export function DataTable<T extends DataTableResource>(props: Props<T>) {
     }
   }, [preSelected, isInitialConfiguration]);
 
+  const previousSelection = useRef<T[]>([]);
   useEffect(() => {
-    onSelectedResourcesChange?.(selectedResources);
-  }, [selectedResources]);
+    if (!onSelectedResourcesChange) return;
+
+    const retained = withoutAllBulkActions
+      ? previousSelection.current.filter(
+          ({ id }) =>
+            selectedIds.has(id) && !currentData.some((row) => row.id === id)
+        )
+      : [];
+
+    previousSelection.current = [...retained, ...selectedResources];
+    onSelectedResourcesChange(previousSelection.current);
+  }, [currentData, selectedIds, selectedResources, withoutAllBulkActions]);
 
   const rowColumns = useMemo(() => {
     return props.columns
@@ -913,10 +920,11 @@ export function DataTable<T extends DataTableResource>(props: Props<T>) {
           {Boolean(
             !hideEditableOptions &&
               selectedResources.length &&
-              !props.withoutAllBulkActions
+              !withoutAllBulkActions
           ) && (
             <Dropdown
-              label={t('actions')} variant="secondary"
+              label={t('actions')}
+              variant="secondary"
               disabled={!selected.length}
               cypressRef="bulkActionsDropdown"
               triggerCypressRef="bulkActionsTrigger"
@@ -1021,12 +1029,7 @@ export function DataTable<T extends DataTableResource>(props: Props<T>) {
                 disableUppercase={styleOptions?.disableThUppercase}
                 onClick={handleAllCheckboxClick}
               >
-                <Checkbox
-                  checked={
-                    currentData.length > 0 &&
-                    selected.length === currentData.length
-                  }
-                />
+                <Checkbox checked={allVisibleSelected} />
               </Th>
             )}
 
@@ -1151,7 +1154,7 @@ export function DataTable<T extends DataTableResource>(props: Props<T>) {
                     !hideEditableOptions
                   }
                   withCheckbox={!props.withoutActions && !hideEditableOptions}
-                  isSelected={selected.includes(resource.id)}
+                  isSelected={selectedIds.has(resource.id)}
                   onSelect={handleCheckboxClick}
                   onClick={handleRowClick}
                 />
