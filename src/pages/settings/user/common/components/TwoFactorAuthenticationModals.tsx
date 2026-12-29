@@ -18,11 +18,13 @@ import { endpoint, isHosted } from '$app/common/helpers';
 import { request } from '$app/common/helpers/request';
 import { toast } from '$app/common/helpers/toast/toast';
 import { useCurrentUser } from '$app/common/hooks/useCurrentUser';
+import { useTurnstile } from '$app/common/hooks/useTurnstile';
 import { ValidationBag } from '$app/common/interfaces/validation-bag';
 import { resetChanges, updateUser } from '$app/common/stores/slices/user';
 import { Button, InputField, Link } from '$app/components/forms';
 import { Modal } from '$app/components/Modal';
 import { QRCode } from '$app/components/QRCode';
+import { TurnstileChallenge } from '$app/pages/authentication/components/TurnstileChallenge';
 import { SmsVerificationModal } from '../../components/SmsVerificationModal';
 
 interface Props {
@@ -37,6 +39,9 @@ export function TwoFactorAuthenticationModals(props: Props) {
 
   const user = useCurrentUser();
   const dispatch = useDispatch();
+
+  const { getToken, isTurnstileVisible, handleTurnstileToken, closeTurnstile } =
+    useTurnstile();
 
   const {
     checkVerification,
@@ -111,14 +116,33 @@ export function TwoFactorAuthenticationModals(props: Props) {
     );
   };
 
-  const resetSmsCode = () => {
-    toast.processing();
+  const resetSmsCode = async () => {
+    setErrors(undefined);
 
-    request('POST', endpoint('/api/v1/sms_reset'), {
-      email: user!.email,
-    }).then(() => {
+    try {
+      const turnstileToken = await getToken();
+
+      toast.processing();
+
+      await request('POST', endpoint('/api/v1/sms_reset'), {
+        email: user!.email,
+        'cf-turnstile': turnstileToken,
+      });
+
       toast.success('code_was_sent');
-    });
+    } catch (error) {
+      const axiosError = error as AxiosError<ValidationBag>;
+
+      if (axiosError.response?.status === 422) {
+        setErrors(axiosError.response.data);
+        toast.dismiss();
+      }
+    }
+  };
+
+  const handleCloseSmsModal = () => {
+    closeTurnstile();
+    setIsSmsModalOpen(false);
   };
 
   const verifyPhoneNumber = (code: string) => {
@@ -133,7 +157,7 @@ export function TwoFactorAuthenticationModals(props: Props) {
       dispatch(updateUser(merge({}, user, { verified_phone_number: true })));
       dispatch(resetChanges());
 
-      setIsSmsModalOpen(false);
+      handleCloseSmsModal();
 
       if (!checkOnlyPhoneNumberVerification) {
         requestQrCode();
@@ -178,10 +202,16 @@ export function TwoFactorAuthenticationModals(props: Props) {
     <>
       <SmsVerificationModal
         visible={isSmsModalOpen}
-        setVisible={setIsSmsModalOpen}
+        onClose={handleCloseSmsModal}
         resendSmsCode={resetSmsCode}
         verifyPhoneNumber={verifyPhoneNumber}
-      />
+      >
+        <TurnstileChallenge
+          visible={isTurnstileVisible}
+          onToken={handleTurnstileToken}
+          errorMessage={errors?.errors['cf-turnstile']}
+        />
+      </SmsVerificationModal>
 
       <Modal
         title={t('enable_two_factor')}
