@@ -9,8 +9,8 @@
  */
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import classNames from 'classnames';
-import { atom, useAtom, useAtomValue, useSetAtom } from 'jotai';
+import { AxiosResponse } from 'axios';
+import { atom, useAtom, useSetAtom } from 'jotai';
 import { cloneDeep, get, isEqual, omit, pick } from 'lodash';
 import React, {
   CSSProperties,
@@ -20,13 +20,14 @@ import React, {
   SetStateAction,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { MdArchive, MdDelete, MdEdit, MdRestore } from 'react-icons/md';
-import { useDebounce } from 'react-use';
+import { MdArchive, MdDelete, MdRestore } from 'react-icons/md';
+import { useLatest } from 'react-use';
 import { emitter } from '$app';
 import {
   fullTableLatestDataAtom,
@@ -46,7 +47,6 @@ import {
   normalizeColumnName,
 } from '$app/common/helpers/data-table';
 import { request } from '$app/common/helpers/request';
-import { route } from '$app/common/helpers/route';
 import { toast } from '$app/common/helpers/toast/toast';
 import { useDataTableOptions } from '$app/common/hooks/useDataTableOptions';
 import { useDataTablePreferences } from '$app/common/hooks/useDataTablePreferences';
@@ -59,9 +59,15 @@ import {
 import { refetchByUrl } from '$app/common/hooks/useRefetch';
 import CommonProps from '$app/common/interfaces/common-props.interface';
 import { GenericSingleResourceResponse } from '$app/common/interfaces/generic-api-response';
+import { GenericManyResponse } from '$app/common/interfaces/generic-many-response';
 import { SavedViewSnapshot } from '$app/common/interfaces/saved-view';
 import { Divider } from './cards/Divider';
 import { Actions, SelectOption } from './datatables/Actions';
+import { DataTableRow } from './datatables/DataTableRow';
+import {
+  DataTableRowActionsContext,
+  DataTableRowActionsContextValue,
+} from './datatables/DataTableRowActions';
 import { DateRangePicker } from './datatables/DateRangePicker';
 import { SavedViews } from './datatables/saved-views/SavedViews';
 import { Dropdown } from './dropdown/Dropdown';
@@ -70,10 +76,10 @@ import { FilterColumn } from './FilterColumn';
 import { Button, Checkbox } from './forms';
 import { Icon } from './icons/Icon';
 import { Resource } from './PreviousNextNavigation';
+import { Action } from './ResourceActions';
 import { Spinner } from './Spinner';
 import {
   ColumnSortPayload,
-  MemoizedTr,
   Pagination,
   Table,
   Tbody,
@@ -97,11 +103,17 @@ export interface DateRangeEntry {
   current: boolean;
 }
 
+export interface DataTableResource {
+  id: string;
+  archived_at?: number | string | null;
+  is_deleted?: boolean | number;
+}
+
 export type DataTableColumns<T = any> = {
   column?: string;
   id: string;
   label: string;
-  format?: (field: string | number, resource: T) => unknown;
+  format?: (field: string | number, resource: T) => ReactNode;
   sortKey?: string;
 }[];
 
@@ -165,7 +177,7 @@ interface Props<T> extends CommonProps {
   linkToEdit?: string;
   withResourcefulActions?: ReactNode[] | boolean;
   bulkRoute?: string;
-  customActions?: any;
+  customActions?: Action<T>[];
   bottomActionsKeys?: string[];
   customBulkActions?: CustomBulkAction<T>[];
   customFilters?: SelectOption[];
@@ -240,40 +252,9 @@ export type ResourceAction<T> = (resource: T) => ReactElement;
 export type PerPage = '10' | '50' | '100';
 
 export const dateRangeAtom = atom<DateRangeEntry[]>([]);
-export const dataTableSelectedAtom = atom<Record<string, string[]>>({});
 export const filterColumnsValuesAtom = atom<Record<string, string[]>>({});
 
-function DataTableCheckbox({
-  resourceId,
-  resource,
-  dataLength,
-}: {
-  resourceId?: string;
-  resource: string;
-  dataLength?: number;
-}) {
-  const selected = useAtomValue(dataTableSelectedAtom);
-
-  if (resourceId) {
-    return (
-      <Checkbox
-        checked={selected?.[resource]?.includes(resourceId)}
-        className="child-checkbox"
-        value={resourceId}
-        id={resourceId}
-        cypressRef="dataTableCheckbox"
-      />
-    );
-  }
-
-  return (
-    <Checkbox
-      checked={selected?.[resource]?.length === dataLength && dataLength > 0}
-    />
-  );
-}
-
-export function DataTable<T extends object>(props: Props<T>) {
+export function DataTable<T extends DataTableResource>(props: Props<T>) {
   const [t] = useTranslation();
 
   const queryClient = useQueryClient();
@@ -281,12 +262,6 @@ export function DataTable<T extends object>(props: Props<T>) {
   const colors = useColorScheme();
   const options = useDataTableOptions();
   const reactSettings = useReactSettings();
-
-  // Memoize style object to prevent MemoizedTr prop changes
-  const tableBorderStyle = useMemo(
-    () => ({ borderColor: colors.$20 }),
-    [colors.$20]
-  );
 
   const [apiEndpoint, setApiEndpoint] = useState(
     new URL(
@@ -364,19 +339,16 @@ export function DataTable<T extends object>(props: Props<T>) {
   const dateRangeQueryParameter =
     buildDateRangeQueryParameter(dateRangeEntries);
   const [selected, setSelected] = useState<string[]>([]);
-  const setGlobalSelected = useSetAtom(dataTableSelectedAtom);
 
   const [isInitialConfiguration, setIsInitialConfiguration] =
     useState<boolean>(true);
   const [arePreferencesApplied, setArePreferencesApplied] =
     useState<boolean>(false);
-  const [currentData, setCurrentData] = useState<T[]>([]);
-  const [areRowsRendered, setAreRowsRendered] = useState<boolean>(false);
   const [filterColumnsValues, setFilterColumnsValues] = useAtom(
     filterColumnsValuesAtom
   );
-  const [selectedResources, setSelectedResources] = useState<T[]>([]);
   const [appliedViewsCount, setAppliedViewsCount] = useState<number>(0);
+  const { withoutAllBulkActions } = props;
 
   const setStatusIfChanged = useCallback<Dispatch<SetStateAction<string[]>>>(
     (value) => {
@@ -619,38 +591,18 @@ export function DataTable<T extends object>(props: Props<T>) {
   ]);
 
   useEffect(() => {
-    setGlobalSelected((current) => ({
-      ...current,
-      [props.resource]: selected,
-    }));
-
-    currentData.forEach((resource: any) => {
-      const row = document.querySelector(
-        `tr[row-id="${resource.id}"]`
-      ) as HTMLElement;
-
-      if (row) {
-        if (selected.includes(resource.id)) {
-          row.style.backgroundColor = colors.$7;
-        } else {
-          row.style.backgroundColor = 'transparent';
-        }
-      }
-    });
-  }, [selected, props.resource]);
-
-  useEffect(() => {
     return () => {
       setSelected([]);
       setDateRangeEntries([]);
-      setGlobalSelected((current) => ({
-        ...current,
-        [props.resource]: [],
-      }));
     };
   }, []);
 
-  const { data, isLoading, isFetching, isError } = useQuery({
+  const {
+    data: response,
+    isLoading,
+    isFetching,
+    isError,
+  } = useQuery<AxiosResponse<GenericManyResponse<T>>>({
     queryKey: [
       ...(queryIdentificator ? [queryIdentificator] : []),
       apiEndpoint.pathname,
@@ -677,28 +629,46 @@ export function DataTable<T extends object>(props: Props<T>) {
     enabled: !disableQuery && arePreferencesApplied,
   });
 
-  useEffect(() => {
-    if (!selected?.length) {
-      setSelectedResources([]);
-      return;
+  const data = arePreferencesApplied ? response : undefined;
+  const isRefreshing = Boolean(data) && isFetching;
+
+  const currentData = useMemo(() => data?.data.data ?? [], [data]);
+
+  // Clear bulk selection before a new page (including cached results) paints.
+  // Payment allocation tables retain their checked invoices and credits.
+  useLayoutEffect(() => {
+    if (!withoutAllBulkActions) {
+      setSelected((ids) => (ids.length ? [] : ids));
     }
+  }, [
+    withoutAllBulkActions,
+    props.endpoint,
+    queryIdentificator,
+    perPage,
+    currentPage,
+    filter,
+    sort,
+    status,
+    customFilter,
+    dateRangeQueryParameter,
+    filterColumnsValues,
+  ]);
 
-    setSelectedResources((prevSelected) => {
-      const fromCurrent = currentData.filter((resource: T) =>
-        selected?.includes(resource?.['id' as keyof T] as string)
-      );
+  const selectedIds = useMemo(() => new Set(selected), [selected]);
+  const selectedResources = useMemo(
+    () => currentData.filter(({ id }) => selectedIds.has(id)),
+    [currentData, selectedIds]
+  );
+  const allVisibleSelected =
+    currentData.length > 0 && selectedResources.length === currentData.length;
 
-      const fromPrevious = prevSelected.filter((resource: T) => {
-        const id = resource?.['id' as keyof T] as string;
-        return (
-          selected.includes(id) &&
-          !currentData.some((r: T) => r?.['id' as keyof T] === id)
-        );
-      });
-
-      return [...fromPrevious, ...fromCurrent];
-    });
-  }, [currentData, selected]);
+  // A background refresh may remove rows without changing any filters.
+  useLayoutEffect(() => {
+    if (!withoutAllBulkActions && selectedResources.length < selected.length) {
+      const visible = new Set(selectedResources.map(({ id }) => id));
+      setSelected((ids) => ids.filter((id) => visible.has(id)));
+    }
+  }, [withoutAllBulkActions, selectedResources, selected.length]);
 
   const showRestoreBulkAction = () => {
     return selectedResources.every(
@@ -767,14 +737,6 @@ export function DataTable<T extends object>(props: Props<T>) {
         )
       : false;
   }, [props.customBulkActions, selected, selectedResources]);
-
-  const showCustomActionDivider = (resource: T) => {
-    return props.customActions
-      ? props.customActions.some((action: ResourceAction<T>) =>
-          React.isValidElement(action(resource))
-        )
-      : false;
-  };
 
   const handleDateRangeColumnClick = (columnId: string) => {
     setDateRangeEntries((current) => {
@@ -857,29 +819,19 @@ export function DataTable<T extends object>(props: Props<T>) {
     ) as (string | number)[];
   };
 
-  const handleCheckboxClick = useCallback(
-    (id: string) => {
-      setSelected((current) =>
-        current.includes(id)
-          ? current.filter((v) => v !== id)
-          : [...current, id]
-      );
-    },
-    [selected]
-  );
+  const handleCheckboxClick = useCallback((id: string) => {
+    setSelected((current) =>
+      current.includes(id) ? current.filter((v) => v !== id) : [...current, id]
+    );
+  }, []);
 
   const handleAllCheckboxClick = useCallback(() => {
-    if (currentData.length === 0) {
-      setSelected([]);
-    } else if (
-      selected.length === currentData.length &&
-      currentData.length > 0
-    ) {
+    if (isRefreshing || allVisibleSelected) {
       setSelected([]);
     } else {
-      setSelected(currentData.map((resource: any) => resource.id) || []);
+      setSelected(currentData.map((resource) => resource.id));
     }
-  }, [selected, currentData]);
+  }, [allVisibleSelected, currentData, isRefreshing]);
 
   useEffect(() => {
     setInvalidationQueryAtom(apiEndpoint.pathname);
@@ -894,95 +846,20 @@ export function DataTable<T extends object>(props: Props<T>) {
     }
   }, [currentData]);
 
-  useDebounce(
-    () => {
-      if (data && !isFetching) {
-        setCurrentData(data.data.data);
-      }
-    },
-    10,
-    [data, isFetching]
-  );
-
   useEffect(() => {
-    if (isLoading) {
-      setCurrentData([]);
-    }
-  }, [isLoading]);
-
-  useEffect(() => {
-    setAreRowsRendered(false);
-  }, [
-    queryIdentificator,
-    apiEndpoint.pathname,
-    props.endpoint,
-    perPage,
-    currentPage,
-    filter,
-    sort,
-    status,
-    customFilter,
-    dateRangeQueryParameter,
-  ]);
-
-  useEffect(() => {
-    const hasAnyCompleteDateRange = dateRangeEntries.some(
-      (entry) => entry.startDate.length > 0 && entry.endDate.length > 0
-    );
-
-    if (!hasAnyCompleteDateRange) {
-      setAreRowsRendered(true);
-    }
-  }, [dateRangeEntries]);
-
-  useEffect(() => {
-    if (isFetching || isLoading) {
-      setAreRowsRendered(false);
-      setCurrentData([]);
-    }
-  }, [isFetching, isLoading]);
-
-  useEffect(() => {
-    setAreRowsRendered(false);
-  }, [data]);
-
-  useEffect(() => {
-    if (!currentData.length && !isLoading && !isFetching) {
+    if (data && !isFetching && !currentData.length) {
       setCurrentPage(1);
     }
-
-    if (perPage === '10') {
-      setAreRowsRendered(true);
-    }
-
-    if (perPage === '50') {
-      setTimeout(() => {
-        setAreRowsRendered(true);
-      }, 50);
-    }
-
-    if (perPage === '100') {
-      setTimeout(() => {
-        setAreRowsRendered(true);
-      }, 150);
-    }
-  }, [currentData]);
+  }, [data, isFetching]);
 
   useEffect(() => {
-    if (
-      Number(perPage) < selected.length ||
-      Number(perPage) === selected.length
-    ) {
-      setSelected(
-        currentData
-          .map((resource: any) => resource.id)
-          .filter((resourceId: string) => selected.includes(resourceId)) || []
-      );
-    }
-  }, [currentData, perPage]);
+    const handleBulkCompleted = () => setSelected([]);
 
-  useEffect(() => {
-    emitter.on('bulk.completed', () => setSelected([]));
+    emitter.on('bulk.completed', handleBulkCompleted);
+
+    return () => {
+      emitter.off('bulk.completed', handleBulkCompleted);
+    };
   }, []);
 
   useEffect(() => {
@@ -1003,9 +880,47 @@ export function DataTable<T extends object>(props: Props<T>) {
     }
   }, [preSelected, isInitialConfiguration]);
 
+  const previousSelection = useRef<T[]>([]);
   useEffect(() => {
-    onSelectedResourcesChange?.(selectedResources);
-  }, [selectedResources]);
+    if (!onSelectedResourcesChange) return;
+
+    const retained = withoutAllBulkActions
+      ? previousSelection.current.filter(
+          ({ id }) =>
+            selectedIds.has(id) && !currentData.some((row) => row.id === id)
+        )
+      : [];
+
+    previousSelection.current = [...retained, ...selectedResources];
+    onSelectedResourcesChange(previousSelection.current);
+  }, [currentData, selectedIds, selectedResources, withoutAllBulkActions]);
+
+  const rowColumns = useMemo(() => {
+    return props.columns
+      .map((column, index) => ({ ...column, isClickable: index < 3 }))
+      .filter((column) => !excludeColumns.includes(column.id));
+  }, [props.columns, excludeColumns.join()]);
+
+  const latestOnTableRowClick = useLatest(props.onTableRowClick);
+
+  const handleRowClick = useCallback((resource: T) => {
+    if (latestOnTableRowClick.current) {
+      latestOnTableRowClick.current(resource);
+    } else {
+      document.getElementById(resource.id)?.click();
+    }
+  }, []);
+
+  const rowActions = {
+    linkToEdit: props.linkToEdit,
+    customActions: props.customActions,
+    bottomActionsKeys,
+    showEdit: props.showEdit,
+    showArchive: props.showArchive,
+    showRestore: props.showRestore,
+    showDelete: props.showDelete,
+    onBulkAction: bulk,
+  } as DataTableRowActionsContextValue;
 
   return (
     <div data-cy="dataTable">
@@ -1064,10 +979,11 @@ export function DataTable<T extends object>(props: Props<T>) {
           {Boolean(
             !hideEditableOptions &&
               selectedResources.length &&
-              !props.withoutAllBulkActions
+              !withoutAllBulkActions
           ) && (
             <Dropdown
-              label={t('actions')} variant="secondary"
+              label={t('actions')}
+              variant="secondary"
               disabled={!selected.length}
               cypressRef="bulkActionsDropdown"
               triggerCypressRef="bulkActionsTrigger"
@@ -1172,10 +1088,7 @@ export function DataTable<T extends object>(props: Props<T>) {
                 disableUppercase={styleOptions?.disableThUppercase}
                 onClick={handleAllCheckboxClick}
               >
-                <DataTableCheckbox
-                  resource={props.resource}
-                  dataLength={currentData.length}
-                />
+                <Checkbox checked={allVisibleSelected} />
               </Th>
             )}
 
@@ -1253,205 +1166,60 @@ export function DataTable<T extends object>(props: Props<T>) {
           <Tbody
             style={{
               ...styleOptions?.tBodyStyle,
-              opacity: areRowsRendered || !currentData.length ? 1 : 0.5,
-              pointerEvents:
-                areRowsRendered || !currentData.length ? 'auto' : 'none',
-              cursor:
-                areRowsRendered || !currentData.length ? 'default' : 'progress',
+              opacity: isRefreshing ? 0.5 : 1,
+              pointerEvents: isRefreshing ? 'none' : 'auto',
+              cursor: isRefreshing ? 'progress' : 'default',
             }}
           >
-            {(isLoading || !isEqual(currentData, data?.data?.data)) &&
-              !isError && (
-                <MemoizedTr
-                  className="border-b"
-                  style={{
-                    borderColor: colors.$20,
-                  }}
-                >
-                  <Td colSpan={100}>
-                    <Spinner />
-                  </Td>
-                </MemoizedTr>
-              )}
+            {!data && !isError && (
+              <Tr className="border-b" style={{ borderColor: colors.$20 }}>
+                <Td colSpan={100}>
+                  <Spinner />
+                </Td>
+              </Tr>
+            )}
 
             {isError && !isLoading && (
-              <MemoizedTr
-                className="border-b"
-                style={{
-                  borderColor: colors.$20,
-                }}
-              >
+              <Tr className="border-b" style={{ borderColor: colors.$20 }}>
                 <Td className="text-center" colSpan={100}>
                   {t('error_refresh_page')}
                 </Td>
-              </MemoizedTr>
+              </Tr>
             )}
 
-            {!isLoading &&
-              currentData?.length === 0 &&
-              isEqual(currentData, data?.data?.data) && (
-                <MemoizedTr
-                  className="border-b"
-                  style={{
-                    borderColor: colors.$20,
-                  }}
-                >
-                  <Td className={styleOptions?.tdClassName} colSpan={100}>
-                    <div className="flex items-center justify-center py-10">
-                      <span className="text-sm" style={{ color: colors.$17 }}>
-                        {t('no_records_found')}
-                      </span>
-                    </div>
-                  </Td>
-                </MemoizedTr>
-              )}
+            {data && !currentData.length && (
+              <Tr className="border-b" style={{ borderColor: colors.$20 }}>
+                <Td className={styleOptions?.tdClassName} colSpan={100}>
+                  <div className="flex items-center justify-center py-10">
+                    <span className="text-sm" style={{ color: colors.$17 }}>
+                      {t('no_records_found')}
+                    </span>
+                  </div>
+                </Td>
+              </Tr>
+            )}
 
-            {isEqual(currentData, data?.data?.data) &&
-              currentData.map((resource: any, rowIndex: number) => (
-                <MemoizedTr
-                  key={rowIndex}
-                  className="border-b table-row"
-                  style={{
-                    borderColor: colors.$20,
-                  }}
+            <DataTableRowActionsContext.Provider value={rowActions}>
+              {currentData.map((resource) => (
+                <DataTableRow
+                  key={resource.id}
                   resource={resource}
-                  memoValue={props.columns}
-                  withoutBackgroundColor
-                >
-                  {!props.withoutActions && !hideEditableOptions && (
-                    <Td
-                      className="cursor-pointer"
-                      onClick={() => handleCheckboxClick(resource.id)}
-                    >
-                      <DataTableCheckbox
-                        resourceId={resource.id}
-                        resource={props.resource}
-                      />
-                    </Td>
-                  )}
-
-                  {props.columns.map(
-                    (column, index) =>
-                      Boolean(!excludeColumns.includes(column.id)) && (
-                        <Td
-                          key={index}
-                          className={classNames(
-                            {
-                              'cursor-pointer': index < 3,
-                              'py-4': hideEditableOptions,
-                            },
-                            styleOptions?.tdClassName
-                          )}
-                          onClick={(event: React.MouseEvent<HTMLTableCellElement>) => {
-                            if (index < 3) {
-                              if (
-                                (event.target as HTMLElement).closest(
-                                  'a, button, input, select, textarea, [role="button"]'
-                                )
-                              ) {
-                                return;
-                              }
-
-                              props.onTableRowClick
-                                ? props.onTableRowClick(resource)
-                                : document.getElementById(resource.id)?.click();
-                            }
-                          }}
-                          withoutPadding={styleOptions?.withoutTdPadding}
-                          resizable={`${apiEndpoint.pathname}.${column.id}`}
-                        >
-                          {column.format
-                            ? column.format(resource[column.id], resource)
-                            : resource[column.id]}
-                        </Td>
-                      )
-                  )}
-
-                  {props.withResourcefulActions && !hideEditableOptions && (
-                    <Td>
-                      <Dropdown label={t('actions')} variant="secondary">
-                        {props.linkToEdit &&
-                          (props.showEdit?.(resource) || !props.showEdit) && (
-                            <DropdownElement
-                              to={route(props.linkToEdit, {
-                                id: resource?.id,
-                              })}
-                              icon={<Icon element={MdEdit} />}
-                            >
-                              {t('edit')}
-                            </DropdownElement>
-                          )}
-
-                        {props.linkToEdit &&
-                          props.customActions &&
-                          showCustomActionDivider(resource) &&
-                          (props.showEdit?.(resource) || !props.showEdit) && (
-                            <Divider withoutPadding />
-                          )}
-
-                        {props.customActions &&
-                          props.customActions.map(
-                            (
-                              action: ResourceAction<typeof resource>,
-                              index: number
-                            ) =>
-                              !bottomActionsKeys.includes(
-                                action(resource)?.key || ''
-                              ) && <div key={index}>{action(resource)}</div>
-                          )}
-
-                        {props.customActions &&
-                          (props.showRestore?.(resource) ||
-                            !props.showRestore) && <Divider withoutPadding />}
-
-                        {resource?.archived_at === 0 &&
-                          (props.showArchive?.(resource) ||
-                            !props.showArchive) && (
-                            <DropdownElement
-                              onClick={() => bulk('archive', resource.id)}
-                              icon={<Icon element={MdArchive} />}
-                            >
-                              {t('archive')}
-                            </DropdownElement>
-                          )}
-
-                        {resource?.archived_at > 0 &&
-                          (props.showRestore?.(resource) ||
-                            !props.showRestore) && (
-                            <DropdownElement
-                              onClick={() => bulk('restore', resource.id)}
-                              icon={<Icon element={MdRestore} />}
-                            >
-                              {t('restore')}
-                            </DropdownElement>
-                          )}
-
-                        {!resource?.is_deleted &&
-                          (props.showDelete?.(resource) ||
-                            !props.showDelete) && (
-                            <DropdownElement
-                              onClick={() => bulk('delete', resource.id)}
-                              icon={<Icon element={MdDelete} />}
-                            >
-                              {t('delete')}
-                            </DropdownElement>
-                          )}
-
-                        {props.customActions &&
-                          props.customActions.map(
-                            (
-                              action: ResourceAction<typeof resource>,
-                              index: number
-                            ) =>
-                              bottomActionsKeys.includes(
-                                action(resource)?.key || ''
-                              ) && <div key={index}>{action(resource)}</div>
-                          )}
-                      </Dropdown>
-                    </Td>
-                  )}
-                </MemoizedTr>
+                  columns={rowColumns}
+                  resizable={apiEndpoint.pathname}
+                  tdClassName={styleOptions?.tdClassName}
+                  withoutTdPadding={styleOptions?.withoutTdPadding}
+                  withVerticalPadding={hideEditableOptions}
+                  withResourcefulActions={
+                    Boolean(props.withResourcefulActions) &&
+                    !hideEditableOptions
+                  }
+                  withCheckbox={!props.withoutActions && !hideEditableOptions}
+                  isSelected={selectedIds.has(resource.id)}
+                  onSelect={handleCheckboxClick}
+                  onClick={handleRowClick}
+                />
               ))}
+            </DataTableRowActionsContext.Provider>
           </Tbody>
 
           {props.afterRows && (

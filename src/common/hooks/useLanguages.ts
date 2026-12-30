@@ -8,19 +8,11 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
-import { useEffect, useState } from 'react';
 import { Language } from '$app/common/interfaces/language';
 import { useStaticsQuery } from '$app/common/queries/statics';
 
 export function useLanguages(): Language[] {
   const { data: statics } = useStaticsQuery();
-  const [languages, setLanguages] = useState<Language[]>([]);
 
-  useEffect(() => {
-    if (statics?.languages) {
-      setLanguages(statics.languages);
-    }
-  }, [statics]);
-
-  return languages;
+  return statics?.languages ?? [];
 }

@@ -54,6 +54,7 @@ import { useFormatCustomFieldValue } from '$app/common/hooks/useFormatCustomFiel
 import { ReactTableColumns } from '$app/common/hooks/useReactSettings';
 import { useTableColumns } from '$app/common/hooks/useTableColumns';
 import { $refetch } from '$app/common/hooks/useRefetch';
+import { useSelectedColumns } from '$app/common/hooks/useSelectedColumns';
 import { Task } from '$app/common/interfaces/task';
 import { User } from '$app/common/interfaces/user';
 import { useDocumentsBulk } from '$app/common/queries/documents';
@@ -86,6 +87,7 @@ import {
 } from './helpers/calculate-time';
 import { shouldShowStartTaskButton } from './helpers/task';
 import { useInvoiceTask } from './hooks/useInvoiceTask';
+import { resolveTaskRate } from './hooks/useResolveTaskRate';
 import { useStart } from './hooks/useStart';
 import { useStop } from './hooks/useStop';
 import { useColorScheme } from '$app/common/colors';
@@ -153,7 +155,7 @@ export function useTaskColumns(table: ReactTableColumns = 'task') {
   const formatCustomFieldValue = useFormatCustomFieldValue();
 
   const company = useCurrentCompany();
-  const list = useTableColumns(table, defaultColumns);
+  const selectedColumns = useTableColumns(table, defaultColumns);
 
   const navigate = useNavigate();
   const formatMoney = useFormatMoney();
@@ -302,7 +304,7 @@ export function useTaskColumns(table: ReactTableColumns = 'task') {
       label: t('calculated_rate'),
       format: (value, task) =>
         formatMoney(
-          task.rate || company.settings.default_task_rate,
+          resolveTaskRate(task, company),
           task.client?.country_id,
           task.client?.settings.currency_id,
         ),
@@ -420,13 +422,7 @@ export function useTaskColumns(table: ReactTableColumns = 'task') {
     },
   ];
 
-  return columns
-    .filter((column) => list.includes(normalizeColumnName(column.column)))
-    .sort(
-      (a, b) =>
-        list.indexOf(normalizeColumnName(a.column)) -
-        list.indexOf(normalizeColumnName(b.column)),
-    );
+  return useSelectedColumns(columns, selectedColumns);
 }
 
 export function useSave() {

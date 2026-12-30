@@ -114,8 +114,10 @@ export function QuickLogTimeModal(props: Props) {
     ).unix();
     const endUnix = startUnix + seconds;
 
-    const payload: Task = {
-      ...blank,
+    const { rate: _rate, ...blankWithoutRate } = blank;
+
+    const payload: Omit<Task, 'rate'> = {
+      ...blankWithoutRate,
       client_id: clientId || '',
       project_id: projectId || '',
       description,

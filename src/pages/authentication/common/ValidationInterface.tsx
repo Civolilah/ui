@@ -12,6 +12,7 @@ export interface LoginValidation {
   email?: string[];
   password?: string[];
   one_time_password?: string[];
+  'cf-turnstile'?: string[];
 }
 
 export interface RegisterValidation {
@@ -22,6 +23,7 @@ export interface RegisterValidation {
 
 export interface ForgotPasswordValidation {
   errors?: {
-    email: string[];
+    email?: string[];
+    'cf-turnstile'?: string[];
   };
 }

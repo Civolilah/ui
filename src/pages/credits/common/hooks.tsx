@@ -103,6 +103,7 @@ import { Dispatch, SetStateAction } from 'react';
 import { normalizeColumnName } from '$app/common/helpers/data-table';
 import { useDisplayRunTemplateActions } from '$app/common/hooks/useDisplayRunTemplateActions';
 import { useOpenPortal } from '$app/common/hooks/useOpenPortal';
+import { useSelectedColumns } from '$app/common/hooks/useSelectedColumns';
 import { TagPills } from '$app/components/tags/TagPills';
 import { PeppolSendingStatus } from '$app/components/e-invoice/PeppolSendingStatus';
 import { useColorScheme } from '$app/common/colors';
@@ -824,7 +825,7 @@ export function useCreditColumns(table: ReactTableColumns = 'credit') {
   type CreditColumns = (typeof creditColumns)[number];
 
   const formatMoney = useFormatMoney();
-  const list = useTableColumns(table, defaultColumns);
+  const selectedColumns = useTableColumns(table, defaultColumns);
   const resolveCountry = useResolveCountry();
   const resolveUserName = useResolveUserName();
   const formatCustomFieldValue = useFormatCustomFieldValue();
@@ -1168,11 +1169,5 @@ export function useCreditColumns(table: ReactTableColumns = 'credit') {
     },
   ];
 
-  return columns
-    .filter((column) => list.includes(normalizeColumnName(column.column)))
-    .sort(
-      (a, b) =>
-        list.indexOf(normalizeColumnName(a.column)) -
-        list.indexOf(normalizeColumnName(b.column))
-    );
+  return useSelectedColumns(columns, selectedColumns);
 }

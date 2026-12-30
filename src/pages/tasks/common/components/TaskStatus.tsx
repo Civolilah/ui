@@ -45,6 +45,16 @@ export function TaskStatus(props: Props) {
 
   const [visibleDropdown, setVisibleDropdown] = useState<boolean>(false);
   const [isFormBusy, setIsFormBusy] = useState<boolean>(false);
+  const [isDropdownMounted, setIsDropdownMounted] = useState<boolean>(false);
+
+  const handleToggleDropdown = () => {
+    if (isFormBusy) {
+      return;
+    }
+
+    setIsDropdownMounted(true);
+    setVisibleDropdown((current) => !current);
+  };
 
   useClickAway(ref, () => {
     visibleDropdown && setVisibleDropdown(false);
@@ -115,9 +125,7 @@ export function TaskStatus(props: Props) {
                 backgroundColor: status.color,
                 width: '1.5rem',
               }}
-              onClick={() =>
-                !isFormBusy && setVisibleDropdown((current) => !current)
-              }
+              onClick={handleToggleDropdown}
             >
               <ChevronDown
                 color={adjustColorDarkness(hex, darknessAmount)}
@@ -127,13 +135,15 @@ export function TaskStatus(props: Props) {
           )}
         </div>
 
-        <TaskStatusesDropdown
-          visible={visibleDropdown}
-          isFormBusy={isFormBusy}
-          setIsFormBusy={setIsFormBusy}
-          task={props.entity}
-          setVisible={setVisibleDropdown}
-        />
+        {isDropdownMounted && (
+          <TaskStatusesDropdown
+            visible={visibleDropdown}
+            isFormBusy={isFormBusy}
+            setIsFormBusy={setIsFormBusy}
+            task={props.entity}
+            setVisible={setVisibleDropdown}
+          />
+        )}
       </div>
     );
   }
@@ -155,9 +165,7 @@ export function TaskStatus(props: Props) {
         {!props.withoutDropdown && (
           <div
             className="flex items-center justify-center rounded-r py-1 h-full bg-gray-100"
-            onClick={() =>
-              !isFormBusy && setVisibleDropdown((current) => !current)
-            }
+            onClick={handleToggleDropdown}
             style={{
               width: '1.5rem',
             }}
@@ -167,13 +175,15 @@ export function TaskStatus(props: Props) {
         )}
       </div>
 
-      <TaskStatusesDropdown
-        visible={visibleDropdown}
-        isFormBusy={isFormBusy}
-        setIsFormBusy={setIsFormBusy}
-        task={props.entity}
-        setVisible={setVisibleDropdown}
-      />
+      {isDropdownMounted && (
+        <TaskStatusesDropdown
+          visible={visibleDropdown}
+          isFormBusy={isFormBusy}
+          setIsFormBusy={setIsFormBusy}
+          task={props.entity}
+          setVisible={setVisibleDropdown}
+        />
+      )}
     </div>
   );
 }

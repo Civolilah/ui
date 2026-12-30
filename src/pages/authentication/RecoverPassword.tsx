@@ -8,7 +8,7 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
-import { AxiosError, AxiosResponse } from 'axios';
+import { AxiosError } from 'axios';
 import { useFormik } from 'formik';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -16,6 +16,7 @@ import { useLocation } from 'react-router-dom';
 import { useColorScheme } from '$app/common/colors';
 import { request } from '$app/common/helpers/request';
 import { useTitle } from '$app/common/hooks/useTitle';
+import { useTurnstile } from '$app/common/hooks/useTurnstile';
 import { ErrorMessage } from '$app/components/ErrorMessage';
 import { ForgotPasswordForm } from '../../common/dtos/authentication';
 import { endpoint, isHosted } from '../../common/helpers';
@@ -25,6 +26,7 @@ import { Link } from '../../components/forms/Link';
 import { ForgotPasswordValidation } from './common/ValidationInterface';
 import { Header } from './components/Header';
 import { HostedLinks } from './components/HostedLinks';
+import { TurnstileChallenge } from './components/TurnstileChallenge';
 
 interface Response {
   message: string;
@@ -41,6 +43,8 @@ export function RecoverPassword() {
   const [t] = useTranslation();
   const location = useLocation();
 
+  const { getToken, isTurnstileVisible, handleTurnstileToken } = useTurnstile();
+
   const [isFormBusy, setIsFormBusy] = useState(false);
   const [isDisabled, setIsDisabled] = useState(false);
   const [message, setMessage] = useState<Response | undefined>(undefined);
@@ -54,31 +58,41 @@ export function RecoverPassword() {
     initialValues: {
       email: prefilledEmail ?? '',
     },
-    onSubmit: (values: ForgotPasswordForm) => {
+    onSubmit: async (values: ForgotPasswordForm) => {
       setIsFormBusy(true);
       setErrors(undefined);
       setMessage(undefined);
 
-      request('POST', endpoint('/api/v1/reset_password'), values, {
-        skipIntercept: true,
-      })
-        .then((response: AxiosResponse) => {
-          setMessage(response.data);
+      try {
+        const turnstileToken = await getToken();
+
+        const payload = { ...values, 'cf-turnstile': turnstileToken };
+
+        const response = await request(
+          'POST',
+          endpoint('/api/v1/reset_password'),
+          payload,
+          { skipIntercept: true }
+        );
+
+        setMessage(response.data);
+        setIsDisabled(true);
+        setTimeout(() => setIsDisabled(false), 30000);
+      } catch (error) {
+        const axiosError = error as AxiosError<ForgotPasswordValidation>;
+
+        if (axiosError.response?.status === 422) {
+          setErrors(axiosError.response.data);
+        } else if (axiosError.response?.status === 429) {
+          setMessage({ message: 'Too many requests.', status: false });
           setIsDisabled(true);
           setTimeout(() => setIsDisabled(false), 30000);
-        })
-        .catch((error: AxiosError<ForgotPasswordValidation>) => {
-          if (error.response?.status === 422) {
-            setErrors(error.response?.data as ForgotPasswordValidation);
-          } else if (error.response?.status === 429) {
-            setMessage({ message: 'Too many requests.', status: false });
-            setIsDisabled(true);
-            setTimeout(() => setIsDisabled(false), 30000);
-          } else {
-            setMessage(error.response?.data as Response);
-          }
-        })
-        .finally(() => setIsFormBusy(false));
+        } else {
+          setMessage(axiosError.response?.data as Response);
+        }
+      } finally {
+        setIsFormBusy(false);
+      }
     },
   });
 
@@ -113,6 +127,12 @@ export function RecoverPassword() {
             </ErrorMessage>
 
             <ErrorMessage className="mt-4">{message?.message}</ErrorMessage>
+
+            <TurnstileChallenge
+              visible={isTurnstileVisible}
+              onToken={handleTurnstileToken}
+              errorMessage={errors?.errors?.['cf-turnstile']}
+            />
 
             <Button
               disabled={isFormBusy || isDisabled}

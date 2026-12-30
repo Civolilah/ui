@@ -8,6 +8,7 @@
  * @license https://www.elastic.co/licensing/elastic-license
  */
 
+import { ReactNode } from 'react';
 import { date } from '$app/common/helpers';
 import { useInvoiceEditorPaths } from '$app/common/hooks/useInvoiceEditor';
 import { route } from '$app/common/helpers/route';
@@ -43,6 +44,7 @@ import { Assigned } from '$app/components/Assigned';
 import { useHasPermission } from '$app/common/hooks/permissions/useHasPermission';
 import { useNavigate } from 'react-router-dom';
 import { useAccentColor } from '$app/common/hooks/useAccentColor';
+import { useSelectedColumns } from '$app/common/hooks/useSelectedColumns';
 import { normalizeColumnName } from '$app/common/helpers/data-table';
 import { TagPills } from '$app/components/tags/TagPills';
 import { PeppolSendingStatus } from '$app/components/e-invoice/PeppolSendingStatus';
@@ -53,7 +55,7 @@ export type DataTableColumnsExtended<TResource = any, TColumn = string> = {
   column: TColumn;
   id: keyof TResource;
   label: string;
-  format?: (field: string | number, resource: TResource) => unknown;
+  format?: (field: string | number, resource: TResource) => ReactNode;
   sortKey?: string;
 }[];
 
@@ -151,7 +153,7 @@ export function useInvoiceColumns(
   const hasPermission = useHasPermission();
   const accentColor = useAccentColor();
   const navigate = useNavigate();
-  const list = useTableColumns(table, defaultColumns);
+  const selectedColumns = useTableColumns(table, defaultColumns);
   const { dateFormat } = useCurrentCompanyDateFormats();
 
   const getSetting = useGetSetting();
@@ -636,11 +638,5 @@ export function useInvoiceColumns(
     },
   ];
 
-  return columns
-    .filter((column) => list.includes(normalizeColumnName(column.column)))
-    .sort(
-      (a, b) =>
-        list.indexOf(normalizeColumnName(a.column)) -
-        list.indexOf(normalizeColumnName(b.column))
-    );
+  return useSelectedColumns(columns, selectedColumns, getSetting);
 }

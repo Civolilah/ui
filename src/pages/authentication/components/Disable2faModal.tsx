@@ -14,10 +14,12 @@ import { useTranslation } from 'react-i18next';
 import { endpoint } from '$app/common/helpers';
 import { request } from '$app/common/helpers/request';
 import { toast } from '$app/common/helpers/toast/toast';
+import { useTurnstile } from '$app/common/hooks/useTurnstile';
 import { ValidationBag } from '$app/common/interfaces/validation-bag';
 import { Button, InputField } from '$app/components/forms';
 import { Modal } from '$app/components/Modal';
 import { VerificationInput } from '$app/components/VerificationInput';
+import { TurnstileChallenge } from './TurnstileChallenge';
 
 interface Props {
   visible: boolean;
@@ -28,6 +30,9 @@ export function Disable2faModal(props: Props) {
   const [t] = useTranslation();
 
   const { visible, setVisible } = props;
+
+  const { getToken, isTurnstileVisible, handleTurnstileToken, closeTurnstile } =
+    useTurnstile();
 
   const [email, setEmail] = useState<string>('');
   const [code, setCode] = useState<string>('');
@@ -40,27 +45,39 @@ export function Disable2faModal(props: Props) {
   const [isCodeVerificationModalOpen, setIsCodeVerificationModalOpen] =
     useState<boolean>(false);
 
-  const handleSendCode = () => {
-    toast.processing();
-
+  const handleSendCode = async () => {
+    setErrors(undefined);
     setIsSendCodeBusy(true);
 
-    request('POST', endpoint('/api/v1/sms_reset'), {
-      email,
-    })
-      .then((response) => {
-        toast.success(response.data.message);
+    try {
+      const turnstileToken = await getToken();
 
-        setVisible(false);
-        setIsCodeVerificationModalOpen(true);
-      })
-      .catch((error: AxiosError<ValidationBag>) => {
-        if (error.response?.status === 422) {
-          setErrors(error.response.data);
-          toast.dismiss();
-        }
-      })
-      .finally(() => setIsSendCodeBusy(false));
+      toast.processing();
+
+      const response = await request('POST', endpoint('/api/v1/sms_reset'), {
+        email,
+        'cf-turnstile': turnstileToken,
+      });
+
+      toast.success(response.data.message);
+
+      setVisible(false);
+      setIsCodeVerificationModalOpen(true);
+    } catch (error) {
+      const axiosError = error as AxiosError<ValidationBag>;
+
+      if (axiosError.response?.status === 422) {
+        setErrors(axiosError.response.data);
+        toast.dismiss();
+      }
+    } finally {
+      setIsSendCodeBusy(false);
+    }
+  };
+
+  const handleCancelSendCode = () => {
+    closeTurnstile();
+    setErrors(undefined);
   };
 
   const handleConfirmCode = () => {
@@ -90,6 +107,7 @@ export function Disable2faModal(props: Props) {
         onClose={() => {
           setVisible(false);
           setEmail('');
+          handleCancelSendCode();
         }}
       >
         <div className="flex flex-col space-y-6">
@@ -101,6 +119,12 @@ export function Disable2faModal(props: Props) {
               errors && setErrors(undefined);
             }}
             errorMessage={errors?.errors.email}
+          />
+
+          <TurnstileChallenge
+            visible={isTurnstileVisible}
+            onToken={handleTurnstileToken}
+            errorMessage={errors?.errors['cf-turnstile']}
           />
 
           <Button
@@ -121,10 +145,17 @@ export function Disable2faModal(props: Props) {
           setIsCodeVerificationModalOpen(false);
           setCode('');
           setEmail('');
+          handleCancelSendCode();
         }}
       >
         <div className="flex flex-col space-y-7 items-center">
           <VerificationInput onComplete={setCode} />
+
+          <TurnstileChallenge
+            visible={isTurnstileVisible}
+            onToken={handleTurnstileToken}
+            errorMessage={errors?.errors['cf-turnstile']}
+          />
 
           <div className="flex self-end space-x-5">
             <Button

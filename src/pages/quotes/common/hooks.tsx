@@ -65,6 +65,7 @@ import { useRefreshCompanyUsers } from '$app/common/hooks/useRefreshCompanyUsers
 import { useResolveCountry } from '$app/common/hooks/useResolveCountry';
 import { useResolveCurrency } from '$app/common/hooks/useResolveCurrency';
 import { useOpenPortal } from '$app/common/hooks/useOpenPortal';
+import { useSelectedColumns } from '$app/common/hooks/useSelectedColumns';
 import { Client } from '$app/common/interfaces/client';
 import { GenericSingleResourceResponse } from '$app/common/interfaces/generic-api-response';
 import {
@@ -839,7 +840,7 @@ export function useQuoteColumns(table: ReactTableColumns = 'quote') {
   const disableNavigation = useDisableNavigation();
 
   const formatMoney = useFormatMoney();
-  const list = useTableColumns(table, defaultColumns);
+  const selectedColumns = useTableColumns(table, defaultColumns);
   const resolveCountry = useResolveCountry();
   const resolveUserName = useResolveUserName();
   const formatCustomFieldValue = useFormatCustomFieldValue();
@@ -1223,13 +1224,7 @@ export function useQuoteColumns(table: ReactTableColumns = 'quote') {
     },
   ];
 
-  return columns
-    .filter((column) => list.includes(normalizeColumnName(column.column)))
-    .sort(
-      (a, b) =>
-        list.indexOf(normalizeColumnName(a.column)) -
-        list.indexOf(normalizeColumnName(b.column))
-    );
+  return useSelectedColumns(columns, selectedColumns);
 }
 
 export function useQuoteFilters() {

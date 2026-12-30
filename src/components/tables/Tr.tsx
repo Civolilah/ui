@@ -9,8 +9,6 @@
  */
 
 import classNames from 'classnames';
-import { isEqual } from 'lodash';
-import { memo } from 'react';
 import { useColorScheme } from '$app/common/colors';
 import CommonProps from '../../common/interfaces/common-props.interface';
 
@@ -18,9 +16,7 @@ interface Props extends CommonProps {
   isLoading?: boolean;
   onClick?: () => unknown;
   backgroundColor?: string;
-  resource?: unknown;
   withoutBackgroundColor?: boolean;
-  memoValue?: unknown;
 }
 
 export function Tr(props: Props) {
@@ -28,9 +24,7 @@ export function Tr(props: Props) {
     onClick,
     innerRef,
     backgroundColor,
-    resource,
     withoutBackgroundColor = false,
-    memoValue,
     ...otherProps
   } = props;
   const colors = useColorScheme();
@@ -61,11 +55,3 @@ export function Tr(props: Props) {
     </tr>
   );
 }
-
-export const MemoizedTr = memo(
-  Tr,
-  (prev, next) =>
-    isEqual(prev.resource, next.resource) &&
-    isEqual(prev.memoValue, next.memoValue) &&
-    isEqual(prev.style, next.style)
-);
