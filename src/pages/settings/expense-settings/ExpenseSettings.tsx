@@ -20,6 +20,7 @@ import { updateChanges } from '$app/common/stores/slices/company-users';
 import { Divider } from '$app/components/cards/Divider';
 import { Card, Element } from '../../../components/cards';
 import { InputField, Radio } from '../../../components/forms';
+import { NumberInputField } from '../../../components/forms/NumberInputField';
 import Toggle from '../../../components/forms/Toggle';
 import { Settings } from '../../../components/layouts/Settings';
 import { useDiscardChanges } from '../common/hooks/useDiscardChanges';
@@ -137,6 +138,36 @@ export function ExpenseSettings() {
               )
             }
             checked={companyChanges?.notify_vendor_when_paid || false}
+          />
+        </Element>
+
+        <Element
+          leftSide={`${t('default_markup')} (%)`}
+          leftSideHelp={t('default_markup_help')}
+        >
+          <NumberInputField
+            value={companyChanges?.settings?.default_expense_markup}
+            onValueChange={(value) =>
+              handleCurrentCompanyChangeProperty(
+                'settings.default_expense_markup',
+                parseFloat(value)
+              )
+            }
+          />
+        </Element>
+
+        <Element
+          leftSide={t('minimum_markup')}
+          leftSideHelp={t('minimum_markup_help')}
+        >
+          <NumberInputField
+            value={companyChanges?.settings?.minimum_expense_markup}
+            onValueChange={(value) =>
+              handleCurrentCompanyChangeProperty(
+                'settings.minimum_expense_markup',
+                parseFloat(value)
+              )
+            }
           />
         </Element>
 

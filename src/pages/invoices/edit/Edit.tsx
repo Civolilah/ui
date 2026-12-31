@@ -54,6 +54,7 @@ import {
   InvoicePaymentParams,
 } from '../common/components/InvoicePayment';
 import { InvoicePreview } from '../common/components/InvoicePreview';
+import { InvoiceProductsTable } from '../common/components/InvoiceProductsTable';
 import { InvoiceStatus as InvoiceStatusBadge } from '../common/components/InvoiceStatus';
 import { InvoiceTotals } from '../common/components/InvoiceTotals';
 import { ProductsTable } from '../common/components/ProductsTable';
@@ -305,9 +306,10 @@ export default function Edit() {
           >
             <div className="w-full">
               {invoice && client ? (
-                <ProductsTable
+                <InvoiceProductsTable
                   type="product"
                   resource={invoice}
+                  client={client}
                   shouldCreateInitialLineItem={
                     searchParams.get('table') !== 'tasks'
                   }

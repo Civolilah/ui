@@ -25,6 +25,7 @@ import { InvoiceDetails } from '../../common/components/InvoiceDetails';
 import { InvoiceFooter } from '../../common/components/InvoiceFooter';
 import { InvoicePayment } from '../../common/components/InvoicePayment';
 import { InvoicePreview } from '../../common/components/InvoicePreview';
+import { InvoiceProductsTable } from '../../common/components/InvoiceProductsTable';
 import { InvoiceTotals } from '../../common/components/InvoiceTotals';
 import { ProductsTable } from '../../common/components/ProductsTable';
 import { TasksTabLabel } from '../../common/components/TasksTabLabel';
@@ -146,9 +147,10 @@ export default function CreatePage() {
           >
             <div>
               {invoice ? (
-                <ProductsTable
+                <InvoiceProductsTable
                   type="product"
                   resource={invoice}
+                  client={client}
                   shouldCreateInitialLineItem={
                     searchParams.get('table') !== 'tasks'
                   }

@@ -15,6 +15,7 @@ import { Modal } from '$app/components/Modal';
 import { Spinner } from '$app/components/Spinner';
 import { InputField } from '$app/components/forms';
 import { TagPills } from '$app/components/tags/TagPills';
+import { useExpensePrice } from '$app/pages/expenses/common/hooks/useExpensePrice';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { WorkRow, WorkSource, loadWorkRows } from '../helpers/work-rows';
@@ -39,6 +40,7 @@ export function WorkPicker({
   const colors = useColorScheme();
   const [t] = useTranslation();
   const formatMoney = useFormatMoney();
+  const { getPrice } = useExpensePrice();
 
   const [query, setQuery] = useState('');
   const [rows, setRows] = useState<WorkRow[]>([]);
@@ -59,7 +61,7 @@ export function WorkPicker({
 
     setLoading(true);
 
-    loadWorkRows(source, query, clientId)
+    loadWorkRows(source, query, clientId, getPrice)
       .then((result) => !cancelled && setRows(result))
       .catch(() => !cancelled && setRows([]))
       .finally(() => !cancelled && setLoading(false));

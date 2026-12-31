@@ -29,6 +29,7 @@ import {
   useResolveInputField,
 } from '../hooks/useResolveInputField';
 import { useResolveTranslation } from '../hooks/useResolveTranslation';
+import { CreateLineItemExpenseButton } from './CreateLineItemExpenseButton';
 
 export type ProductTableResource = Invoice | RecurringInvoice | PurchaseOrder;
 export type RelationType = 'client_id' | 'vendor_id';
@@ -50,6 +51,7 @@ interface Props {
   ) => unknown;
   onDeleteRowClick: (index: number) => unknown;
   onCreateItemClick: () => unknown;
+  onCreateExpenseClick?: (lineItem?: InvoiceItem) => unknown;
   shouldCreateInitialLineItem?: boolean;
   withOptionalLines?: boolean;
   withExistingOptionalLines?: boolean;
@@ -203,6 +205,13 @@ export function ProductsTable(props: Props) {
                                   getLineItemIndex(lineItem)
                                 )}
 
+                                {props.onCreateExpenseClick && (
+                                  <CreateLineItemExpenseButton
+                                    lineItem={lineItem}
+                                    onClick={props.onCreateExpenseClick}
+                                  />
+                                )}
+
                                 {resource && (
                                   <button
                                     style={{ color: colors.$3 }}
@@ -232,17 +241,37 @@ export function ProductsTable(props: Props) {
 
               <Tr className="bg-slate-100 hover:bg-slate-200">
                 <Td colSpan={100}>
-                  <button
-                    onClick={() =>
-                      !isAnyLineItemEmpty() && props.onCreateItemClick()
-                    }
-                    className="w-full py-2 inline-flex justify-center items-center space-x-2"
-                  >
-                    <Plus size={18} />
-                    <span>
-                      {props.type === 'product' ? t('add_item') : t('add_line')}
-                    </span>
-                  </button>
+                  <div className="flex">
+                    <button
+                      onClick={() =>
+                        !isAnyLineItemEmpty() && props.onCreateItemClick()
+                      }
+                      className={classNames(
+                        'flex-auto py-2 inline-flex items-center space-x-2',
+                        {
+                          'justify-center': !props.onCreateExpenseClick,
+                          'justify-end pr-3': props.onCreateExpenseClick,
+                        }
+                      )}
+                    >
+                      <Plus size={18} />
+                      <span>
+                        {props.type === 'product'
+                          ? t('add_item')
+                          : t('add_line')}
+                      </span>
+                    </button>
+
+                    {props.onCreateExpenseClick && (
+                      <button
+                        onClick={() => props.onCreateExpenseClick?.()}
+                        className="flex-auto py-2 pl-3 inline-flex items-center space-x-2"
+                      >
+                        <Plus size={18} />
+                        <span>{t('create_expense')}</span>
+                      </button>
+                    )}
+                  </div>
                 </Td>
               </Tr>
             </Tbody>

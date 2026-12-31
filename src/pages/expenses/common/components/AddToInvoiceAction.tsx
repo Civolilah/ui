@@ -36,6 +36,7 @@ import { Icon } from '$app/components/icons/Icon';
 import { Modal } from '$app/components/Modal';
 import { Spinner } from '$app/components/Spinner';
 import { invoiceAtom } from '$app/pages/invoices/common/atoms';
+import { useExpensePrice } from '../hooks/useExpensePrice';
 import { useInvoiceExpense } from '../useInvoiceExpense';
 
 interface Props {
@@ -59,6 +60,7 @@ export function AddToInvoiceAction(props: Props) {
   const hasPermission = useHasPermission();
   const entityAssigned = useEntityAssigned();
   const resolveCurrency = useResolveCurrency();
+  const { getPrice } = useExpensePrice();
   const { calculatedTaxRate } = useInvoiceExpense();
 
   const colors = useColorScheme();
@@ -84,12 +86,10 @@ export function AddToInvoiceAction(props: Props) {
 
   const getCurrentAmount = (expense: Expense, invoice: Invoice) => {
     if (expense.currency_id !== invoice.client?.settings.currency_id) {
-      return expense.foreign_amount > 0
-        ? expense.foreign_amount
-        : expense.amount;
+      return getPrice(expense);
     }
 
-    return expense.amount;
+    return getPrice({ ...expense, foreign_amount: 0 });
   };
 
   const handleAddToInvoice = (invoice: Invoice) => {

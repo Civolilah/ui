@@ -373,6 +373,8 @@ export interface Settings {
   global_tag_inheritance: boolean;
   documents_public_by_default: boolean;
   hidden_payment_types: string;
+  default_expense_markup: number;
+  minimum_expense_markup: number;
   invoice_filename_pattern: string;
   quote_filename_pattern: string;
   credit_filename_pattern: string;

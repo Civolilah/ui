@@ -32,6 +32,10 @@ import { Button, InputLabel } from '$app/components/forms';
 import { NumberInputField } from '$app/components/forms/NumberInputField';
 import { HiddenResourceTaxesAlert } from '$app/components/HiddenResourceTaxesAlert';
 import { LineItemTagsSelector } from '$app/components/tags/LineItemTagsSelector';
+import { useExpensePrice } from '$app/pages/expenses/common/hooks/useExpensePrice';
+import { CreateExpenseModal } from '$app/pages/invoices/common/components/CreateExpenseModal';
+import { canLinkExpense } from '$app/pages/invoices/common/helpers/can-link-expense';
+import { useShowCreateExpense } from '$app/pages/invoices/common/hooks/useShowCreateExpense';
 import { contactEmail, emailableContact } from '../helpers/client-contact';
 import { TAX_FIELDS, TaxSlot, visibleTaxSlots } from '../helpers/tax-slots';
 import { toNumber } from '../helpers/to-number';
@@ -43,6 +47,7 @@ import {
 } from '../helpers/work-rows';
 import { Wizard } from '../hooks/useWizard';
 import { ClientContactModal } from './ClientContactModal';
+import { ExpenseChip } from './ExpenseChip';
 import { ItemDescriptionField } from './ItemDescriptionField';
 import { MoneyRow } from './MoneyRow';
 import { RemoveItemButton } from './RemoveItemButton';
@@ -81,6 +86,8 @@ export function StepItems({ wizard, embedded }: Props) {
   const [t] = useTranslation();
   const company = useCurrentCompany();
   const dispatch = useDispatch();
+  const { getPrice } = useExpensePrice();
+  const showCreateExpense = useShowCreateExpense(wizard.invoice);
 
   const items = wizard.invoice?.line_items ?? [];
 
@@ -91,6 +98,9 @@ export function StepItems({ wizard, embedded }: Props) {
   const [inclusiveAnswered, setInclusiveAnswered] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
   const [unbilled, setUnbilled] = useState<WorkRow[]>([]);
+  const [expenseOpen, setExpenseOpen] = useState(false);
+  const [expenseItem, setExpenseItem] = useState<InvoiceItem>();
+  const [createdExpenses, setCreatedExpenses] = useState(0);
 
   const enabledTaxSlots = company?.enabled_item_tax_rates ?? 0;
   const taxSlotCount = Math.max(1, enabledTaxSlots);
@@ -124,14 +134,14 @@ export function StepItems({ wizard, embedded }: Props) {
 
     let cancelled = false;
 
-    loadWorkRows('work', '', clientId)
+    loadWorkRows('work', '', clientId, getPrice)
       .then((rows) => !cancelled && setUnbilled(rows))
       .catch(() => !cancelled && setUnbilled([]));
 
     return () => {
       cancelled = true;
     };
-  }, [clientId]);
+  }, [clientId, createdExpenses]);
 
   const update = (index: number, changes: Partial<InvoiceItem>) => {
     wizard.setLineItems(
@@ -148,8 +158,49 @@ export function StepItems({ wizard, embedded }: Props) {
     ]);
   };
 
+  const fillRow = (item: InvoiceItem) => {
+    const blankIndex = items.findIndex(isBlankItem);
+
+    if (item.tax_name1 || item.tax_name2 || item.tax_name3) {
+      ensureTaxSlot();
+    }
+
+    if (blankIndex >= 0) {
+      wizard.setLineItems(
+        items.map((existing, position) =>
+          position === blankIndex ? item : existing
+        )
+      );
+    } else {
+      addRow(item);
+    }
+  };
+
   const removeRow = (index: number) => {
     wizard.setLineItems(items.filter((_, position) => position !== index));
+  };
+
+  const openExpense = (item?: InvoiceItem) => {
+    setExpenseItem(item);
+    setExpenseOpen(true);
+  };
+
+  const saveExpense = (saved: InvoiceItem) => {
+    setCreatedExpenses((current) => current + 1);
+
+    if (!expenseItem) {
+      fillRow(saved);
+
+      return;
+    }
+
+    wizard.setLineItems(
+      items.map((item) =>
+        item._id === saved._id
+          ? { ...item, expense_id: saved.expense_id }
+          : item
+      )
+    );
   };
 
   const applyProduct = (index: number, product: Product) => {
@@ -417,6 +468,10 @@ export function StepItems({ wizard, embedded }: Props) {
                     }}
                   />
                 ))}
+
+                {showCreateExpense && canLinkExpense(item) ? (
+                  <ExpenseChip onClick={() => openExpense(item)} />
+                ) : null}
               </div>
             </div>
           );
@@ -436,6 +491,17 @@ export function StepItems({ wizard, embedded }: Props) {
         >
           {t('product_catalogue', { defaultValue: 'Product Catalogue' })}
         </button>
+
+        {showCreateExpense ? (
+          <button
+            type="button"
+            onClick={() => openExpense()}
+            className="text-sm"
+            style={{ color: accentColor, fontWeight: 500 }}
+          >
+            {t('create_expense')}
+          </button>
+        ) : null}
 
         {pendingWork.length ? (
           <button
@@ -566,24 +632,19 @@ export function StepItems({ wizard, embedded }: Props) {
         clientId={clientId}
         exclude={usedWork}
         onClose={() => setPicker(null)}
-        onPick={(item) => {
-          const blankIndex = items.findIndex(isBlankItem);
-
-          if (item.tax_name1 || item.tax_name2 || item.tax_name3) {
-            ensureTaxSlot();
-          }
-
-          if (blankIndex >= 0) {
-            wizard.setLineItems(
-              items.map((existing, position) =>
-                position === blankIndex ? item : existing
-              )
-            );
-          } else {
-            addRow(item);
-          }
-        }}
+        onPick={fillRow}
       />
+
+      {wizard.invoice ? (
+        <CreateExpenseModal
+          visible={expenseOpen}
+          invoice={wizard.invoice}
+          client={wizard.client}
+          lineItem={expenseItem}
+          onSave={saveExpense}
+          onClose={() => setExpenseOpen(false)}
+        />
+      ) : null}
 
       <TaxSetup
         open={taxOpen}

@@ -18,6 +18,7 @@ import { Invoice } from '$app/common/interfaces/invoice';
 import { InvoiceItemType } from '$app/common/interfaces/invoice-item';
 import { useBlankInvoiceQuery } from '$app/common/queries/invoices';
 import { invoiceAtom } from '$app/pages/invoices/common/atoms';
+import { useExpensePrice } from './hooks/useExpensePrice';
 
 interface Params {
   onlyAddToInvoice?: boolean;
@@ -27,6 +28,7 @@ export function useInvoiceExpense(params?: Params) {
   const navigate = useNavigate();
 
   const { data } = useBlankInvoiceQuery();
+  const { getPrice } = useExpensePrice();
 
   const setInvoice = useSetAtom(invoiceAtom);
 
@@ -64,17 +66,11 @@ export function useInvoiceExpense(params?: Params) {
       const lineItems = expenses.map((expense) => ({
         ...blankLineItem(),
         type_id: InvoiceItemType.Product,
-        cost:
-          expense?.foreign_amount > 0 ? expense.foreign_amount : expense.amount,
+        cost: getPrice(expense),
         quantity: 1,
         product_key: expense?.category?.name ?? '',
         notes: expense.public_notes,
-        line_total: Number(
-          (expense?.foreign_amount > 0
-            ? expense.foreign_amount
-            : expense.amount * 1
-          ).toPrecision(2)
-        ),
+        line_total: Number(getPrice(expense).toPrecision(2)),
         expense_id: expense.id,
         tax_name1: expense.tax_name1,
         tax_rate1: calculatedTaxRate(

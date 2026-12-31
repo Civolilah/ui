@@ -62,7 +62,8 @@ export const productToItem = (product: Product): InvoiceItem => {
 export const loadWorkRows = (
   source: WorkSource,
   query: string,
-  clientId: string
+  clientId: string,
+  getPrice: (expense: Expense) => number
 ): Promise<WorkRow[]> => {
   if (source === 'saved') {
     return request(
@@ -139,8 +140,7 @@ export const loadWorkRows = (
     const expenseRows: WorkRow[] = expenses
       .filter((expense) => !expense.invoice_id && expense.should_be_invoiced)
       .map((expense) => {
-        const cost =
-          expense.foreign_amount > 0 ? expense.foreign_amount : expense.amount;
+        const cost = getPrice(expense);
 
         return {
           id: `expense-${expense.id}`,
