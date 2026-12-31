@@ -10,16 +10,12 @@
 
 import { AxiosError } from 'axios';
 import { useState } from 'react';
-import { endpoint } from '$app/common/helpers';
-import { request } from '$app/common/helpers/request';
 import { toast } from '$app/common/helpers/toast/toast';
-import { useCurrentCompany } from '$app/common/hooks/useCurrentCompany';
 import { useCurrentSettingsLevel } from '$app/common/hooks/useCurrentSettingsLevel';
 import { useOnWrongPasswordEnter } from '$app/common/hooks/useOnWrongPasswordEnter';
-import { Company } from '$app/common/interfaces/company.interface';
-import { GenericSingleResourceResponse } from '$app/common/interfaces/generic-api-response';
 import { InputField } from '$app/components/forms';
 import { PasswordConfirmation } from '$app/components/PasswordConfirmation';
+import { useRevealSettings } from '../hooks/useRevealSettings';
 
 type SensitiveSetting =
   | 'postmark_secret'
@@ -43,7 +39,7 @@ const isPlaceholder = (value: string) => {
 export function SensitiveSettingField(props: Props) {
   const { propertyKey, value, onValueChange, disabled, errorMessage } = props;
 
-  const company = useCurrentCompany();
+  const revealSettings = useRevealSettings();
   const onWrongPasswordEnter = useOnWrongPasswordEnter();
   const { isCompanySettingsActive } = useCurrentSettingsLevel();
 
@@ -56,7 +52,7 @@ export function SensitiveSettingField(props: Props) {
   const currentValue = isPlaceholder(value) ? (revealedValue ?? value) : value;
   const isMasked = !isVisible || isPlaceholder(currentValue);
 
-  const handleReveal = (password: string, isPasswordRequired: boolean) => {
+  const handleReveal = (password = '', isPasswordRequired = false) => {
     if (isFormBusy) {
       return;
     }
@@ -64,13 +60,8 @@ export function SensitiveSettingField(props: Props) {
     toast.processing();
     setIsFormBusy(true);
 
-    request(
-      'POST',
-      endpoint('/api/v1/companies/:id/reveal_settings', { id: company.id }),
-      {},
-      { headers: { 'X-Api-Password': password } }
-    )
-      .then((response: GenericSingleResourceResponse<Company>) => {
+    revealSettings(password)
+      .then((response) => {
         toast.dismiss();
 
         setRevealedValue(response.data.data.settings[propertyKey]);
@@ -93,13 +84,19 @@ export function SensitiveSettingField(props: Props) {
       return;
     }
 
-    if (isPlaceholder(value) && isCompanySettingsActive) {
+    if (!isPlaceholder(value)) {
+      setIsVisible(true);
+
+      return;
+    }
+
+    if (isCompanySettingsActive) {
       setIsPasswordConfirmModalOpen(true);
 
       return;
     }
 
-    setIsVisible(true);
+    handleReveal();
   };
 
   const handleValueChange = (newValue: string) => {
