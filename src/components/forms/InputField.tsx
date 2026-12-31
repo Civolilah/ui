@@ -44,6 +44,8 @@ interface Props extends CommonProps {
   width?: string | number;
   clearable?: boolean;
   autoFocus?: boolean;
+  masked?: boolean;
+  onMaskedChange?: (masked: boolean) => unknown;
 }
 
 export function InputField(props: Props) {
@@ -54,17 +56,24 @@ export function InputField(props: Props) {
 
   const [isInputMasked, setIsInputMasked] = useState<boolean>(true);
 
+  const isMasked = props.masked ?? isInputMasked;
+
   const inputType = useMemo(() => {
-    if (props.type === 'password' && isInputMasked) {
+    if (props.type === 'password' && isMasked) {
       return 'password';
     }
 
-    if (props.type === 'password' && !isInputMasked) {
+    if (props.type === 'password' && !isMasked) {
       return 'text';
     }
 
     return props.type;
-  }, [props.type, isInputMasked]);
+  }, [props.type, isMasked]);
+
+  const handleMaskedChange = (masked: boolean) => {
+    setIsInputMasked(masked);
+    props.onMaskedChange?.(masked);
+  };
 
   return (
     <section style={{ width: props.width }}>
@@ -197,17 +206,17 @@ export function InputField(props: Props) {
 
         {isInitialTypePassword && (
           <span className="absolute top-1/4 right-3 cursor-pointer">
-            {isInputMasked ? (
+            {isMasked ? (
               <AiFillEye
                 className="text-gray-400"
                 fontSize={19}
-                onClick={() => setIsInputMasked(false)}
+                onClick={() => handleMaskedChange(false)}
               />
             ) : (
               <AiFillEyeInvisible
                 className="text-gray-400"
                 fontSize={19}
-                onClick={() => setIsInputMasked(true)}
+                onClick={() => handleMaskedChange(true)}
               />
             )}
           </span>

@@ -42,6 +42,7 @@ import {
 import { useHandleCurrentCompanyChangeProperty } from '../common/hooks/useHandleCurrentCompanyChange';
 import { CheckMailer } from './common/components/CheckMailer';
 import { SendTimeModal } from './common/components/SendTimeModal';
+import { SensitiveSettingField } from './common/components/SensitiveSettingField';
 import { SMTPMailDriver } from './common/components/SMTPMailDriver';
 import { useCheckMailer } from './common/hooks/useCheckMailer';
 import { useEmailProviders } from './common/hooks/useEmailProviders';
@@ -279,7 +280,8 @@ export function EmailSettings() {
                 />
               }
             >
-              <InputField
+              <SensitiveSettingField
+                propertyKey="postmark_secret"
                 value={company?.settings.postmark_secret || ''}
                 onValueChange={(value) =>
                   handleChange('settings.postmark_secret', value)
@@ -303,7 +305,8 @@ export function EmailSettings() {
                   />
                 }
               >
-                <InputField
+                <SensitiveSettingField
+                  propertyKey="ses_secret_key"
                   value={company?.settings.ses_secret_key || ''}
                   onValueChange={(value) =>
                     handleChange('settings.ses_secret_key', value)
@@ -324,7 +327,8 @@ export function EmailSettings() {
                   />
                 }
               >
-                <InputField
+                <SensitiveSettingField
+                  propertyKey="ses_access_key"
                   value={company?.settings.ses_access_key || ''}
                   onValueChange={(value) =>
                     handleChange('settings.ses_access_key', value)
@@ -417,7 +421,8 @@ export function EmailSettings() {
                   />
                 }
               >
-                <InputField
+                <SensitiveSettingField
+                  propertyKey="mailgun_secret"
                   value={company?.settings.mailgun_secret || ''}
                   onValueChange={(value) =>
                     handleChange('settings.mailgun_secret', value)
@@ -493,7 +498,8 @@ export function EmailSettings() {
                 />
               }
             >
-              <InputField
+              <SensitiveSettingField
+                propertyKey="brevo_secret"
                 value={company?.settings.brevo_secret || ''}
                 onValueChange={(value) =>
                   handleChange('settings.brevo_secret', value)
